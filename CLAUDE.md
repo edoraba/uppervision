@@ -42,6 +42,23 @@ da un **mini CMS** (testi, foto, video, lavori): il CMS si progetta dopo, ma la 
   `hreflang`.
 - Statico e dinamico, CMS, video: [docs/ARCHITETTURA.md](docs/ARCHITETTURA.md).
 
+## Prossimi passi (ripresa dopo il 09-12-2026)
+
+1. **Art direction in `DESIGN.md`**: palette, caratteri, griglia e Concept Card
+   presi dalla Cornice, con `awwwards` e `impeccable`. Proposta il 09-12-2026,
+   rimandata. Viene prima di ogni pagina vera.
+2. Nella griglia "Lavori" della Cornice la vela fucsia è ancora il primo
+   provino: da chiedere se spostarla, come è stato fatto per l'apertura.
+3. Pagine vere in Astro dopo `DESIGN.md`. Quando arriva la home vera si toglie
+   l'anteprima (`anteprimaCornice` in `astro.config.ts`) e `prove/` esce dal
+   contesto Docker.
+4. Le foto arrivano ancora dal CDN di Wix: servono gli originali dal cliente
+   (domanda 4 di [docs/ALBERATURA.md](docs/ALBERATURA.md)).
+
+Da sapere: la zona `redergo.net` su Cloudflare antepone un `robots.txt` gestito
+con `Allow: /`. Lo staging resta chiuso grazie a `X-Robots-Tag` e al meta
+`noindex`, che il deploy verifica.
+
 ## Direzione visiva
 
 Regole emerse dai giri di proposte del 09-12-2026, da rispettare in ogni prova:
