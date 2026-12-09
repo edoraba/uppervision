@@ -1,0 +1,33 @@
+# build
+dist/
+.astro/
+.output/
+.vercel/
+.netlify/
+
+# dipendenze
+node_modules/
+.pnpm-store/
+
+# segreti: stanno in Envergo, mai qui
+.env
+.env.*
+!.env.example
+.envergo
+
+# strumenti
+.superpowers/
+.jury/
+playwright-report/
+test-results/
+*.tsbuildinfo
+
+# sistema
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
+
+# QA visiva (awwwards/jury)
+.shots/

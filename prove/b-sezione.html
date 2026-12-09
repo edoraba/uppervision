@@ -1,0 +1,294 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Lab B: La sezione</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="comune.css" />
+<style>
+  :root {
+    --carta: #ecedea;
+    --inchiostro: #111214;
+    --spento: #5c6064;
+    --linea: rgb(17 18 20 / 0.14);
+    --rosso: #d7261e; /* il rosso delle loro restituzioni CAD */
+    --margine: clamp(14px, 2.2vw, 34px);
+    --testo: 'Archivo', system-ui, sans-serif;
+    --taglio: cubic-bezier(0.7, 0, 0.2, 1);
+  }
+  body { background: var(--carta); color: var(--inchiostro); font: 400 17px/1.55 var(--testo); font-variation-settings: 'wdth' 100; }
+  .stretto { font-stretch: 72%; }
+
+  .testata {
+    position: fixed; inset: 0 0 auto; z-index: 20;
+    display: flex; justify-content: space-between; align-items: baseline;
+    padding: calc(var(--margine) + 14px) calc(var(--margine) + 18px);
+  }
+  .marchio { font-weight: 750; font-size: 19px; letter-spacing: -0.02em; text-decoration: none; }
+  .menu { display: flex; gap: clamp(14px, 2vw, 28px); font-size: 14px; }
+  .menu a { text-decoration: none; background: linear-gradient(var(--inchiostro), var(--inchiostro)) 0 100% / 0 1px no-repeat; transition: background-size 0.45s var(--taglio); padding-bottom: 2px; }
+  /* tagliare netto: la linea si traccia come con la riga */
+  .menu a:hover, .menu a:focus-visible { background-size: 100% 1px; }
+
+  /* Il foglio */
+  .taglio { position: relative; height: 380vh; }
+  .palco { position: sticky; top: 0; height: 100svh; padding: var(--margine); }
+  .foglio {
+    position: relative; height: 100%;
+    border: 1px solid var(--inchiostro);
+    display: grid; grid-template-columns: minmax(260px, 0.42fr) 1fr; gap: clamp(20px, 3vw, 48px);
+    padding: clamp(72px, 10vh, 104px) clamp(18px, 2.4vw, 36px) clamp(18px, 2.4vw, 36px);
+  }
+  .foglio::before { content: ''; position: absolute; inset: 6px; border: 1px solid var(--linea); pointer-events: none; }
+
+  .intro { align-self: end; padding-bottom: 150px; }
+  .intro h1 { margin: 0 0 22px; font-weight: 640; font-size: clamp(36px, 4.6vw, 78px); line-height: 0.92; letter-spacing: -0.045em; }
+  .intro h1 em { font-style: normal; font-weight: 300; }
+  .intro p { margin: 0; max-width: 34ch; color: var(--spento); }
+
+  .figura { position: relative; align-self: center; width: 100%; aspect-ratio: 2500 / 1658; max-height: 100%; justify-self: end; }
+  .figura > * { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .figura canvas { opacity: 0.92; }
+  .figura .foto { object-fit: cover; clip-path: inset(0 0 calc(100% - var(--y, 60%)) 0); }
+  .figura svg { overflow: visible; clip-path: inset(var(--y, 60%) -40px -40px -40px); }
+  .figura .etichetta { position: absolute; inset: auto auto auto 0; width: auto; height: auto; font-size: 11px; font-stretch: 72%; letter-spacing: 0.02em; white-space: nowrap; }
+  .figura .sopra { top: calc(var(--y, 60%) - 26px); color: #fff; padding: 2px 6px; background: rgb(17 18 20 / 0.6); }
+  .figura .sotto { top: calc(var(--y, 60%) + 10px); color: var(--spento); padding: 2px 0; }
+
+  /* la linea di sezione attraversa tutto il foglio */
+  .figura .linea-sezione { inset: auto; width: auto; height: 0; top: var(--y, 60%); left: calc(-1 * clamp(20px, 3vw, 48px)); right: calc(-1 * clamp(18px, 2.4vw, 36px)); z-index: 5; pointer-events: none; }
+  .linea-sezione::before {
+    content: ''; position: absolute; left: 44px; right: 44px; top: -0.75px; height: 1.5px;
+    background: repeating-linear-gradient(90deg, var(--inchiostro) 0 22px, transparent 22px 28px, var(--inchiostro) 28px 31px, transparent 31px 37px);
+  }
+  .capo { position: absolute; top: -2px; width: 44px; height: 4px; background: var(--inchiostro); }
+  .capo.s { left: 0; } .capo.d { right: 0; }
+  .capo::after { content: ''; position: absolute; top: 4px; border: 7px solid transparent; border-top: 11px solid var(--inchiostro); }
+  .capo.s::after { left: 12px; } .capo.d::after { right: 12px; }
+  .capo b { position: absolute; top: -26px; font-weight: 750; font-size: 18px; }
+  .capo.s b { left: 14px; } .capo.d b { right: 12px; }
+
+  .cartiglio {
+    position: absolute; right: -1px; bottom: -1px; z-index: 6;
+    display: grid; grid-template-columns: repeat(3, auto); background: var(--carta);
+    border: 1px solid var(--inchiostro); font-size: 11px; line-height: 1.25; font-stretch: 72%;
+  }
+  .cartiglio div { padding: 7px 12px 8px; border-right: 1px solid var(--linea); border-bottom: 1px solid var(--linea); min-width: 92px; }
+  .cartiglio span { display: block; color: var(--spento); }
+  .cartiglio strong { font-size: 13px; font-weight: 600; font-stretch: 100%; font-variant-numeric: tabular-nums; }
+  .cartiglio .grande { grid-column: 1 / -1; font-size: 15px; font-weight: 750; font-stretch: 100%; letter-spacing: -0.01em; }
+
+  /* Due varianti dello stesso lavoro */
+  .tavole { padding: 18vh var(--margine) 8vh; }
+  .tavole > h2 { margin: 0 0 8vh; max-width: 20ch; font-weight: 640; font-size: clamp(30px, 3.6vw, 58px); line-height: 0.96; letter-spacing: -0.04em; }
+  .coppia { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(16px, 2vw, 32px); }
+  .tavola { --y: 56%; text-decoration: none; display: block; border: 1px solid var(--inchiostro); padding: 10px; }
+  .tavola .campo { position: relative; aspect-ratio: 4 / 3.4; overflow: hidden; background: var(--carta); }
+  .tavola .su { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; clip-path: inset(0 0 calc(100% - var(--y)) 0); transition: clip-path 0.9s var(--taglio); z-index: 1; }
+  .tavola .giu { position: absolute; left: 0; right: 0; bottom: 0; top: 0; }
+  .tavola .giu img { width: 100%; height: 100%; object-fit: cover; mix-blend-mode: multiply; }
+  .tavola .dati { position: absolute; left: 0; right: 0; bottom: 0; top: var(--y); padding: 16px 4px 4px; display: grid; grid-template-columns: 1fr 1fr; align-content: start; gap: 10px 18px; transition: top 0.9s var(--taglio); }
+  .tavola .dati div { border-top: 1px solid var(--linea); padding-top: 6px; }
+  .tavola .dati span { display: block; font-size: 11px; font-stretch: 72%; color: var(--spento); }
+  .tavola .dati strong { font-size: clamp(18px, 1.7vw, 26px); font-weight: 560; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+  .tavola .riga { position: absolute; left: 0; right: 0; top: var(--y); height: 0; z-index: 2; transition: top 0.9s var(--taglio); }
+  .tavola .riga::before { content: ''; position: absolute; left: 0; right: 0; top: -0.75px; height: 1.5px; background: repeating-linear-gradient(90deg, var(--inchiostro) 0 22px, transparent 22px 28px, var(--inchiostro) 28px 31px, transparent 31px 37px); }
+  .tavola .riga b { position: absolute; left: 0; top: -22px; font-size: 13px; background: var(--carta); padding: 0 6px 0 0; }
+  .tavola .riga b + b { left: auto; right: 0; padding: 0 0 0 6px; }
+  .tavola:hover, .tavola:focus-visible { --y: 34%; }
+  .tavola .piede { display: flex; justify-content: space-between; align-items: baseline; padding: 12px 2px 2px; }
+  .tavola h3 { margin: 0; font-weight: 640; font-size: clamp(20px, 1.9vw, 30px); letter-spacing: -0.03em; }
+  .tavola .tipo { font-size: 12px; font-stretch: 72%; color: var(--spento); }
+  .tavola .giu .restituzione { mix-blend-mode: multiply; }
+
+  /* Legenda dei servizi */
+  .legenda { padding: 12vh var(--margine); display: grid; grid-template-columns: 0.42fr 1fr 1fr; gap: clamp(20px, 3vw, 48px); border-top: 1px solid var(--linea); }
+  .legenda h2 { margin: 0; font-weight: 640; font-size: clamp(26px, 2.6vw, 40px); letter-spacing: -0.035em; line-height: 1; }
+  .legenda h3 { margin: 0 0 14px; font-size: 12px; font-stretch: 72%; color: var(--spento); font-weight: 500; }
+  .legenda ul { list-style: none; margin: 0; padding: 0; }
+  .legenda li a { display: grid; grid-template-columns: 64px 1fr; align-items: center; gap: 16px; padding: 14px 0; border-top: 1px solid var(--linea); text-decoration: none; font-size: clamp(18px, 1.6vw, 24px); letter-spacing: -0.02em; }
+  .legenda li a i { height: 0; border-top: 2px solid var(--inchiostro); transition: border-color 0.3s; }
+  .legenda li a:hover i, .legenda li a:focus-visible i { border-color: var(--rosso); }
+  .legenda .t1 { border-top-style: solid; }
+  .legenda .t2 { border-top-style: dashed; }
+  .legenda .t3 { border-top-style: dotted; border-top-width: 3px; }
+  .legenda .t4 { border-top: 6px double var(--inchiostro) !important; }
+  .legenda .t5 { border-top-width: 5px; }
+
+  /* Il piè di pagina è il cartiglio */
+  .chiusura { margin: 0 var(--margine) 90px; border: 1px solid var(--inchiostro); display: grid; grid-template-columns: 2fr 1fr 1fr 1fr; }
+  .chiusura > div { padding: 16px 18px 18px; border-right: 1px solid var(--linea); border-bottom: 1px solid var(--linea); }
+  .chiusura span { display: block; font-size: 11px; font-stretch: 72%; color: var(--spento); margin-bottom: 4px; }
+  .chiusura .titolo { grid-row: span 2; display: flex; flex-direction: column; justify-content: space-between; }
+  .chiusura .titolo strong { font-weight: 640; font-size: clamp(34px, 4.4vw, 72px); line-height: 0.9; letter-spacing: -0.045em; }
+  .chiusura a { text-decoration-thickness: 1px; text-underline-offset: 3px; }
+
+  @media (max-width: 860px) {
+    .foglio { grid-template-columns: 1fr; grid-template-rows: auto 1fr; }
+    .intro { padding-bottom: 0; align-self: start; }
+    .intro p { display: none; }
+    .cartiglio { display: none; }
+    .coppia, .legenda { grid-template-columns: 1fr; }
+    .chiusura { grid-template-columns: 1fr 1fr; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .taglio { height: auto; }
+    .palco { position: relative; }
+  }
+</style>
+</head>
+<body>
+<header class="testata">
+  <a class="marchio" href="#">Uppervision</a>
+  <nav class="menu" aria-label="Principale">
+    <a href="#tavole">Lavori</a>
+    <a href="#legenda">Servizi</a>
+    <a href="#">Settori</a>
+    <a href="#">Studio</a>
+    <a href="#chiusura">Contatti</a>
+  </nav>
+</header>
+
+<main>
+  <section class="taglio" aria-label="Apertura">
+    <div class="palco">
+      <div class="foglio">
+        <div class="intro">
+          <h1>Sopra quello che si vede. <em>Sotto quello che si misura.</em></h1>
+          <p>Riprese, fotografia, fotogrammetria e rilievi con il drone. Architetti e piloti, a Torino dal 2010.</p>
+        </div>
+
+        <div class="figura">
+          <canvas aria-hidden="true"></canvas>
+          <svg viewBox="0 0 2500 1658" aria-hidden="true">
+            <g stroke="var(--rosso)" stroke-width="3" fill="none">
+              <path d="M640 1505 H1930" /><path d="M640 1470 V1540 M1930 1470 V1540" />
+              <path d="M2075 200 V1390" /><path d="M2040 200 H2110 M2040 1390 H2110" />
+              <path d="M622 1523 l36 -36 M1912 1523 l36 -36 M2057 218 l36 -36 M2057 1408 l36 -36" stroke-width="4" />
+            </g>
+            <g fill="var(--rosso)" font-family="Archivo" font-size="46" font-weight="600">
+              <text x="1285" y="1488" text-anchor="middle">51,60</text>
+              <text x="2120" y="810" transform="rotate(-90 2120 810)" text-anchor="middle">47,80</text>
+            </g>
+          </svg>
+          <img class="foto" alt="Complesso rurale con corte interna visto dall'alto" />
+          <span class="etichetta sopra">Fotografia zenitale</span>
+          <span class="etichetta sotto">Restituzione al tratto, simulata dalla foto per questa prova</span>
+          <div class="linea-sezione" aria-hidden="true">
+            <div class="capo s"><b>A</b></div>
+            <div class="capo d"><b>A'</b></div>
+          </div>
+        </div>
+
+
+        <div class="cartiglio" aria-label="Cartiglio">
+          <div class="grande">Uppervision</div>
+          <div><span>Tavola</span><strong>01</strong></div>
+          <div><span>Quota di volo</span><strong>60 m</strong></div>
+          <div><span>Scala</span><strong>1:500</strong></div>
+          <div><span>Sezione</span><strong>A A'</strong></div>
+          <div><span>Luogo</span><strong>Piemonte</strong></div>
+          <div><span>Valori</span><strong>di esempio</strong></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="tavole" id="tavole">
+    <h2>Ogni lavoro ha due metà: l'immagine e il dato.</h2>
+    <div class="coppia">
+      <a class="tavola" href="#">
+        <div class="campo">
+          <img class="su" alt="" />
+          <div class="dati">
+            <div><span>Quota</span><strong>80 m</strong></div>
+            <div><span>Formato</span><strong>4K, 50p</strong></div>
+            <div><span>Ottica</span><strong>24 mm</strong></div>
+            <div><span>Consegna</span><strong>film e 30 fotogrammi</strong></div>
+          </div>
+          <div class="riga" aria-hidden="true"><b>B</b><b>B'</b></div>
+        </div>
+        <div class="piede"><h3>Riva Yachts</h3><span class="tipo">Racconto · riprese aeree e video · dati di esempio</span></div>
+      </a>
+      <a class="tavola" href="#">
+        <div class="campo">
+          <div class="giu"><img class="restituzione" alt="" /></div>
+          <img class="su" alt="" />
+          <div class="riga" aria-hidden="true"><b>C</b><b>C'</b></div>
+        </div>
+        <div class="piede"><h3>Rilievo di un tratto di fiume</h3><span class="tipo">Rilievo · fotogrammetria · restituzione vera, coppia da verificare</span></div>
+      </a>
+    </div>
+  </section>
+
+  <section class="legenda" id="legenda">
+    <h2>Legenda</h2>
+    <div>
+      <h3>Rilievo e misura</h3>
+      <ul>
+        <li><a href="#"><i class="t1"></i>Fotogrammetria</a></li>
+        <li><a href="#"><i class="t2"></i>Rilievi laser scanner</a></li>
+        <li><a href="#"><i class="t3"></i>Ispezioni e monitoraggio</a></li>
+      </ul>
+    </div>
+    <div>
+      <h3>Immagine e racconto</h3>
+      <ul>
+        <li><a href="#"><i class="t4"></i>Riprese aeree e video</a></li>
+        <li><a href="#"><i class="t5"></i>Fotografia</a></li>
+      </ul>
+    </div>
+  </section>
+
+  <footer class="chiusura" id="chiusura">
+    <div class="titolo"><span>Committente</span><strong>Il prossimo rilievo è il vostro.</strong></div>
+    <div><span>Studio</span>Uppervision</div>
+    <div><span>Sede</span>Strada alla Villa d'Agliè, Torino</div>
+    <div><span>Quota</span>0 m, a terra</div>
+    <div><span>Scrivere a</span><a href="mailto:info@uppervision.it">info@uppervision.it</a></div>
+    <div><span>Telefono</span>+39 011 4368611</div>
+    <div><span>Foglio</span>01 di 01</div>
+  </footer>
+</main>
+
+<nav class="lab" aria-label="Lab">
+  <a href="./">Indice</a>
+  <a href="a-quota.html">A <span class="lungo">La quota</span></a>
+  <a href="b-sezione.html" aria-current="page">B <span class="lungo">La sezione</span></a>
+  <a href="c-letture.html">C <span class="lungo">Quattro letture</span></a>
+</nav>
+
+<script type="module">
+  import { FOTO, wix, carica, disegno, avanzamento, ogniFotogramma, lerp, morbido, ridotto } from './lab.js';
+
+  const sez = document.querySelector('.taglio');
+  const fig = sez.querySelector('.figura');
+  const foto = fig.querySelector('.foto');
+  const tela = fig.querySelector('canvas');
+
+  foto.src = wix(FOTO.cascina, 2400);
+  carica(FOTO.cascina, 1600).then((img) => {
+    const d = disegno(img, 1500, [17, 18, 20], 0.27);
+    tela.width = d.width;
+    tela.height = d.height;
+    tela.getContext('2d').drawImage(d, 0, 0);
+  });
+
+  ogniFotogramma((t) => {
+    const p = ridotto ? 0.35 : avanzamento(sez);
+    // il piano di sezione sale nella figura da 70% a 8%, poi si ferma
+    const respiro = ridotto ? 0 : Math.sin(t / 1400) * 0.6; // a riposo il piano non è morto
+    const y = lerp(70, 8, morbido(Math.min(1, p / 0.7))) + respiro;
+    fig.style.setProperty('--y', `${y}%`);
+  });
+
+  const [racconto, rilievo] = document.querySelectorAll('.tavola');
+  racconto.querySelector('.su').src = wix(FOTO.yacht, 1400);
+  rilievo.querySelector('.su').src = wix(FOTO.fiumeOrto, 1400);
+  rilievo.querySelector('.restituzione').src = wix(FOTO.restituzione, 1400);
+</script>
+</body>
+</html>

@@ -1,0 +1,171 @@
+# Concept: tre proposte
+
+**Stato: primo giro scartato il 09-12-2026, "troppo complessi".** Il cliente
+vuole un sito più pulito, semplice e di design: niente trucchi da concept
+(altimetro, sezioni, nuvole di punti), la forma la fanno foto, griglia, un
+carattere solo e lo spazio vuoto. Secondo giro (Galleria, Indice, Schermo
+intero) giudicato non all'altezza. Terzo giro nel lab, costruito dai siti
+premiati annotati in RICERCA.md: Griglia, Copertina, Cornice. Il cliente
+tende verso Cornice: seconda versione in `prove/cornice.html` con il logo
+vero, caratteri leggeri (Switzer 300 più Instrument Serif corsivo) e
+animazioni GSAP. Regole emerse: mai caratteri troppo pesanti, il logo
+attuale resta.
+
+Le tre proposte qui sotto restano come archivio. Scritte il 09-12-2026 con il metodo di
+`.claude/skills/awwwards/references/concepts.md`: tre idee da territori diversi,
+ognuna con la sua ancora (il fatto vero di Uppervision da cui dipende), la
+prova dello scambio (se metto un altro soggetto nella frase, regge ancora?) e
+un punteggio da 1 a 5.
+
+Il concept scelto diventa la Concept Card di `DESIGN.md`. Palette e caratteri
+si decidono dopo, nella fase di art direction, con prove da guardare.
+
+**Lab visivo** in `prove/`: un indice e una prova grezza per concept, con le
+foto del sito attuale. Si apre con `node .claude/skills/awwwards/scripts/serve.mjs prove --port 4410`
+(o la configurazione `lab` di `.claude/launch.json`) su http://localhost:4410/.
+Caratteri e colori delle prove sono ipotesi, non decisioni.
+
+---
+
+## A. La quota
+
+*Territorio: il nome.* Upper vision è vedere dall'alto, e 120 metri è la quota
+massima a cui si vola nella categoria aperta. **Il sito è una discesa: si parte
+a 120 metri e si arriva a terra.**
+
+| | |
+|---|---|
+| Layout | una scala altimetrica vera, sottile, sul bordo dello schermo, con le tacche ogni 10 m; ogni sezione ha la sua quota; la home parte a 120 m, i contatti sono a 0 m |
+| Verbo del movimento | scendere a piombo: verticale, stabile, nessuna oscillazione, arresto morbido come un drone che si mette in hovering |
+| Voce tipografica | un grottesco neutro per i titoli, numerali tabulari per la quota |
+| Palette | presa dalla foto zenitale: asfalto, carta, un solo accento riservato alla quota |
+| Momento firma | l'apertura è una foto zenitale a tutto schermo a 120 m; scorrendo si scende davvero dentro l'immagine (zoom su un file ad alta risoluzione), la quota scende 120, 60, 30, e a 30 m l'immagine si apre sul primo lavoro |
+| Lo screenshot | foto zenitale a tutto campo, "120 m" in grande, la scala sottile a lato |
+| 404 | "Quota sconosciuta: fuori dal piano di volo" |
+| Ancora | il nome, il limite dei 120 m, il fatto che volano |
+| Prova dello scambio | qualunque operatore di droni potrebbe usare la quota: regge in parte |
+
+**Punteggio:** originalità 3, aderenza 5, fattibilità 4, portabilità 3 (più basso
+è meglio).
+
+**Rischio:** scivolare nell'HUD da drone (mirino, batteria, REC), che è già
+cliché. La quota va scritta come tipografia, non come cruscotto.
+
+---
+
+## B. La sezione
+
+*Territorio: la materia del mestiere.* Lo studio è guidato da architetti, e fa
+due cose insieme: racconta (video, foto) e misura (fotogrammetria, laser
+scanner). **Ogni pagina è tagliata come una sezione d'architetto: sopra quello
+che si vede, sotto quello che si misura.**
+
+| | |
+|---|---|
+| Layout | una linea di taglio orizzontale, con i segni A e A' delle tavole, attraversa le pagine; sopra l'immagine o il video, sotto il dato: coordinate, quota di volo, risoluzione a terra, punti rilevati, formati consegnati. Il piè di pagina è il cartiglio della tavola: scala, data, foglio, committente, che qui diventano recapiti e crediti |
+| Verbo del movimento | tagliare netto: un piano che scorre a velocità costante e si ferma sulle tacche, preciso come una riga sul tecnigrafo |
+| Voce tipografica | un grottesco da tavola tecnica, quote dimensionali e numerali tabulari; le etichette sono quelle vere del disegno, non decorazione |
+| Palette | carta, inchiostro e un solo colore: quello con cui nel disegno tecnico si campiscono le parti sezionate |
+| Momento firma | nella pagina di un lavoro, scorrendo, il piano di sezione attraversa il soggetto: sopra resta la foto o il video, sotto il soggetto diventa il suo dato (la scansione, l'ortofoto, le curve; per un lavoro di video, la traccia del volo e i dati di ripresa). Il passaggio da una pagina all'altra è lo stesso piano che spazza lo schermo, non una dissolvenza |
+| Lo screenshot | uno yacht visto dall'alto tagliato a metà: sopra la foto, sotto il disegno a linee con le quote |
+| 404 | "Sezione vuota": una tavola senza disegno, con il cartiglio compilato |
+| Ancora | architetti che volano; il doppio mestiere racconto più rilievo; il BLK360 |
+| Prova dello scambio | uno studio di architettura può usare le tavole (Elsa Joseph lo fa), ma il taglio tra immagine e misura è solo di chi fa entrambe le cose: regge poco altrove |
+
+**Punteggio:** originalità 4, aderenza 5, fattibilità 4, portabilità 2.
+
+**Rischio:** diventare un sito "da tavola tecnica" freddo. Il contrappeso è la
+parte sopra la linea: le immagini sono il loro lavoro migliore e devono
+respirare a tutto campo.
+
+---
+
+## C. Quattro letture
+
+*Territorio: il processo.* Lo stesso luogo, rilevato in volo, diventa foto,
+ortofoto, nuvola di punti e curve di livello. **Ogni lavoro si legge in quattro
+modi, perfettamente sovrapposti.**
+
+| | |
+|---|---|
+| Layout | ogni lavoro ha uno strumento a quattro letture (Foto, Ortofoto, Nuvola, Curve); la home è un solo luogo letto quattro volte mentre si scorre |
+| Verbo del movimento | rivelare per strati: un livello scivola sull'altro, allineato al millimetro |
+| Voce tipografica | grottesco più un mono per i dati |
+| Palette | monocroma; il colore arriva solo dalle letture (la nuvola a colori reali, le curve a un tono) |
+| Momento firma | WebGL: la stessa scena in quattro strati allineati, guidata dallo scroll |
+| Lo screenshot | metà foto, metà nuvola di punti, la linea di giunzione perfetta |
+| 404 | una lettura vuota: la griglia senza dati |
+| Ancora | fanno davvero sia racconto sia rilievo, sugli stessi luoghi |
+| Prova dello scambio | qualunque azienda di rilievo con un drone: regge abbastanza |
+
+**Punteggio:** originalità 3, aderenza 5, fattibilità 2, portabilità 2.
+
+**Rischio:** le nuvole di punti sono vicine alla saturazione (tre riferimenti su
+dieci nella ricerca), e il concept dipende da un luogo con foto, ortofoto,
+nuvola e modello del terreno allineati: serve che il cliente lo abbia. Senza,
+non esiste.
+
+---
+
+## Consiglio: B, la sezione
+
+Totale più alto, ed è l'unica delle tre che **dice la differenza di Uppervision
+in una frase**: architetti che vedono e misurano. Genera decisioni per tutto il
+sito, non solo per l'apertura: impaginato (sopra e sotto la linea), movimento
+(il piano che taglia), tipografia (quote e cartiglio), colore (la campitura),
+testi (le schede dei lavori), piè di pagina e 404. Funziona anche per i lavori
+di solo video, dove sotto la linea va il dato di volo.
+
+**Da A si prende un dettaglio:** la quota come dato in ogni cartiglio, e i
+contatti "a quota 0", cioè a terra, in Strada alla Villa d'Agliè.
+
+**Da C si prende un dettaglio:** dove esiste un rilievo vero (serbatoi, torre,
+interni), sotto la linea compare il dato reale e non una sua imitazione. Mai
+un disegno finto spacciato per rilievo.
+
+## Dopo la scelta
+
+1. Art direction: palette, caratteri, griglia, con due o tre prove HTML in
+   `prove/` da guardare nel browser, su foto vere del cliente.
+2. Concept Card e sistema in `DESIGN.md`.
+3. Solo dopo, le pagine.
+
+## Animazioni da CodegridPro (analisi del 09-12-2026)
+
+Otto sorgenti scaricati dall'abbonamento del cliente, estratti **fuori dalla
+repo** in `../codegrid/` perché il codice è a pagamento e non va committato.
+Sette sono JavaScript puro con Vite, uno è Next.js. Tutti usano GSAP 3.15 e
+Lenis sul ticker di GSAP, come noi. Nessuno gestisce reduced motion, il
+ridimensionamento in modo completo o l'accessibilità: vanno portati, non
+copiati.
+
+| Sorgente | Cosa fa | Per Uppervision |
+|---|---|---|
+| `oryzo-scroll-slider` | Una cornice fissa al centro; scorrendo, le foto passano dentro e i provini già visti scorrono a sinistra, i prossimi a destra | **Sì, è la Cornice.** Diventa il cuore della home: la cornice resta ferma, il territorio ci passa dentro |
+| `grid-shutter-page-transition` | Passaggio di pagina a righe di blocchi che si chiudono e si aprono in versi alterni | **Sì**, come otturatore tra home e pagina lavoro. Da portare in Astro senza `next-transition-router` |
+| `ilcapoproduction-menu` | La pagina si rimpicciolisce, due tende si aprono dai lati, voci con foto che si svelano dal centro | **Sì** per il menu su telefono, chiaro e leggero. Una sola istanza di Lenis, non due |
+| `discovermarket-sticky-cards` | Carte `sticky` in CSS; quelle sotto si rimpiccioliscono e lasciano vedere i bordi | **Sì**, affina i servizi: profondità più leggibile, meno codice dei pin |
+| `fameestate-scroll-animation` | Quattro fasi in un pin: sfondo che si stringe, fessura che si apre, tre foto in cascata, sipario che si divide | **In parte**: solo il sipario che si divide, per uscire dalla cornice verso la frase |
+| `voltlites-landing-page-reveal` | Caricamento a tessere che si riempiono, un segnaposto salta da tessera a tessera fino al logo | **Forse**: le tessere ricordano un'ortofoto, ma l'apertura con il marchio è più nostra. Teniamo quella |
+| `yodezeen-scroll-animation` | Una carta sale e si gira in prospettiva finta (clip-path calcolato) fino a tutto schermo | **Dopo**: foto che si gira e mostra il rilievo, solo per la pagina Rilievi. In home è troppo concettuale |
+| `michelangelus-animated-cards` | Carte su un grande arco che ruota, la prima si apre a quasi tutto schermo | **No**: angoli arrotondati, pin di dieci schermi, anima larghezza e altezza a ogni fotogramma |
+
+### Portati nella Cornice (09-12-2026)
+
+I quattro "Sì" sono nel lab, riscritti e non copiati: Lenis unico sul ticker di
+GSAP, reduced motion con un percorso a parte, misure ricalcolate al resize.
+
+- **Slider a scorrimento**: la sala è un pin. Tre lavori passano nella cornice
+  (54% della larghezza, 3:2), l'immagine che entra arriva ingrandita e appena
+  ruotata; i provini ai lati scorrono con lei. Dopo l'ultimo la cornice si apre
+  a tutto schermo e sale la frase. Su telefono niente provini ai lati.
+- **Otturatore** (`prove/otturatore.js`): 4 righe per 16 blocchi, versi alterni.
+  Si chiude sui link `data-otturatore`, la pagina dopo parte chiusa e lo
+  riapre. Demo: "Apri il progetto" porta a `prove/lavoro.html`, "Tutti i
+  lavori" torna all'indice dei lavori senza rifare l'apertura col marchio.
+- **Menu**: tende scure e poi chiare dai due lati, voci con foto che si apre
+  dal centro e testo che entra da sinistra. Dal menu si salta alla sezione
+  sotto la tenda chiusa, poi la tenda si riapre.
+- **Servizi a mazzo**: carte `sticky`, quelle sotto si rimpiccioliscono, salgono
+  e si spengono lasciando il bordo. Nessun pin.
+

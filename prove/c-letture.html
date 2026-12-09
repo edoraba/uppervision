@@ -1,0 +1,278 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Lab C: Quattro letture</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@300..800&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="comune.css" />
+<style>
+  :root {
+    --fondo: #0c0d0e;
+    --chiaro: #e8eaea;
+    --spento: #8a9193;
+    --linea: rgb(232 234 234 / 0.14);
+    --margine: clamp(16px, 2.6vw, 40px);
+    --testo: 'Geist', system-ui, sans-serif;
+    --dato: 'Geist Mono', ui-monospace, monospace;
+    --strato: cubic-bezier(0.65, 0, 0.35, 1);
+  }
+  body { background: var(--fondo); color: var(--chiaro); font: 400 17px/1.55 var(--testo); }
+
+  .testata { position: fixed; inset: 0 0 auto; z-index: 20; display: flex; justify-content: space-between; align-items: baseline; padding: var(--margine); }
+  .marchio { font-weight: 650; font-size: 19px; letter-spacing: -0.03em; text-decoration: none; }
+  .menu { display: flex; gap: clamp(14px, 2vw, 28px); font-size: 14px; }
+  .menu a { text-decoration: none; opacity: 0.75; transition: opacity 0.3s; }
+  .menu a:hover, .menu a:focus-visible { opacity: 1; }
+
+  .letture { position: relative; height: 520vh; }
+  .palco { position: sticky; top: 0; height: 100svh; display: grid; place-items: center; overflow: hidden; }
+  .quadro { position: relative; width: min(84vw, calc((100svh - 400px) * 2500 / 1405)); aspect-ratio: 2500 / 1405; }
+  .strato { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .strato img, .strato canvas { width: 100%; height: 100%; object-fit: cover; }
+  .orto img { filter: grayscale(1) contrast(1.12) brightness(0.92); }
+  .orto svg, .orto .nord, .orto .barra { position: absolute; }
+  .orto svg { inset: 0; width: 100%; height: 100%; }
+  .orto .nord { right: 14px; top: 12px; font: 500 12px/1 var(--dato); text-align: center; }
+  .orto .nord i { display: block; width: 0; height: 0; margin: 0 auto 4px; border: 6px solid transparent; border-bottom: 18px solid var(--chiaro); border-top: 0; }
+  .orto .barra { left: 14px; bottom: 12px; font: 400 11px/1 var(--dato); display: flex; align-items: end; gap: 0; }
+  .orto .barra b { display: block; width: 60px; height: 6px; border: 1px solid var(--chiaro); border-right: 0; font-weight: 400; }
+  .orto .barra b:nth-child(odd) { background: var(--chiaro); }
+  .orto .barra span { margin-left: 8px; }
+  .nuvola { background: #050606; }
+  .curve { background: #0a0b0c; }
+  .giunzione { position: absolute; top: -14px; bottom: -14px; width: 1px; background: var(--chiaro); left: var(--g, 0%); opacity: var(--go, 0); pointer-events: none; }
+
+  .nome { position: absolute; z-index: 2; left: var(--margine); bottom: calc(var(--margine) + 6px); margin: 0; font-weight: 600; font-size: clamp(40px, 6vw, 104px); line-height: 0.9; letter-spacing: -0.05em; }
+  .nome small { display: block; margin-bottom: 14px; font: 400 12px/1 var(--dato); letter-spacing: 0; color: var(--spento); }
+  .dati { position: absolute; right: var(--margine); bottom: calc(var(--margine) + 10px); text-align: right; font: 400 12px/1.6 var(--dato); }
+  .dati span { color: var(--spento); }
+  .h1 { position: absolute; z-index: 2; left: var(--margine); top: calc(var(--margine) + 96px); margin: 0; max-width: 40ch; font-weight: 500; font-size: clamp(18px, 1.6vw, 24px); line-height: 1.2; letter-spacing: -0.02em; color: var(--spento); }
+  .h1 strong { color: var(--chiaro); font-weight: 500; }
+
+  /* lo strumento nelle pagine lavoro */
+  .strumento { padding: 16vh var(--margine) 12vh; display: grid; grid-template-columns: 0.8fr 1.6fr; gap: clamp(20px, 4vw, 64px); align-items: start; }
+  .strumento h2 { margin: 0 0 18px; font-weight: 600; font-size: clamp(30px, 3.6vw, 58px); line-height: 0.95; letter-spacing: -0.045em; }
+  .strumento p { margin: 0; color: var(--spento); max-width: 34ch; }
+  .schede { display: flex; gap: 4px; margin-bottom: 10px; }
+  .schede button { font: 500 12px/1 var(--dato); color: var(--spento); background: none; border: 1px solid var(--linea); padding: 10px 14px; cursor: pointer; transition: color 0.3s, border-color 0.3s, background 0.3s; }
+  .schede button[aria-pressed='true'] { color: var(--fondo); background: var(--chiaro); border-color: var(--chiaro); }
+  .schede button:hover { color: var(--chiaro); border-color: var(--chiaro); }
+  .vista { position: relative; aspect-ratio: 2500 / 1710; background: #050606; overflow: hidden; }
+  .vista > * { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; clip-path: inset(0 100% 0 0); transition: clip-path 0.8s var(--strato); }
+  .vista > .on { clip-path: inset(0 0 0 0); }
+  .vista .grigio { filter: grayscale(1) contrast(1.12); }
+
+  .piede { padding: 8vh var(--margine) 100px; border-top: 1px solid var(--linea); display: flex; justify-content: space-between; gap: 24px; flex-wrap: wrap; font: 400 13px/1.7 var(--dato); color: var(--spento); }
+  .piede strong { display: block; color: var(--chiaro); font: 600 clamp(28px, 3vw, 44px)/1 var(--testo); letter-spacing: -0.04em; margin-bottom: 12px; }
+
+  @media (max-width: 760px) {
+    .quadro { width: 92vw; }
+    .dati { display: none; }
+    .strumento { grid-template-columns: 1fr; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .letture { height: auto; }
+    .palco { position: relative; min-height: 100svh; }
+  }
+</style>
+</head>
+<body>
+<header class="testata">
+  <a class="marchio" href="#">Uppervision</a>
+  <nav class="menu" aria-label="Principale">
+    <a href="#strumento">Lavori</a><a href="#">Servizi</a><a href="#">Settori</a><a href="#">Studio</a><a href="#piede">Contatti</a>
+  </nav>
+</header>
+
+<main>
+  <section class="letture" aria-label="Apertura">
+    <div class="palco">
+      <h1 class="h1"><strong>Un luogo, quattro letture.</strong> Riprese, fotogrammetria e rilievi con il drone, a Torino dal 2010.</h1>
+      <div class="quadro">
+        <div class="strato foto"><img alt="Cava vista dall'alto" /></div>
+        <div class="strato orto">
+          <img alt="" />
+          <svg aria-hidden="true"></svg>
+          <div class="nord" aria-hidden="true"><i></i>N</div>
+          <div class="barra" aria-hidden="true"><b></b><b></b><b></b><span>30 m</span></div>
+        </div>
+        <div class="strato nuvola"><canvas aria-hidden="true"></canvas></div>
+        <div class="strato curve"><canvas aria-hidden="true"></canvas></div>
+        <div class="giunzione" aria-hidden="true"></div>
+      </div>
+      <p class="nome"><small data-n>Lettura 1 di 4</small><span data-nome>Fotografia</span></p>
+      <p class="dati" data-dati></p>
+    </div>
+  </section>
+
+  <section class="strumento" id="strumento">
+    <div>
+      <h2>Ogni lavoro si legge in quattro modi.</h2>
+      <p>Nella pagina di un lavoro lo stesso luogo si sfoglia per letture, perfettamente sovrapposte. In questa prova nuvola e curve sono calcolate dalla foto: nel sito vero arrivano dai rilievi.</p>
+    </div>
+    <div>
+      <div class="schede" role="group" aria-label="Letture">
+        <button aria-pressed="true" data-v="0">Foto</button>
+        <button aria-pressed="false" data-v="1">Ortofoto</button>
+        <button aria-pressed="false" data-v="2">Nuvola</button>
+        <button aria-pressed="false" data-v="3">Curve</button>
+      </div>
+      <div class="vista">
+        <img class="on" alt="Disegno nel campo visto dall'alto" />
+        <img class="grigio" alt="" />
+        <canvas aria-hidden="true"></canvas>
+        <canvas aria-hidden="true"></canvas>
+      </div>
+    </div>
+  </section>
+
+  <footer class="piede" id="piede">
+    <div><strong>Uppervision</strong>Strada alla Villa d'Agliè, Torino<br />info@uppervision.it · +39 011 4368611</div>
+    <div>45,07° N · 7,72° E<br />quota della sede da verificare</div>
+  </footer>
+</main>
+
+<nav class="lab" aria-label="Lab">
+  <a href="./">Indice</a>
+  <a href="a-quota.html">A <span class="lungo">La quota</span></a>
+  <a href="b-sezione.html">B <span class="lungo">La sezione</span></a>
+  <a href="c-letture.html" aria-current="page">C <span class="lungo">Quattro letture</span></a>
+</nav>
+
+<script type="module">
+  import { FOTO, wix, carica, luminanza, curve, avanzamento, ogniFotogramma, lerp, tratto, morbido, ridotto } from './lab.js';
+
+  const sez = document.querySelector('.letture');
+  const quadro = sez.querySelector('.quadro');
+  const [sFoto, sOrto, sNuv, sCur] = sez.querySelectorAll('.strato');
+  const giun = sez.querySelector('.giunzione');
+  const nome = sez.querySelector('[data-nome]');
+  const n = sez.querySelector('[data-n]');
+  const dati = sez.querySelector('[data-dati]');
+
+  const LETTURE = [
+    ['Fotografia', 'Fotogramma zenitale<br><span>dati di esempio</span>'],
+    ['Ortofoto', 'Risoluzione a terra 2,1 cm/px<br><span>in questa prova: la foto con il reticolo</span>'],
+    ['Nuvola di punti', '38 milioni di punti<br><span>simulata dalla foto</span>'],
+    ['Curve di livello', 'Equidistanza 1 m<br><span>simulate dalla foto</span>'],
+  ];
+
+  sFoto.querySelector('img').src = wix(FOTO.cava, 2400);
+  sOrto.querySelector('img').src = wix(FOTO.cava, 2400);
+
+  // reticolo cartografico dell'ortofoto
+  const svg = sOrto.querySelector('svg');
+  svg.setAttribute('viewBox', '0 0 1000 562');
+  let g = '';
+  for (let x = 100; x < 1000; x += 100) g += `<path d="M${x} 0 V562" />`;
+  for (let y = 62; y < 562; y += 100) g += `<path d="M0 ${y} H1000" />`;
+  for (let x = 100; x < 1000; x += 100) for (let y = 62; y < 562; y += 100) g += `<path d="M${x - 6} ${y} H${x + 6} M${x} ${y - 6} V${y + 6}" stroke-width="1.6" />`;
+  svg.innerHTML = `<g stroke="rgb(232 234 234 / 0.55)" stroke-width="0.6" fill="none">${g}</g>`;
+
+  // nuvola di punti: altezza dalla luminanza, colore vero dalla foto
+  const tela = sNuv.querySelector('canvas');
+  const W = 1400, H = Math.round((W * 1405) / 2500);
+  tela.width = W; tela.height = H;
+  const ctx = tela.getContext('2d');
+  const buf = ctx.createImageData(W, H);
+  let punti = null;
+
+  carica(FOTO.cava, 1200).then((img) => {
+    const { l, w, h, rgb } = luminanza(img, 340);
+    punti = [];
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      const i = y * w + x;
+      punti.push(x / w - 0.5, (y / h - 0.5) * (h / w), l[i] * 0.16, rgb[i * 4], rgb[i * 4 + 1], rgb[i * 4 + 2]);
+    }
+    const c = curve(img, 1400, 18, [232, 234, 234]);
+    const ct = sCur.querySelector('canvas');
+    ct.width = c.width; ct.height = c.height;
+    ct.getContext('2d').drawImage(c, 0, 0);
+  });
+
+  function disegnaNuvola(ang, incl) {
+    if (!punti) return;
+    const d = buf.data;
+    d.fill(0);
+    const ca = Math.cos(ang), sa = Math.sin(ang), ci = Math.cos(incl), si = Math.sin(incl);
+    const S = W * 0.98;
+    for (let k = 0; k < punti.length; k += 6) {
+      const X = punti[k], Y = punti[k + 1], Z = punti[k + 2];
+      const x1 = X * ca - Y * sa, y1 = X * sa + Y * ca;
+      const y2 = y1 * ci - Z * si, z2 = y1 * si + Z * ci;
+      const f = 1 / (1 + z2 * 0.9);
+      const px = (W / 2 + x1 * S * f) | 0, py = (H / 2 + y2 * S * f) | 0;
+      if (px < 0 || py < 0 || px >= W - 1 || py >= H - 1) continue;
+      for (const o of [0, 1, W, W + 1]) {
+        const j = (py * W + px + o) * 4;
+        d[j] = punti[k + 3]; d[j + 1] = punti[k + 4]; d[j + 2] = punti[k + 5]; d[j + 3] = 255;
+      }
+    }
+    ctx.putImageData(buf, 0, 0);
+  }
+
+  const passaggi = [0.18, 0.43, 0.72]; // dove inizia il passaggio alla lettura successiva
+  const DUR = 0.1;
+  const strati = [sOrto, sNuv, sCur];
+  let ultima = -1;
+
+  ogniFotogramma((t) => {
+    const p = ridotto ? 0 : avanzamento(sez);
+    let attiva = 0, giunz = -1;
+    strati.forEach((s, i) => {
+      const a = passaggi[i];
+      const r = morbido(tratto(p, a, a + DUR));
+      s.style.clipPath = `inset(0 ${(1 - r) * 100}% 0 0)`;
+      if (r > 0.5) attiva = i + 1;
+      if (r > 0 && r < 1) giunz = r * 100;
+    });
+    giun.style.setProperty('--g', `${Math.max(0, giunz)}%`);
+    giun.style.setProperty('--go', giunz >= 0 ? 1 : 0);
+    if (attiva !== ultima) {
+      ultima = attiva;
+      nome.textContent = LETTURE[attiva][0];
+      n.textContent = `Lettura ${attiva + 1} di 4`;
+      dati.innerHTML = LETTURE[attiva][1];
+    }
+    // la nuvola si inclina mentre è in scena, e a riposo continua a girare piano
+    const inScena = tratto(p, passaggi[1], passaggi[2] + DUR);
+    if (inScena > 0 && inScena < 1 || attiva === 2) {
+      const incl = lerp(0, 0.95, morbido(tratto(p, passaggi[1] + DUR, passaggi[2])));
+      const ang = ridotto ? 0 : Math.sin(t / 5200) * 0.35;
+      disegnaNuvola(ang, incl);
+    }
+  });
+
+  // lo strumento a schede, su un'altra foto
+  const vista = document.querySelector('.vista');
+  const [v0, v1, v2, v3] = vista.children;
+  v0.src = wix(FOTO.landArt, 1600);
+  v1.src = wix(FOTO.landArt, 1600);
+  carica(FOTO.landArt, 1200).then((img) => {
+    const { l, w, h, rgb } = luminanza(img, 520);
+    v2.width = w * 2; v2.height = h * 2;
+    const x = v2.getContext('2d');
+    x.fillStyle = '#050606'; x.fillRect(0, 0, v2.width, v2.height);
+    for (let y = 0; y < h; y += 2) for (let i = 0; i < w; i += 2) {
+      const k = (y * w + i) * 4;
+      x.fillStyle = `rgb(${rgb[k]},${rgb[k + 1]},${rgb[k + 2]})`;
+      x.fillRect(i * 2 + (l[y * w + i] - 0.5) * 6, y * 2, 2, 2);
+    }
+    const c = curve(img, 1200, 16, [232, 234, 234]);
+    v3.width = c.width; v3.height = c.height;
+    const x3 = v3.getContext('2d');
+    x3.fillStyle = '#0a0b0c'; x3.fillRect(0, 0, c.width, c.height);
+    x3.drawImage(c, 0, 0);
+  });
+  const bottoni = [...document.querySelectorAll('.schede button')];
+  bottoni.forEach((b) => b.addEventListener('click', () => {
+    const v = Number(b.dataset.v);
+    bottoni.forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+    [...vista.children].forEach((el, i) => el.classList.toggle('on', i <= v));
+  }));
+</script>
+</body>
+</html>

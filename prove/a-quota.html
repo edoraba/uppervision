@@ -1,0 +1,264 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Lab A: La quota</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=B612+Mono:wght@400;700&family=Schibsted+Grotesk:wght@400;500;700;800&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="comune.css" />
+<style>
+  :root {
+    --notte: #0b0e10;
+    --chiaro: #eef1f2;
+    --spento: #8d979c;
+    --linea: rgb(238 241 242 / 0.16);
+    --ciano: #27aae1;
+    --margine: clamp(16px, 2.6vw, 40px);
+    --titoli: 'Schibsted Grotesk', system-ui, sans-serif;
+    --strumento: 'B612 Mono', ui-monospace, monospace;
+  }
+  body { background: var(--notte); color: var(--chiaro); font: 400 17px/1.55 var(--titoli); }
+
+  /* Testata: quattro angoli, testo piccolo e sicuro */
+  .testata {
+    position: fixed; inset: 0 0 auto; z-index: 20;
+    display: flex; justify-content: space-between; align-items: baseline;
+    padding: var(--margine);
+    mix-blend-mode: difference;
+  }
+  .marchio { font-weight: 800; font-size: 19px; letter-spacing: -0.02em; text-decoration: none; }
+  .marchio span { font-weight: 400; }
+  .menu { display: flex; gap: clamp(14px, 2vw, 28px); font-size: 14px; }
+  .menu a { text-decoration: none; position: relative; overflow: hidden; display: inline-block; }
+  .menu a span { display: inline-block; transition: translate 0.5s cubic-bezier(0.2, 0.7, 0.1, 1); }
+  .menu a::after {
+    content: attr(data-t); position: absolute; left: 0; top: 0; translate: 0 -110%;
+    transition: translate 0.5s cubic-bezier(0.2, 0.7, 0.1, 1);
+  }
+  /* scendere a piombo: il testo cade di un rigo */
+  .menu a:hover span, .menu a:focus-visible span { translate: 0 110%; }
+  .menu a:hover::after, .menu a:focus-visible::after { translate: 0 0; }
+
+  /* La discesa */
+  .discesa { position: relative; height: 460vh; }
+  .palco { position: sticky; top: 0; height: 100svh; overflow: hidden; }
+  .zenit {
+    position: absolute; inset: 0; width: 100%; height: 100%;
+    object-fit: cover; transform-origin: 47% 60%;
+    will-change: scale;
+  }
+  .velo { position: absolute; inset: 0; background: linear-gradient(to bottom, rgb(11 14 16 / 0.55), transparent 30%, transparent 62%, rgb(11 14 16 / 0.7)); }
+
+  .altimetro {
+    position: absolute; left: var(--margine); top: 16vh; bottom: 22vh; width: 54px;
+    font: 400 11px/1 var(--strumento); color: var(--chiaro);
+  }
+  .altimetro__scala { position: absolute; inset: 0; border-left: 1px solid rgb(238 241 242 / 0.55); }
+  .tacca { position: absolute; left: 0; width: 8px; border-top: 1px solid rgb(238 241 242 / 0.55); }
+  .tacca.maggiore { width: 16px; }
+  .tacca b { position: absolute; left: 22px; top: -6px; font-weight: 400; opacity: 0.8; }
+  .altimetro__indice {
+    position: absolute; left: -4px; width: 46px; height: 0;
+    border-top: 2px solid var(--ciano);
+    top: calc((1 - var(--q, 120) / 120) * 100%);
+  }
+
+  .quota {
+    position: absolute; left: var(--margine); bottom: calc(var(--margine) * 1.4);
+    display: flex; align-items: baseline; gap: 0.15em;
+    font: 700 clamp(84px, 17vw, 260px)/0.8 var(--strumento);
+    letter-spacing: -0.06em; color: var(--ciano);
+    font-variant-numeric: tabular-nums;
+  }
+  .quota small { font-size: 0.22em; letter-spacing: 0; color: var(--chiaro); }
+
+  .titolo {
+    position: absolute; left: calc(var(--margine) + 110px); top: 15vh; max-width: 15ch; margin: 0;
+    font-weight: 700; font-size: clamp(38px, 5.6vw, 92px); line-height: 0.94; letter-spacing: -0.045em;
+  }
+  .didascalia {
+    position: absolute; left: calc(var(--margine) + 110px); top: 16vh; max-width: 26ch; margin: 0;
+    font-size: clamp(20px, 2vw, 30px); line-height: 1.2; letter-spacing: -0.02em;
+    opacity: 0;
+    text-shadow: 0 1px 18px rgb(0 0 0 / 0.55), 0 0 2px rgb(0 0 0 / 0.4);
+  }
+  .didascalia b { display: block; font: 400 12px/1 var(--strumento); color: var(--ciano); margin-bottom: 14px; letter-spacing: 0; }
+
+  .strumenti {
+    position: absolute; right: var(--margine); bottom: calc(var(--margine) * 1.4);
+    display: grid; grid-template-columns: auto auto; gap: 6px 22px;
+    font: 400 12px/1.2 var(--strumento); text-align: right;
+  }
+  .strumenti dt { color: var(--spento); }
+  .strumenti dd { margin: 0; font-variant-numeric: tabular-nums; }
+  .nota { position: absolute; right: var(--margine); top: 50%; writing-mode: vertical-rl; font: 400 10px/1 var(--strumento); color: var(--spento); letter-spacing: 0.04em; }
+
+  /* Lavori a quote diverse */
+  .lavori { display: grid; grid-template-columns: 1.1fr 1fr; gap: var(--margine); padding: 16vh var(--margine) 18vh; }
+  .lavori h2 { grid-column: 1 / -1; margin: 0 0 6vh; font-weight: 700; font-size: clamp(32px, 4vw, 64px); letter-spacing: -0.04em; line-height: 0.95; max-width: 18ch; }
+  .elenco { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--linea); }
+  .elenco a {
+    display: grid; grid-template-columns: 7ch 1fr auto; align-items: baseline; gap: 18px;
+    padding: 22px 0; border-bottom: 1px solid var(--linea); text-decoration: none;
+  }
+  .elenco .q { font: 700 clamp(28px, 3vw, 44px)/1 var(--strumento); color: var(--ciano); letter-spacing: -0.05em; transition: translate 0.6s cubic-bezier(0.2, 0.7, 0.1, 1); }
+  .elenco .t { font-size: clamp(20px, 1.8vw, 28px); font-weight: 500; letter-spacing: -0.02em; }
+  .elenco .m { font: 400 12px/1.3 var(--strumento); color: var(--spento); text-align: right; }
+  .elenco a:hover .q, .elenco a:focus-visible .q { translate: 0 8px; }
+  .anteprima { position: sticky; top: 12vh; align-self: start; aspect-ratio: 4 / 5; overflow: hidden; background: #15191c; }
+  .anteprima img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity 0.7s, scale 1.4s cubic-bezier(0.2, 0.7, 0.1, 1); scale: 1.08; }
+  .anteprima img.attiva { opacity: 1; scale: 1; }
+
+  /* Quota zero: si atterra */
+  .terra { padding: 10vh var(--margine) 14vh; border-top: 1px solid var(--linea); display: grid; grid-template-columns: auto 1fr; gap: 6vw; align-items: end; }
+  .terra .zero { font: 700 clamp(120px, 26vw, 400px)/0.75 var(--strumento); color: var(--ciano); letter-spacing: -0.08em; }
+  .terra .zero small { font-size: 0.16em; color: var(--chiaro); letter-spacing: 0; }
+  .terra p { margin: 0 0 1em; font-size: clamp(20px, 2vw, 30px); line-height: 1.2; letter-spacing: -0.02em; max-width: 22ch; }
+  .terra address { font-style: normal; font: 400 13px/1.7 var(--strumento); color: var(--spento); }
+
+  @media (max-width: 760px) {
+    .titolo, .didascalia { left: calc(var(--margine) + 64px); }
+    .lavori { grid-template-columns: 1fr; }
+    .anteprima { display: none; }
+    .strumenti { display: none; }
+    .terra { grid-template-columns: 1fr; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .discesa { height: auto; }
+    .palco { position: relative; }
+  }
+</style>
+</head>
+<body>
+<header class="testata">
+  <a class="marchio" href="#">Uppervision <span>dal 2010</span></a>
+  <nav class="menu" aria-label="Principale">
+    <a href="#lavori" data-t="Lavori"><span>Lavori</span></a>
+    <a href="#" data-t="Servizi"><span>Servizi</span></a>
+    <a href="#" data-t="Settori"><span>Settori</span></a>
+    <a href="#" data-t="Studio"><span>Studio</span></a>
+    <a href="#terra" data-t="Contatti"><span>Contatti</span></a>
+  </nav>
+</header>
+
+<main>
+  <section class="discesa" aria-label="Apertura">
+    <div class="palco">
+      <img class="zenit" alt="Barca a vela con spinnaker rosso vista dall'alto, in mare aperto" />
+      <div class="velo"></div>
+
+      <div class="altimetro" aria-hidden="true">
+        <div class="altimetro__scala"></div>
+        <div class="altimetro__indice"></div>
+      </div>
+
+      <h1 class="titolo" data-finestra="0,0.22">Riprese, rilievi e ispezioni con il drone.</h1>
+      <p class="didascalia" data-finestra="0.3,0.58"><b>80 m</b>Scendendo entra la forma: lo scafo, la vela, la scia che taglia il blu.</p>
+      <p class="didascalia" data-finestra="0.66,1.1"><b>40 m</b>Più in basso si legge il dettaglio: le persone a bordo, le cime, la trama della vela.</p>
+
+      <div class="quota" aria-live="off"><span data-quota>120</span><small>m</small></div>
+
+      <dl class="strumenti">
+        <dt>Quota</dt><dd><span data-quota-t>120</span> m</dd>
+        <dt>Risoluzione a terra</dt><dd><span data-gsd>3,3</span> cm/px</dd>
+        <dt>Scala dell'immagine</dt><dd>× <span data-scala>1,0</span></dd>
+      </dl>
+      <span class="nota">valori di esempio</span>
+    </div>
+  </section>
+
+  <section class="lavori" id="lavori">
+    <h2>Ogni lavoro ha la sua quota.</h2>
+    <ul class="elenco">
+      <li><a href="#" data-foto="yacht"><span class="q">80 m</span><span class="t">Riva Yachts</span><span class="m">Riprese aeree e video<br />titolo di prova</span></a></li>
+      <li><a href="#" data-foto="reggia"><span class="q">60 m</span><span class="t">Una reggia piemontese</span><span class="m">Fotografia<br />titolo di prova</span></a></li>
+      <li><a href="#" data-foto="fiumeOrto"><span class="q">50 m</span><span class="t">Rilievo di un tratto di fiume</span><span class="m">Fotogrammetria<br />titolo di prova</span></a></li>
+      <li><a href="#" data-foto="villa"><span class="q">35 m</span><span class="t">Una casa nel verde</span><span class="m">Fotografia di architettura<br />titolo di prova</span></a></li>
+      <li><a href="#" data-foto="capannoni"><span class="q">25 m</span><span class="t">Coperture industriali</span><span class="m">Ispezioni e monitoraggio<br />titolo di prova</span></a></li>
+    </ul>
+    <div class="anteprima" aria-hidden="true"></div>
+  </section>
+
+  <footer class="terra" id="terra">
+    <div class="zero">0<small> m</small></div>
+    <div>
+      <p>A terra, a Torino. Il prossimo volo si organizza da qui.</p>
+      <address>Strada alla Villa d'Agliè, Torino<br />info@uppervision.it<br />+39 011 4368611</address>
+    </div>
+  </footer>
+</main>
+
+<nav class="lab" aria-label="Lab">
+  <a href="./">Indice</a>
+  <a href="a-quota.html" aria-current="page">A <span class="lungo">La quota</span></a>
+  <a href="b-sezione.html">B <span class="lungo">La sezione</span></a>
+  <a href="c-letture.html">C <span class="lungo">Quattro letture</span></a>
+</nav>
+
+<script type="module">
+  import { FOTO, wix, avanzamento, ogniFotogramma, lerp, tratto, morbido, ridotto } from './lab.js';
+
+  const sez = document.querySelector('.discesa');
+  const img = sez.querySelector('.zenit');
+  img.src = wix(FOTO.vela, 2800);
+
+  // la scala dell'altimetro: tacche ogni 10 m, etichette ogni 20
+  const scala = sez.querySelector('.altimetro__scala');
+  for (let q = 120; q >= 0; q -= 10) {
+    const t = document.createElement('div');
+    t.className = 'tacca' + (q % 20 === 0 ? ' maggiore' : '');
+    t.style.top = `${(1 - q / 120) * 100}%`;
+    if (q % 20 === 0) t.innerHTML = `<b>${q}</b>`;
+    scala.append(t);
+  }
+
+  const alt = sez.querySelector('.altimetro');
+  const num = sez.querySelector('[data-quota]');
+  const numT = sez.querySelector('[data-quota-t]');
+  const gsd = sez.querySelector('[data-gsd]');
+  const sca = sez.querySelector('[data-scala]');
+  const finestre = [...sez.querySelectorAll('[data-finestra]')].map((el) => {
+    const [a, b] = el.dataset.finestra.split(',').map(Number);
+    return { el, a, b };
+  });
+  const it = (n, d = 1) => n.toFixed(d).replace('.', ',');
+
+  ogniFotogramma(() => {
+    const p = ridotto ? 0 : avanzamento(sez);
+    // si scende da 120 a 40 m; la scala dell'immagine segue l'ottica: 120 / quota
+    const quota = lerp(120, 40, morbido(p));
+    const s = 120 / quota;
+    img.style.scale = s;
+    alt.style.setProperty('--q', quota);
+    num.textContent = Math.round(quota);
+    numT.textContent = Math.round(quota);
+    gsd.textContent = it(quota / 36.5);
+    sca.textContent = it(s);
+    for (const f of finestre) {
+      const dentro = tratto(p, f.a, f.a + 0.06) * (1 - tratto(p, f.b - 0.06, f.b));
+      f.el.style.opacity = f.a === 0 ? 1 - tratto(p, f.b - 0.08, f.b) : dentro;
+      f.el.style.translate = `0 ${(1 - (f.a === 0 ? 1 : dentro)) * 18}px`;
+    }
+  });
+
+  // anteprima dei lavori: colonna fissa, non un'immagine che insegue il cursore
+  const ante = document.querySelector('.anteprima');
+  const voci = [...document.querySelectorAll('.elenco a')];
+  const imgs = voci.map((a, i) => {
+    const im = document.createElement('img');
+    im.src = wix(FOTO[a.dataset.foto], 1400);
+    im.alt = '';
+    if (i === 0) im.classList.add('attiva');
+    ante.append(im);
+    return im;
+  });
+  voci.forEach((a, i) => {
+    const attiva = () => imgs.forEach((im, k) => im.classList.toggle('attiva', k === i));
+    a.addEventListener('pointerenter', attiva);
+    a.addEventListener('focus', attiva);
+  });
+</script>
+</body>
+</html>

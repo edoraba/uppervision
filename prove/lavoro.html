@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Lab 3: Cornice, pagina lavoro</title>
+<link rel="preconnect" href="https://api.fontshare.com" crossorigin />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link rel="preconnect" href="https://static.wixstatic.com" />
+<link href="https://api.fontshare.com/v2/css?f[]=switzer@300,400&display=swap" rel="stylesheet" />
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="comune.css" />
+<link rel="stylesheet" href="cornice.css" />
+<noscript><style>.copri { display: none !important; }</style></noscript>
+<script src="vendor/gsap.min.js" defer></script>
+<script src="vendor/ScrollTrigger.min.js" defer></script>
+<script src="vendor/SplitText.min.js" defer></script>
+</head>
+<body class="pagina-lavoro">
+
+<div class="copri" data-copri aria-hidden="true"></div>
+
+<header class="testa griglia">
+  <a class="logo" href="cornice.html" data-otturatore aria-label="Uppervision, home"><img src="https://static.wixstatic.com/media/adfa9a_2ee78a97d7b940f4adac8ea6c9b897e3~mv2.png/v1/fit/w_320,h_320,q_85/adfa9a_2ee78a97d7b940f4adac8ea6c9b897e3~mv2.png" alt="Uppervision" width="80" height="42" /></a>
+  <div class="destra">
+    <a class="rotola" href="cornice.html#lavori" data-otturatore><span>Tutti i lavori</span><span aria-hidden="true">Tutti i lavori</span></a>
+  </div>
+</header>
+
+<main>
+  <section class="l-capo griglia">
+    <p class="etichetta" data-l-num></p>
+    <h1 data-l-titolo></h1>
+    <dl class="l-dati">
+      <div><dt>Servizio</dt><dd data-l-servizio></dd></div>
+      <div><dt>Luogo</dt><dd data-l-luogo></dd></div>
+    </dl>
+  </section>
+
+  <figure class="l-foto" data-l-foto><img alt="" decoding="async" /></figure>
+
+  <section class="l-testo griglia">
+    <p class="etichetta">Il progetto</p>
+    <p class="l-corpo" data-righe data-l-corpo></p>
+  </section>
+
+  <section class="l-galleria griglia">
+    <figure class="g1"><img data-l-taglio alt="" loading="lazy" decoding="async" /></figure>
+    <figure class="g2"><img data-l-taglio alt="" loading="lazy" decoding="async" /></figure>
+    <p class="nota etichetta">Tagli della stessa foto, per la prova.</p>
+  </section>
+
+  <a class="l-prossimo griglia" href="lavoro.html" data-otturatore data-l-prossimo>
+    <span class="etichetta">Prossimo lavoro</span>
+    <span class="t" data-l-p-titolo></span>
+    <span class="f"><img alt="" loading="lazy" decoding="async" /></span>
+  </a>
+</main>
+
+<footer class="l-piede griglia">
+  <a class="mail" href="mailto:info@uppervision.it">info@uppervision.it</a>
+  <p>© 2026 Uppervision, Torino</p>
+</footer>
+
+<nav class="lab" aria-label="Lab">
+  <a href="./">Indice</a>
+  <a href="cornice.html">3 <span class="lungo">Cornice</span></a>
+</nav>
+
+<script type="module" src="lavoro.js"></script>
+</body>
+</html>

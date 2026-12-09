@@ -1,0 +1,14 @@
+.git
+.github
+node_modules
+dist
+.astro
+docs
+.claude
+.shots
+.jury
+*.log
+.env
+.env.*
+app.env
+# prove/ resta nel contesto: la build ne copia la Cornice come home (astro.config.ts)

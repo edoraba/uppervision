@@ -1,0 +1,24 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "lab",
+      "runtimeExecutable": "node",
+      "runtimeArgs": [".claude/skills/awwwards/scripts/serve.mjs", "prove", "--port", "4410"],
+      "port": 4410
+    },
+    {
+      "name": "dev",
+      "runtimeExecutable": "pnpm",
+      "runtimeArgs": ["dev"],
+      "port": 4321
+    },
+    {
+      "name": "build",
+      "runtimeExecutable": "node",
+      "runtimeArgs": ["./dist/server/entry.mjs"],
+      "port": 4322,
+      "env": { "PORT": "4322" }
+    }
+  ]
+}

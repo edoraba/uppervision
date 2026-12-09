@@ -1,0 +1,94 @@
+#!/usr/bin/env bash
+# Staging su hetzner3: build dell'immagine, container dietro Traefik, controlli.
+#
+# Gira SUL SERVER, dalla copia del sito in /home/<utente>/sites/uppervision/staging/,
+# dove arriva col rsync del workflow (.github/workflows/deploy-dev.yml) o a mano.
+# app.env deve essere gia' accanto: dal secret APP_ENV (CI) o da Envergo (a mano).
+#
+# Lo staging resta INVISIBILE ai motori: se manca il noindex il deploy fallisce,
+# invece di mettere online un doppione indicizzabile del sito vero.
+set -eu
+
+CONTAINER=uppervision-website
+IMAGE=uppervision-website
+DOMAIN_NAME=uppervision.redergo.net
+
+SITE_PATH="$(cd "$(dirname "$0")/.." && pwd)"
+cd "$SITE_PATH"
+test -f app.env || { echo "manca app.env in $SITE_PATH"; exit 1; }
+echo "DEPLOY_TARGET_HOST=$(hostname) CONTAINER=$CONTAINER"
+
+# APPENV_SHA: un cambio dei secret in Envergo ricostruisce anche con lo stesso codice.
+# Niente PUBLIC_ENV: senza, la build resta in modalita' staging e si chiude ai motori.
+DOCKER_BUILDKIT=1 docker build --secret id=appenv,src="$SITE_PATH/app.env" \
+  --build-arg SITE_URL="https://$DOMAIN_NAME" \
+  --build-arg APPENV_SHA="$(sha256sum app.env | cut -d' ' -f1)" \
+  -t "$IMAGE:latest" .
+
+docker rm -f "$CONTAINER" 2>/dev/null || true
+sleep 1
+
+# CSP: script tutti nostri. Font da Fontshare (Switzer) e Google Fonts (Instrument
+# Serif), foto ancora dal CDN di Wix finche' non arriva la pipeline immagini.
+CSP="default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://api.fontshare.com; img-src 'self' data: https://static.wixstatic.com; font-src 'self' https://fonts.gstatic.com https://cdn.fontshare.com; connect-src 'self'; worker-src 'self' blob:; form-action 'self'"
+
+# Router Traefik web + websecure -> unico service, porta interna 4321.
+# Middleware: compress (brotli/gzip, mai sui video: perderebbero le richieste Range),
+# noindex (staging), sec (CSP e intestazioni).
+docker run -d --name "$CONTAINER" --restart unless-stopped \
+  --network web \
+  --env-file "$SITE_PATH/app.env" \
+  -e NODE_ENV=production -e HOST=0.0.0.0 -e PORT=4321 \
+  -l "traefik.enable=true" \
+  -l "traefik.docker.network=web" \
+  -l "traefik.http.middlewares.uppervision-compress.compress=true" \
+  -l "traefik.http.middlewares.uppervision-compress.compress.excludedcontenttypes=video/mp4,video/webm" \
+  -l "traefik.http.middlewares.uppervision-noindex.headers.customresponseheaders.X-Robots-Tag=noindex, nofollow" \
+  -l "traefik.http.middlewares.uppervision-sec.headers.contentTypeNosniff=true" \
+  -l "traefik.http.middlewares.uppervision-sec.headers.frameDeny=true" \
+  -l "traefik.http.middlewares.uppervision-sec.headers.referrerPolicy=strict-origin-when-cross-origin" \
+  -l "traefik.http.middlewares.uppervision-sec.headers.customresponseheaders.Permissions-Policy=camera=(), microphone=(), geolocation=(), browsing-topics=()" \
+  -l "traefik.http.middlewares.uppervision-sec.headers.contentSecurityPolicy=$CSP" \
+  -l "traefik.http.routers.uppervision-web.rule=Host(\`$DOMAIN_NAME\`)" \
+  -l "traefik.http.routers.uppervision-web.entrypoints=web" \
+  -l "traefik.http.routers.uppervision-web.priority=100" \
+  -l "traefik.http.routers.uppervision-web.middlewares=uppervision-compress,uppervision-noindex,uppervision-sec" \
+  -l "traefik.http.routers.uppervision-web.service=uppervision-web" \
+  -l "traefik.http.routers.uppervision-web-tls.rule=Host(\`$DOMAIN_NAME\`)" \
+  -l "traefik.http.routers.uppervision-web-tls.entrypoints=websecure" \
+  -l "traefik.http.routers.uppervision-web-tls.tls=true" \
+  -l "traefik.http.routers.uppervision-web-tls.priority=100" \
+  -l "traefik.http.routers.uppervision-web-tls.middlewares=uppervision-compress,uppervision-noindex,uppervision-sec" \
+  -l "traefik.http.routers.uppervision-web-tls.service=uppervision-web" \
+  -l "traefik.http.services.uppervision-web.loadbalancer.server.port=4321" \
+  "$IMAGE:latest"
+
+# Salute via Traefik (header Host). Node standalone parte in fretta.
+ok=""
+c=""
+for _ in $(seq 1 40); do
+  c=$(curl -s -o /dev/null -w "%{http_code}" -H "Host: $DOMAIN_NAME" "http://127.0.0.1/" || true)
+  case "$c" in 200|301|302|307|308) ok=1; break;; esac
+  sleep 3
+done
+echo "uppervision(via traefik)=$c"
+if [ -z "$ok" ]; then
+  echo "health check fallito"; docker logs --tail 120 "$CONTAINER"; exit 1
+fi
+
+# Il contrario della produzione: qui ogni segnale di indicizzazione e' un errore.
+# Si legge tutto in variabili e si cerca con here-string: niente pipe da chiudere a meta'.
+fail=""
+headers=$(curl -s -D - -o /dev/null -H "Host: $DOMAIN_NAME" "http://127.0.0.1/" | tr -d '\r')
+home=$(curl -s -H "Host: $DOMAIN_NAME" "http://127.0.0.1/")
+robots=$(curl -s -H "Host: $DOMAIN_NAME" "http://127.0.0.1/robots.txt" | tr -d '\r')
+grep -qi '^x-robots-tag:.*noindex' <<<"$headers" \
+  || { echo "manca X-Robots-Tag noindex sullo staging"; fail=1; }
+grep -qiE '<meta name="robots" content="[^"]*noindex' <<<"$home" \
+  || { echo "manca meta robots noindex: build partita con PUBLIC_ENV=prod?"; fail=1; }
+grep -qx 'Disallow: /' <<<"$robots" \
+  || { echo "robots.txt non chiude lo staging"; fail=1; }
+if [ -n "$fail" ]; then exit 1; fi
+
+echo "deployed + healthy + non indicizzabile"
+docker image prune -f >/dev/null 2>&1 || true

@@ -1,0 +1,102 @@
+/*
+ * Stili di base, neutri. Palette, caratteri, griglia e scala tipografica NON
+ * sono ancora decisi: arrivano dal brainstorming sulla direzione visiva e
+ * finiscono in DESIGN.md e nei token qui sotto. Fino ad allora la pagina usa
+ * i caratteri di sistema e due soli colori.
+ */
+
+:root {
+  --fondo: #f4f4f2;
+  --inchiostro: #111111;
+  --carattere-testo: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --margine: clamp(1.25rem, 4vw, 3rem);
+  color-scheme: light;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+/* Lenis: lo scroll morbido vive solo con il movimento acceso */
+html.lenis,
+html.lenis body {
+  height: auto;
+}
+.lenis.lenis-smooth {
+  scroll-behavior: auto !important;
+}
+.lenis.lenis-stopped {
+  overflow: hidden;
+}
+
+body {
+  margin: 0;
+  min-height: 100svh;
+  background: var(--fondo);
+  color: var(--inchiostro);
+  font-family: var(--carattere-testo);
+  font-size: 1.0625rem;
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+}
+
+img,
+video,
+svg {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
+
+a {
+  color: inherit;
+}
+
+:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 3px;
+}
+
+main:focus {
+  outline: none;
+}
+
+.salta {
+  position: absolute;
+  left: var(--margine);
+  top: 0.75rem;
+  z-index: 100;
+  padding: 0.5rem 0.75rem;
+  background: var(--inchiostro);
+  color: var(--fondo);
+  transform: translateY(-200%);
+}
+.salta:focus-visible {
+  transform: none;
+}
+
+.visivamente-nascosto {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

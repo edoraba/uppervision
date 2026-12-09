@@ -1,0 +1,25 @@
+---
+import Base from '../layouts/Base.astro';
+---
+<Base titolo="Pagina non trovata" descrizione="La pagina che cerchi non esiste o è stata spostata." noindex>
+  <section class="vuoto">
+    <h1>Pagina non trovata</h1>
+    <p>L'indirizzo non porta da nessuna parte. <a href="/">Torna alla home</a>.</p>
+  </section>
+</Base>
+
+<style>
+  .vuoto {
+    min-height: 100svh;
+    display: grid;
+    align-content: center;
+    gap: 1rem;
+    padding: var(--margine);
+  }
+  h1 {
+    margin: 0;
+    font-size: clamp(2.5rem, 8vw, 6rem);
+    line-height: 0.95;
+    letter-spacing: -0.03em;
+  }
+</style>

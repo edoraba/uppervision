@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Lab 3: Cornice</title>
+<link rel="preconnect" href="https://api.fontshare.com" crossorigin />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link rel="preconnect" href="https://static.wixstatic.com" />
+<link href="https://api.fontshare.com/v2/css?f[]=switzer@300,400&display=swap" rel="stylesheet" />
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="comune.css" />
+<link rel="stylesheet" href="cornice.css" />
+<noscript><style>.carica { display: none !important; }</style></noscript>
+<script src="vendor/gsap.min.js" defer></script>
+<script src="vendor/ScrollTrigger.min.js" defer></script>
+<script src="vendor/SplitText.min.js" defer></script>
+<script src="vendor/CustomEase.min.js" defer></script>
+<script src="vendor/Flip.min.js" defer></script>
+</head>
+<body>
+
+<div class="carica" aria-hidden="true">
+  <div class="obiettivo" data-obiettivo></div>
+  <p class="nota">Imaging e rilievo con droni, dal 2010</p>
+  <p class="num" data-num>0</p>
+</div>
+
+<header class="testa griglia">
+  <a class="logo" href="#" aria-label="Uppervision, home"><img src="https://static.wixstatic.com/media/adfa9a_2ee78a97d7b940f4adac8ea6c9b897e3~mv2.png/v1/fit/w_320,h_320,q_85/adfa9a_2ee78a97d7b940f4adac8ea6c9b897e3~mv2.png" alt="Uppervision" width="80" height="42" /></a>
+  <nav aria-label="Principale">
+    <a class="rotola" href="#lavori"><span>Lavori</span><span aria-hidden="true">Lavori</span></a>
+    <a class="rotola" href="#servizi"><span>Servizi</span><span aria-hidden="true">Servizi</span></a>
+    <a class="rotola" href="#studio"><span>Studio</span><span aria-hidden="true">Studio</span></a>
+    <a class="rotola" href="#contatti"><span>Contatti</span><span aria-hidden="true">Contatti</span></a>
+  </nav>
+  <div class="destra">
+    <p class="lingua"><b>IT</b> / EN</p>
+    <button class="apri-menu" type="button" data-apri-menu aria-expanded="false" aria-controls="menu">
+      <span class="rotola"><span data-etichetta-menu>Menu</span><span aria-hidden="true" data-etichetta-menu>Menu</span></span>
+      <span class="linee" aria-hidden="true"><i></i><i></i></span>
+    </button>
+  </div>
+</header>
+
+<div class="menu" id="menu" data-menu aria-label="Menu">
+  <div class="tenda tenda-1" aria-hidden="true"><i></i><i></i></div>
+  <div class="tenda tenda-2" aria-hidden="true"><i></i><i></i></div>
+  <div class="scorre" data-lenis-prevent>
+    <ul class="menu-voci" data-menu-voci></ul>
+    <div class="piede-menu griglia">
+      <p class="info">Torino<br />+39 011 4368611</p>
+      <a class="mail" href="mailto:info@uppervision.it">info@uppervision.it</a>
+    </div>
+  </div>
+</div>
+
+<main>
+  <section class="sala" aria-label="Lavori in evidenza" aria-roledescription="carosello">
+    <div class="quadro" data-quadro>
+      <div class="vista" data-vista><div class="lastre" data-lastre></div></div>
+      <div class="velo" data-velo></div>
+    </div>
+    <div class="passate" data-passate aria-hidden="true"></div>
+    <div class="prossime" data-prossime aria-hidden="true"></div>
+    <div class="soglia" data-soglia>
+      <p class="soglia-testo"><span class="etichetta">Lavori in evidenza</span>Imaging e rilievo con droni. Torino, dal 2010.</p>
+      <p class="scorri" aria-hidden="true"><i><b data-scorri></b></i>Scorri per sfogliare</p>
+    </div>
+    <div class="frase"><h1 data-frase>Guardiamo i luoghi dall’alto, <em>con l’occhio</em> di chi li progetta.</h1></div>
+    <div class="guida" data-guida>
+      <div class="comandi">
+        <button class="prec" type="button" aria-label="Lavoro precedente"></button>
+        <button class="succ" type="button" aria-label="Lavoro successivo"></button>
+      </div>
+      <div class="mirino" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+    </div>
+    <div class="dida" data-dida>
+      <div class="avanza" aria-hidden="true"><i data-barra></i></div>
+      <p class="titolo" data-titolo aria-live="polite"></p>
+      <p class="conta"><span class="ruota" data-n><b>01</b></span><small data-tot>/ 03</small></p>
+      <p class="meta" data-meta></p>
+      <a class="vedi rotola" href="lavoro.html" data-vedi data-otturatore><span>Apri il progetto</span><span aria-hidden="true">Apri il progetto</span></a>
+    </div>
+    <i class="misura" data-misura aria-hidden="true"></i>
+  </section>
+
+  <section class="lavori" id="lavori">
+    <div class="apri griglia">
+      <p class="etichetta">Lavori</p>
+      <h2 data-righe>Ogni luogo ha la sua quota.<br /><em>La cerchiamo.</em></h2>
+      <p class="conto">12 lavori</p>
+    </div>
+    <div class="griglia"><ul class="provini" data-provini></ul></div>
+  </section>
+
+  <section class="servizi" id="servizi">
+    <div class="griglia">
+      <div class="capo">
+        <p class="etichetta">Servizi</p>
+        <h2 data-righe>Cinque modi di <em>guardare</em> un luogo.</h2>
+        <p class="nota">Dalla ripresa per un marchio al rilievo per il progetto: stessa squadra, stesso occhio da architetti.</p>
+      </div>
+      <div class="mazzo" data-mazzo></div>
+    </div>
+  </section>
+
+  <section class="studio griglia" id="studio">
+    <p class="etichetta">Studio</p>
+    <p class="manifesto" data-scrub>Uppervision nasce a Torino nel 2010 dallo studio di un architetto. Oggi siamo architetti e piloti di droni: guardiamo edifici, cantieri e paesaggi dall’alto <em>con la stessa attenzione</em> con cui li progetteremmo. La luce giusta, la quota giusta, la misura esatta.</p>
+    <dl class="fatti">
+      <div><dt>2010</dt><dd>Fondazione, a Torino</dd></div>
+      <div><dt>Architetti</dt><dd>e piloti SAPR nello stesso team</dd></div>
+      <div><dt>BLK360</dt><dd>Laser scanner Leica per i rilievi</dd></div>
+    </dl>
+  </section>
+</main>
+
+<footer class="piede" id="contatti">
+  <div class="alto griglia">
+    <p class="etichetta">Contatti</p>
+    <h2 class="invito" data-righe>Raccontateci <em>il luogo</em> da guardare.</h2>
+    <div class="disegno" data-disegno aria-hidden="true"></div>
+  </div>
+  <div class="recapiti griglia">
+    <a class="mail" href="mailto:info@uppervision.it">info@uppervision.it</a>
+    <p class="col"><b>Torino</b><br />+39 011 4368611</p>
+    <p class="col">Instagram<br />YouTube</p>
+    <p class="col">© 2026 Uppervision<br />Privacy</p>
+  </div>
+</footer>
+
+<div class="visore" data-visore role="dialog" aria-modal="true" aria-label="Lavoro">
+  <div class="fondo"></div>
+  <div class="barra"><p>Lavori</p><button type="button" class="rotola" data-chiudi><span>Chiudi</span><span aria-hidden="true">Chiudi</span></button></div>
+  <div class="v-quadro" data-v-quadro>
+    <button class="prec" type="button" aria-label="Lavoro precedente"></button>
+    <button class="succ" type="button" aria-label="Lavoro successivo"></button>
+  </div>
+  <div class="v-dida" data-v-dida>
+    <p class="titolo" data-v-titolo></p>
+    <p class="conta" data-v-conta></p>
+    <p class="meta" data-v-meta></p>
+    <a class="vedi rotola" href="lavoro.html" data-v-vedi data-otturatore><span>Apri il progetto</span><span aria-hidden="true">Apri il progetto</span></a>
+  </div>
+</div>
+
+<div class="cursore" data-cursore aria-hidden="true">Avanti</div>
+
+<nav class="lab" aria-label="Lab">
+  <a href="./">Indice</a>
+  <a href="griglia.html">1 <span class="lungo">Griglia</span></a>
+  <a href="copertina.html">2 <span class="lungo">Copertina</span></a>
+  <a href="cornice.html" aria-current="page">3 <span class="lungo">Cornice</span></a>
+</nav>
+
+<script type="module" src="cornice.js"></script>
+</body>
+</html>

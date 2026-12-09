@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Lab Uppervision</title>
+<link rel="stylesheet" href="comune.css" />
+<style>
+  body { background: #f2f2f0; color: #141414; font: 400 16px/1.5 system-ui, sans-serif; padding: clamp(20px, 4vw, 56px); padding-top: 120px; }
+  header { max-width: 72ch; margin-bottom: 40px; }
+  h1 { font-size: clamp(28px, 3vw, 40px); letter-spacing: -0.03em; line-height: 1.05; margin: 0 0 12px; font-weight: 600; }
+  header p { margin: 0 0 8px; color: #555; }
+  .tre { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+  a.carta { display: flex; flex-direction: column; text-decoration: none; background: #fff; border: 1px solid #e0e0dc; transition: translate 0.3s, box-shadow 0.3s; }
+  a.carta:hover, a.carta:focus-visible { translate: 0 -4px; box-shadow: 0 14px 30px rgb(0 0 0 / 0.08); }
+  .carta img { aspect-ratio: 16 / 10; object-fit: cover; width: 100%; }
+  .carta div { padding: 18px 20px 22px; }
+  .carta b { font-size: 13px; color: #888; font-weight: 500; }
+  .carta h2 { margin: 4px 0 10px; font-size: 24px; letter-spacing: -0.02em; }
+  .carta p { margin: 0 0 10px; color: #333; }
+  .carta small { display: block; color: #777; }
+  .vecchi { margin-top: 48px; padding-top: 16px; border-top: 1px solid #ddd; font-size: 14px; color: #777; }
+  .vecchi p { margin: 0 0 6px; }
+  .vecchi a { color: #555; margin-right: 14px; }
+  @media (max-width: 900px) { .tre { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>Lab Uppervision, terzo giro</h1>
+  <p>Fatto dopo aver guardato i siti di architettura e fotografia premiati su Awwwards e quelli di riferimento del settore. Tre direzioni pulite, ognuna presa da un gruppo di siti veri.</p>
+  <p>Scorri con calma. Foto del sito attuale, titoli e testi di esempio.</p>
+</header>
+
+<div class="tre">
+  <a class="carta" href="griglia.html">
+    <img src="https://static.wixstatic.com/media/adfa9a_3a88c8fcd0d54663bd77bb3a3f8e9fcf~mv2_d_2800_1867_s_2.jpg/v1/fill/w_800,h_500,al_c,q_80/a.jpg" alt="" />
+    <div>
+      <b>1</b>
+      <h2>Griglia</h2>
+      <p>Il nome a tutta larghezza, la griglia che si vede, testi minuscoli e titoli enormi. Svizzera, netta, da studio di progetto.</p>
+      <small>Come Santal Architecture e ZZDP Architects</small>
+    </div>
+  </a>
+  <a class="carta" href="copertina.html">
+    <img src="https://static.wixstatic.com/media/adfa9a_aa1f71754ab645ef8a8f0bad79485cd2~mv2_d_2279_1273_s_2.jpg/v1/fill/w_800,h_500,al_c,q_80/a.jpg" alt="" />
+    <div>
+      <b>2</b>
+      <h2>Copertina</h2>
+      <p>Foto a tutto schermo, quattro servizi stesi sulla larghezza che cambiano la foto. Sotto, i lavori impaginati come una rivista.</p>
+      <small>Come PDA Architecture, Still/Form e Norm Architects</small>
+    </div>
+  </a>
+  <a class="carta" href="cornice.html">
+    <img src="https://static.wixstatic.com/media/adfa9a_1897cdb87e1042f391a9fcec8d274e28~mv2_d_2902_2108_s_2.jpg/v1/fill/w_800,h_500,al_c,q_80/a.jpg" alt="" />
+    <div>
+      <b>3</b>
+      <h2>Cornice, seconda versione</h2>
+      <p>Il logo vero fa da obiettivo e si apre sul primo lavoro. La cornice resta ferma e scendendo i lavori ci passano dentro, con i provini già visti a sinistra e i prossimi a destra; alla fine si apre a tutto schermo. Menu a tende, servizi a mazzo di carte, otturatore verso la pagina del lavoro.</p>
+      <small>Come Hufton+Crow, Iwan Baan e Diane Desclaux. Animazioni GSAP.</small>
+    </div>
+  </a>
+</div>
+
+<div class="vecchi">
+  <p>Cornice, prima versione: <a href="cornice-1.html">Cornice 1</a></p>
+  <p>Secondo giro: <a href="bianco.html">Galleria</a><a href="indice.html">Indice</a><a href="schermo.html">Schermo intero</a></p>
+  <p>Primo giro, troppo complesso: <a href="a-quota.html">La quota</a><a href="b-sezione.html">La sezione</a><a href="c-letture.html">Quattro letture</a></p>
+</div>
+
+<nav class="lab" aria-label="Lab">
+  <a href="./" aria-current="page">Indice</a>
+  <a href="griglia.html">1 <span class="lungo">Griglia</span></a>
+  <a href="copertina.html">2 <span class="lungo">Copertina</span></a>
+  <a href="cornice.html">3 <span class="lungo">Cornice</span></a>
+</nav>
+</body>
+</html>

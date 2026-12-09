@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Lab 1: Griglia</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="comune.css" />
+<style>
+  :root {
+    --fondo: #ebebe8;
+    --inchiostro: #0b0b0b;
+    --grigio: #7b7b77;
+    --filo: rgb(11 11 11 / 0.12);
+    --m: clamp(14px, 1.6vw, 24px);
+    --g: clamp(10px, 1.2vw, 18px);
+    --f: 'Archivo', system-ui, sans-serif;
+    --dolce: cubic-bezier(0.19, 1, 0.22, 1);
+  }
+  body { background: var(--fondo); color: var(--inchiostro); font: 400 14px/1.45 var(--f); }
+  a { text-decoration: none; }
+  .griglia { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: var(--g); padding: 0 var(--m); }
+
+  /* le colonne si vedono, appena */
+  .colonne { position: fixed; inset: 0; z-index: 0; pointer-events: none; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); column-gap: var(--g); padding: 0 var(--m); }
+  .colonne i { border-left: 1px solid var(--filo); }
+  .colonne i:last-child { border-right: 1px solid var(--filo); }
+  main, .marchio-riga, .nav, .piede { position: relative; z-index: 1; }
+
+  /* il nome, a tutta larghezza */
+  .marchio-riga { padding: calc(var(--m) * 0.6) var(--m) 0; overflow: hidden; }
+  .marchio { display: inline-block; white-space: nowrap; margin: 0; font-weight: 800; font-stretch: 125%; letter-spacing: -0.035em; line-height: 0.76; padding-top: 0.04em; }
+  .marchio span { display: inline-block; translate: 0 105%; animation: sale 1.3s var(--dolce) forwards; animation-delay: calc(0.15s + var(--i) * 0.045s); }
+  @keyframes sale { to { translate: 0 0; } }
+
+  /* la navigazione sta sulle colonne, e resta in alto */
+  .nav { position: sticky; top: 0; z-index: 5; background: var(--fondo); padding-top: 14px; padding-bottom: 10px; font-size: 13px; font-weight: 500; border-bottom: 1px solid var(--filo); }
+  .nav a, .nav span { position: relative; grid-column: span 2; padding-left: 8px; }
+  .nav a::before, .nav span::before { content: ''; position: absolute; left: 0; top: 2px; height: 11px; border-left: 1px solid var(--inchiostro); }
+  .nav a { transition: color 0.3s; }
+  .nav:hover a { color: var(--grigio); }
+  .nav a:hover { color: var(--inchiostro); }
+
+  /* apertura */
+  .apertura { padding-top: var(--g); }
+  .apertura .foto { grid-column: 1 / -1; aspect-ratio: 2.15 / 1; overflow: hidden; background: #dcdcd8; clip-path: inset(0 0 100% 0); animation: apri 1.6s var(--dolce) 0.55s forwards; }
+  .apertura .foto img { width: 100%; height: 100%; object-fit: cover; scale: 1.15; animation: rientra 2.4s var(--dolce) 0.55s forwards; }
+  @keyframes apri { to { clip-path: inset(0 0 0 0); } }
+  @keyframes rientra { to { scale: 1; } }
+  .riga-meta { grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; padding: 9px 0 0; font-size: 12px; }
+  .riga-meta span { grid-column: span 2; }
+  .riga-meta span:nth-child(n + 2) { color: var(--grigio); }
+  .riga-meta span:last-child { grid-column: 11 / 13; text-align: right; color: var(--inchiostro); font-variant-numeric: tabular-nums; }
+
+  /* dichiarazione */
+  .dichiara { margin-top: 26vh; align-items: start; }
+  .etichetta { grid-column: 1 / 3; margin: 0; font-size: 12px; font-weight: 500; }
+  .etichetta b { font-weight: 500; color: var(--grigio); margin-right: 6px; }
+  .dichiara h1 { grid-column: 5 / 13; margin: -0.12em 0 0; font-weight: 500; font-size: clamp(36px, 5.2vw, 92px); line-height: 0.94; letter-spacing: -0.05em; }
+  .dichiara p { grid-column: 9 / 12; margin: 7vh 0 0; color: var(--grigio); font-size: 14px; }
+  .dichiara p strong { color: var(--inchiostro); font-weight: 500; }
+
+  /* lavori */
+  .titolo-sezione { margin-top: 26vh; align-items: end; padding-bottom: 12px; border-bottom: 1px solid var(--inchiostro); }
+  .titolo-sezione h2 { grid-column: 1 / 9; margin: 0; font-weight: 800; font-stretch: 125%; font-size: clamp(48px, 8.4vw, 150px); line-height: 0.78; letter-spacing: -0.045em; }
+  .titolo-sezione h2 sup { font-size: 0.16em; font-weight: 500; font-stretch: 100%; letter-spacing: 0; vertical-align: top; margin-left: 0.4em; position: relative; top: 0.6em; }
+  .titolo-sezione a { grid-column: 11 / 13; justify-self: end; font-size: 13px; font-weight: 500; }
+  .lavori { row-gap: 9vh; padding-top: var(--g); }
+  .lavoro { display: block; }
+  .lavoro .foto { overflow: hidden; background: #dcdcd8; }
+  .lavoro img { width: 100%; height: 100%; object-fit: cover; transition: scale 1.2s var(--dolce); }
+  .lavoro:hover img { scale: 1.04; }
+  .lavoro .dida { display: grid; grid-template-columns: 2.6em 1fr auto; gap: 8px; padding-top: 9px; font-size: 13px; }
+  .lavoro .dida .n { color: var(--grigio); font-variant-numeric: tabular-nums; }
+  .lavoro .dida .t { font-weight: 500; background: linear-gradient(currentColor, currentColor) 0 100% / 0 1px no-repeat; transition: background-size 0.6s var(--dolce); justify-self: start; }
+  .lavoro:hover .dida .t { background-size: 100% 1px; }
+  .lavoro .dida .s { color: var(--grigio); }
+  .w6 { grid-column: span 6; } .w6 .foto { aspect-ratio: 4 / 3; }
+  .w4 { grid-column: span 4; } .w4 .foto { aspect-ratio: 4 / 5; }
+
+  .svela { opacity: 0; translate: 0 40px; transition: opacity 1.2s var(--dolce), translate 1.4s var(--dolce); }
+  .svela.in { opacity: 1; translate: 0 0; }
+
+  /* servizi: righe che si invertono */
+  .servizi { margin-top: 26vh; }
+  .servizi ul { grid-column: 1 / -1; list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--inchiostro); }
+  .servizi li a { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: var(--g); align-items: baseline; padding: 16px 0 18px; border-bottom: 1px solid var(--filo); transition: background 0.35s, color 0.35s, padding 0.5s var(--dolce); }
+  .servizi li a .n { grid-column: 1 / 3; font-size: 12px; color: var(--grigio); transition: color 0.35s; padding-left: 0; }
+  .servizi li a .t { grid-column: 3 / 9; font-weight: 700; font-stretch: 112%; font-size: clamp(26px, 3.2vw, 54px); line-height: 0.95; letter-spacing: -0.04em; }
+  .servizi li a .d { grid-column: 9 / 12; font-size: 13px; color: var(--grigio); transition: color 0.35s; }
+  .servizi li a .f { grid-column: 12 / 13; justify-self: end; font-size: 18px; transition: translate 0.5s var(--dolce); }
+  .servizi li a:hover { background: var(--inchiostro); color: var(--fondo); padding-left: 10px; padding-right: 10px; }
+  .servizi li a:hover .n, .servizi li a:hover .d { color: rgb(235 235 232 / 0.6); }
+  .servizi li a:hover .f { translate: -4px 0; }
+
+  /* piede: l'indirizzo è la cosa più grande */
+  .piede { margin-top: 28vh; padding-bottom: 90px; }
+  .piede .etichetta { margin-bottom: 18px; }
+  .piede .posta-riga { grid-column: 1 / -1; overflow: hidden; border-bottom: 1px solid var(--inchiostro); padding-bottom: 10px; }
+  .piede .posta { display: inline-block; white-space: nowrap; font-weight: 800; font-stretch: 125%; letter-spacing: -0.045em; line-height: 0.92; transition: color 0.3s; }
+  .piede .posta:hover { color: var(--grigio); }
+  .piede small { grid-column: span 2; padding-top: 12px; font-size: 12px; color: var(--grigio); }
+  .piede small b { display: block; color: var(--inchiostro); font-weight: 500; }
+
+  @media (max-width: 820px) {
+    .colonne { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .colonne i:nth-child(n + 4) { display: none; }
+    .nav a, .nav span { grid-column: span 4; margin-bottom: 6px; }
+    .nav span { display: none; }
+    .riga-meta span { grid-column: 1 / 9; }
+    .riga-meta span:nth-child(2), .riga-meta span:nth-child(3) { display: none; }
+    .riga-meta span:last-child { grid-column: 9 / 13; }
+    .etichetta { grid-column: 1 / -1; margin-bottom: 18px; }
+    .dichiara h1, .dichiara p { grid-column: 1 / -1; }
+    .titolo-sezione h2 { grid-column: 1 / -1; }
+    .titolo-sezione a { grid-column: 1 / -1; justify-self: start; margin-top: 10px; }
+    .w6, .w4 { grid-column: 1 / -1; }
+    .servizi li a .n { grid-column: 1 / 3; }
+    .servizi li a .t { grid-column: 3 / 13; }
+    .servizi li a .d, .servizi li a .f { display: none; }
+    .piede small { grid-column: span 6; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: 1ms !important; animation-delay: 0s !important; transition: none !important; }
+    .svela { opacity: 1; translate: none; }
+  }
+</style>
+</head>
+<body>
+<div class="colonne" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+
+<div class="marchio-riga"><p class="marchio" aria-label="Uppervision" data-marchio>Uppervision</p></div>
+
+<nav class="nav griglia" aria-label="Principale">
+  <span>Imaging e rilievo</span>
+  <a href="#lavori">Lavori</a>
+  <a href="#servizi">Servizi</a>
+  <a href="#">Settori</a>
+  <a href="#studio">Studio</a>
+  <a href="#contatti">Contatti</a>
+</nav>
+
+<main>
+  <section class="apertura griglia">
+    <div class="foto"><img data-foto="villa" alt="Casa con piscina vista dall'alto, nel verde" /></div>
+    <div class="riga-meta"><span>Casa nel verde</span><span>Fotografia di architettura</span><span>Piemonte</span><span>01 / 12</span></div>
+  </section>
+
+  <section class="dichiara griglia" id="studio">
+    <p class="etichetta"><b>(01)</b>Studio</p>
+    <h1>Guardiamo i luoghi dall'alto, con l'occhio di chi li progetta.</h1>
+    <p><strong>Uppervision è uno studio di architetti e piloti.</strong> Dal 2010 riprende, fotografa e misura edifici, cantieri e paesaggi con il drone, a Torino e dove serve.</p>
+  </section>
+
+  <section id="lavori">
+    <div class="titolo-sezione griglia">
+      <h2>Lavori<sup>(12)</sup></h2>
+      <a href="#">Vedi tutti</a>
+    </div>
+    <div class="lavori griglia" data-lavori></div>
+  </section>
+
+  <section class="servizi griglia" id="servizi">
+    <p class="etichetta" style="margin-bottom:18px"><b>(02)</b>Servizi</p>
+    <ul data-servizi></ul>
+  </section>
+</main>
+
+<footer class="piede griglia" id="contatti">
+  <p class="etichetta"><b>(03)</b>Scriveteci</p>
+  <div class="posta-riga"><a class="posta" href="mailto:info@uppervision.it" data-posta>info@uppervision.it</a></div>
+  <small><b>Sede</b>Strada alla Villa d'Agliè<br />Torino</small>
+  <small><b>Telefono</b>+39 011 4368611<br />+39 329 3983635</small>
+  <small><b>Seguire</b>Instagram<br />YouTube</small>
+  <small><b>Studio</b>Uppervision, dal 2010<br />P. IVA 11123700012</small>
+</footer>
+
+<nav class="lab" aria-label="Lab">
+  <a href="./">Indice</a>
+  <a href="griglia.html" aria-current="page">1 <span class="lungo">Griglia</span></a>
+  <a href="copertina.html">2 <span class="lungo">Copertina</span></a>
+  <a href="cornice.html">3 <span class="lungo">Cornice</span></a>
+</nav>
+
+<script type="module">
+  import { FOTO, wix } from './lab.js';
+  import { LAVORI, SERVIZI, src, svela, scorrimento, adatta } from './lavori.js';
+
+  const m = document.querySelector('[data-marchio]');
+  m.innerHTML = [...'UPPERVISION'].map((c, i) => `<span style="--i:${i}" aria-hidden="true">${c}</span>`).join('');
+  adatta(m);
+  adatta(document.querySelector('[data-posta]'));
+
+  document.querySelector('[data-foto="villa"]').src = wix(FOTO.villa, 2600);
+
+  const scelti = [LAVORI[0], LAVORI[6], LAVORI[3], LAVORI[4], LAVORI[2]];
+  document.querySelector('[data-lavori]').innerHTML = scelti.map((l, i) => `
+    <a class="lavoro svela ${i < 2 ? 'w6' : 'w4'}" href="#">
+      <div class="foto"><img src="${src(l, 1600)}" alt="" loading="lazy" /></div>
+      <div class="dida"><span class="n">${String(i + 2).padStart(2, '0')}</span><span class="t">${l.titolo}</span><span class="s">${l.servizio}</span></div>
+    </a>`).join('');
+
+  document.querySelector('[data-servizi]').innerHTML = SERVIZI.map(([t, d], i) => `
+    <li><a href="#"><span class="n">${String(i + 1).padStart(2, '0')}</span><span class="t">${t}</span><span class="d">${d}</span><span class="f">→</span></a></li>`).join('');
+
+  svela('.svela');
+  scorrimento();
+</script>
+</body>
+</html>

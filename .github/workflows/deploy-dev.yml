@@ -1,0 +1,84 @@
+name: Deploy Uppervision (staging)
+
+# Push su dev -> staging su hetzner3, uppervision.redergo.net. Un solo container
+# `uppervision-website` (Astro Node standalone, porta interna 4321) dietro Traefik.
+# Build, container e controlli stanno in deploy/staging.sh, lo stesso script del
+# deploy a mano.
+#
+# Repo pubblico: i secret stanno nell'environment GitHub "staging", che accetta
+# solo il ramo dev. Host, utente e porta del server sono secret anche loro, perche'
+# l'IP d'origine dietro Cloudflare non deve finire nel codice.
+#   APP_ENV   contenuto di app.env, KEY=VALUE per riga (oggi solo SITE_URL)
+#   SSH_KEY   chiave dedicata a questo repo, solo per il deploy
+#   SSH_HOST, SSH_USER, SSH_PORT
+# Envergo non si usa qui: accetta la CI solo dai repo Avrean-Srl.
+#
+# La produzione NON e' ancora in piedi: niente deploy-prod.yml finche' non si
+# passa il dominio vero. Questo workflow non tocca main.
+on:
+  push:
+    branches: [dev]
+  workflow_dispatch: {}
+
+concurrency:
+  group: deploy-uppervision-dev
+  cancel-in-progress: false
+
+env:
+  PROJECT_NAME: uppervision
+  ENVIRONMENT: staging
+  DOMAIN_NAME: uppervision.redergo.net
+
+jobs:
+  deploy:
+    timeout-minutes: 40
+    runs-on: ubuntu-latest
+    environment: staging
+    permissions:
+      contents: read
+    env:
+      SSH_HOST: ${{ secrets.SSH_HOST }}
+      SSH_USER: ${{ secrets.SSH_USER }}
+      SSH_PORT: ${{ secrets.SSH_PORT }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Sync source + app.env
+        env:
+          SSH_KEY: ${{ secrets.SSH_KEY }}
+          APP_ENV: ${{ secrets.APP_ENV }}
+        run: |
+          set -euo pipefail
+          mkdir -p ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          ssh-keyscan -p "$SSH_PORT" "$SSH_HOST" >> ~/.ssh/known_hosts 2>/dev/null
+          SITE_PATH="/home/$SSH_USER/sites/$PROJECT_NAME/$ENVIRONMENT"
+          ssh -i ~/.ssh/deploy_key -p "$SSH_PORT" "$SSH_USER@$SSH_HOST" "mkdir -p $SITE_PATH"
+          # prove/ va sul server: la build ne copia la Cornice come home (astro.config.ts).
+          rsync -az --delete \
+            --exclude='.git' --exclude='node_modules' --exclude='dist' \
+            --exclude='.astro' --exclude='.claude' --exclude='docs' --exclude='*.log' \
+            --exclude='.env' --exclude='.env.*' --exclude='app.env' \
+            -e "ssh -i ~/.ssh/deploy_key -p $SSH_PORT" \
+            ./ "$SSH_USER@$SSH_HOST:$SITE_PATH/"
+          umask 077
+          printf '%s\n' "$APP_ENV" > /tmp/app.env
+          if grep -q "^SITE_URL=" /tmp/app.env; then
+            grep -qxF "SITE_URL=https://$DOMAIN_NAME" /tmp/app.env \
+              || echo "::warning::SITE_URL in APP_ENV non combacia con $DOMAIN_NAME: la build usa comunque il build-arg"
+          else
+            echo "::warning::APP_ENV non contiene SITE_URL: la build usa il build-arg derivato da DOMAIN_NAME"
+          fi
+          scp -i ~/.ssh/deploy_key -P "$SSH_PORT" /tmp/app.env "$SSH_USER@$SSH_HOST:$SITE_PATH/app.env"
+          rm -f /tmp/app.env
+
+      - name: Build image, run, health check
+        run: |
+          set -euo pipefail
+          ssh -i ~/.ssh/deploy_key -p "$SSH_PORT" -o ServerAliveInterval=30 "$SSH_USER@$SSH_HOST" \
+            "bash /home/$SSH_USER/sites/$PROJECT_NAME/$ENVIRONMENT/deploy/staging.sh"
+
+      - name: Remove key
+        if: always()
+        run: rm -f ~/.ssh/deploy_key

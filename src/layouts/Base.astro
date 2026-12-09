@@ -1,0 +1,84 @@
+---
+import { ClientRouter } from 'astro:transitions';
+import '../styles/globale.css';
+import { organizzazione, titoloCompleto } from '../lib/seo';
+
+interface Props {
+  /** Titolo della pagina, senza marchio. `null` solo per la home. */
+  titolo: string | null;
+  /** 140-160 caratteri, unica per pagina. */
+  descrizione: string;
+  /** Immagine OG 1200x630, assoluta o relativa alla radice. */
+  immagine?: string;
+  /** JSON-LD specifico della pagina, in aggiunta all'organizzazione. */
+  datiStrutturati?: Record<string, unknown>[];
+  /** Forza noindex anche in produzione (ringraziamenti, anteprime). */
+  noindex?: boolean;
+}
+
+const { titolo, descrizione, immagine, datiStrutturati = [], noindex = false } = Astro.props;
+
+// PUBLIC_ENV vale 'prod' solo nella build di produzione. Ogni altra build
+// (locale, staging) resta chiusa ai motori con il noindex.
+const prod = import.meta.env.PUBLIC_ENV === 'prod';
+const indicizzabile = prod && !noindex;
+const base = Astro.site ?? new URL('http://localhost:4321');
+const canonico = new URL(Astro.url.pathname, base);
+const titoloPagina = titoloCompleto(titolo);
+const og = immagine ? new URL(immagine, base).href : null;
+const jsonLd = [organizzazione(base), ...datiStrutturati];
+---
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>{titoloPagina}</title>
+  <meta name="description" content={descrizione} />
+  <link rel="canonical" href={canonico.href} />
+  {indicizzabile
+    ? <meta name="robots" content="index, follow, max-image-preview:large, max-video-preview:-1" />
+    : <meta name="robots" content="noindex, nofollow" />}
+
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="Uppervision" />
+  <meta property="og:title" content={titoloPagina} />
+  <meta property="og:description" content={descrizione} />
+  <meta property="og:url" content={canonico.href} />
+  <meta property="og:locale" content="it_IT" />
+  {og && <meta property="og:image" content={og} />}
+  <meta name="twitter:card" content="summary_large_image" />
+
+  <link rel="sitemap" href="/sitemap-index.xml" />
+  <!-- Icone, manifest e font: arrivano con la direzione visiva (vedi DESIGN.md). -->
+  <slot name="head" />
+
+  {indicizzabile && <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />}
+
+  <ClientRouter />
+
+  <!-- Segna che il JS gira, PRIMA della prima pittura. File e non inline:
+       la CSP blocca gli script inline. -->
+  <script is:inline src="/js-attivo.js"></script>
+</head>
+<body>
+  <a href="#contenuto" class="salta">Vai al contenuto</a>
+  <slot name="testata" />
+  <main id="contenuto" tabindex="-1">
+    <slot />
+  </main>
+  <slot name="piede" />
+
+  <script>
+    import { avviaMovimento, fermaMovimento } from '../scripts/movimento';
+    // astro:page-load scatta al primo caricamento e dopo ogni transizione.
+    // Prima dello scambio si spegne quello che la pagina vecchia aveva acceso,
+    // e il documento nuovo riceve subito la classe .js.
+    document.addEventListener('astro:page-load', avviaMovimento);
+    document.addEventListener('astro:before-swap', (e) => {
+      fermaMovimento();
+      e.newDocument.documentElement.classList.add('js');
+    });
+  </script>
+</body>
+</html>
