@@ -13,18 +13,23 @@ Le regole operative stanno in [CLAUDE.md](CLAUDE.md).
 ## Avvio
 
 ```bash
+corepack enable
+git switch dev
 pnpm install
 envergo setup
 envergo run --project uppervision --env dev -- pnpm dev
 ```
 
-Staging: https://uppervision.redergo.net (push su `dev`, chiuso ai motori).
-Deploy e segreti in [CLAUDE.md](CLAUDE.md#staging-e-deploy).
+Il lab dei concept: `node .claude/skills/awwwards/scripts/serve.mjs prove --port 4410`.
+
+Staging: https://uppervision.redergo.net. Ogni push su `dev` va online da solo,
+chiuso ai motori. Rami, segreti, deploy e setup su un altro computer in
+[CLAUDE.md](CLAUDE.md).
 
 ## Documenti
 
 - [docs/RICERCA.md](docs/RICERCA.md): sito attuale e ricerca sui riferimenti
-- [docs/ALBERATURA.md](docs/ALBERATURA.md): proposta di alberatura, da approvare
+- [docs/ALBERATURA.md](docs/ALBERATURA.md): alberatura, approvata
 - [docs/PAGINE.md](docs/PAGINE.md): pagine, template, cosa è statico e cosa viene dal CMS
-- [docs/CONCEPT.md](docs/CONCEPT.md): le proposte di concept
+- [docs/CONCEPT.md](docs/CONCEPT.md): i giri di concept e la Cornice
 - [docs/ARCHITETTURA.md](docs/ARCHITETTURA.md): statico e dinamico, CMS, video

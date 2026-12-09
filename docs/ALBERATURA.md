@@ -147,7 +147,8 @@ anche dopo due anni di aggiornamenti.
    Imaging e rilievo con droni, guidati da architetti. Niente svolta verso lo
    studio di architettura: l'architettura è il modo di guardare, non il
    servizio venduto.
-2. Serve l'inglese? Yachting e Sardegna fanno pensare a clienti esteri.
+2. ~~Serve l'inglese?~~ **Deciso il 09-12-2026: no, solo italiano.** Niente
+   selettore di lingua né `hreflang`.
 3. I tre settori nuovi hanno lavori veri da mostrare?
 4. Hanno i file originali (video master, foto in alta, nuvole di punti) o solo
    quello che sta su Wix e YouTube?

@@ -26,17 +26,43 @@ da un **mini CMS** (testi, foto, video, lavori): il CMS si progetta dopo, ma la 
 ## Stato
 
 - Base tecnica pronta: Astro 7, adapter Node, SEO di base, robots e noindex per
-  ambiente. **Nessuna scelta di design ancora**: palette, caratteri, griglia e
-  concept arrivano dal brainstorming e finiscono in `DESIGN.md`.
+  ambiente. La direzione visiva si costruisce nel lab (`prove/`); `DESIGN.md`
+  è ancora da scrivere e arriva prima delle pagine vere.
 - **Staging online dal 09-12-2026** su https://uppervision.redergo.net (hetzner3,
   chiuso ai motori), sul modello di `piana`. La home è l'anteprima della Cornice
   (vedi "Staging e deploy"). La produzione non è ancora in piedi.
 - Alberatura in [docs/ALBERATURA.md](docs/ALBERATURA.md): **approvata il
   09-12-2026**. Inventario di pagine, template e regime in
   [docs/PAGINE.md](docs/PAGINE.md), **approvato il 09-12-2026**.
-- Concept e direzione visiva: in corso, proposte in [docs/CONCEPT.md](docs/CONCEPT.md).
-  Nessuna pagina si costruisce prima della scelta.
+- **Direzione di lavoro: la Cornice** (`prove/cornice.html` più
+  `prove/lavoro.html`), arrivata dopo tre giri di proposte: storia, scarti e
+  animazioni portate in [docs/CONCEPT.md](docs/CONCEPT.md). Cosa vuole il
+  cliente sta in "Direzione visiva" qui sotto.
+- **Solo italiano** (deciso il 09-12-2026): niente selettore di lingua, niente
+  `hreflang`.
 - Statico e dinamico, CMS, video: [docs/ARCHITETTURA.md](docs/ARCHITETTURA.md).
+
+## Direzione visiva
+
+Regole emerse dai giri di proposte del 09-12-2026, da rispettare in ogni prova:
+
+- **Pulito, semplice, di design.** Bocciati come "troppo complessi" i concept
+  con un dispositivo (altimetro, linea di sezione, strati foto e nuvola di
+  punti). La forma la fanno foto, griglia e spazio vuoto, come nel sito di uno
+  studio di architettura raffinato.
+- **Niente minimalismo generico**: le proposte partono da siti premiati veri
+  (Awwwards, Behance, Dribbble), annotati in [docs/RICERCA.md](docs/RICERCA.md).
+- **Lo spettacolo sta nel movimento**: GSAP curato (apertura, passaggi tra
+  foto, coreografia di scorrimento, Flip), legato al marchio, come il logo usato
+  da obiettivo nell'apertura.
+- **Logo vero**, il quarto d'anello ciano di oggi, sempre.
+- **Caratteri leggeri ed eleganti, mai bold**: Switzer 300/400 più Instrument
+  Serif corsivo per gli accenti.
+- In home la cornice mostra **al massimo tre lavori**, e non apre sulla vela
+  fucsia.
+- Idee di movimento anche da CodegridPro (abbonamento del cliente): i sorgenti
+  stanno **fuori dalla repo** in `../codegrid/`, a pagamento, mai committati.
+  Si portano le idee riscritte, mai i file.
 
 ## Regime: statico dove non cambia, dinamico dove cambia
 
@@ -61,10 +87,15 @@ chiuso ai motori. Nessun `.env` committato, mai: il `.gitignore` lo blocca.
 
 ## Staging e deploy
 
-| Ramo | A cosa serve | Ambiente Envergo | Dominio |
+| Ramo | A cosa serve | Secret della CI | Dominio |
 |---|---|---|---|
-| `main` | produzione | `prod` | **da decidere**, niente `deploy-prod.yml` finché non c'è |
-| `dev` | staging | `staging` | uppervision.redergo.net |
+| `dev` | staging, ogni push va online | environment GitHub `staging` | uppervision.redergo.net |
+| `main` | produzione | nessuno ancora | **da decidere**, niente `deploy-prod.yml` finché non c'è |
+
+Si lavora su `dev`. Finché la produzione non esiste, `main` segue `dev` in
+fast-forward; quando nasce, su `main` si arriva solo con una PR da `dev`.
+
+Repo: [edoraba/uppervision](https://github.com/edoraba/uppervision), **pubblico**.
 
 - **Segreti**: la CI legge l'environment GitHub `staging` del repo, che accetta
   solo il ramo `dev` (secret `APP_ENV`, `SSH_KEY`, `SSH_HOST`, `SSH_USER`,
@@ -108,11 +139,35 @@ Regola: si parte da una direzione decisa in brainstorming, si costruisce con
 
 ```bash
 pnpm install
-pnpm dev            # http://localhost:4321
+pnpm dev            # http://localhost:4321, la home è ancora il segnaposto
 pnpm check          # astro check, deve stare a zero errori
-pnpm build          # dist/client statico + dist/server/entry.mjs
+pnpm build          # dist/client statico + dist/server/entry.mjs, home = Cornice
 pnpm start          # serve la build come in produzione
+node .claude/skills/awwwards/scripts/serve.mjs prove --port 4410   # il lab
 ```
+
+Le stesse tre cose (lab su 4410, dev su 4321, build su 4322) sono in
+`.claude/launch.json` per l'anteprima di Claude Code.
+
+## Lavorare da un altro computer
+
+Tutto quello che serve sta nella repo, tranne i segreti e due cose locali.
+
+1. Strumenti: Node 24 (`.nvmrc`), pnpm via `corepack enable`, `gh`, la CLI
+   `envergo` con `envergo login` (account `@redergo.com`).
+2. `git clone git@github.com:edoraba/uppervision.git`, poi `git switch dev`.
+3. `pnpm install`, poi `envergo setup` (progetto `uppervision`, ambiente `dev`).
+4. `envergo run --project uppervision --env dev -- pnpm dev`, oppure il lab.
+5. Commit e push su `dev`: il workflow mette online lo staging da solo, non
+   serve accesso al server.
+
+Restano fuori dalla repo, e non servono per lavorare:
+
+- i sorgenti CodegridPro (`../codegrid/`, a pagamento): le idee portate sono
+  già in `prove/` e in [docs/CONCEPT.md](docs/CONCEPT.md);
+- la memoria locale di Claude Code: le regole che contano sono copiate in
+  questo file;
+- l'accesso SSH a hetzner3, che serve solo per il deploy a mano.
 
 ## Convenzioni
 
