@@ -18,11 +18,15 @@ cd "$SITE_PATH"
 test -f app.env || { echo "manca app.env in $SITE_PATH"; exit 1; }
 echo "DEPLOY_TARGET_HOST=$(hostname) CONTAINER=$CONTAINER"
 
+# VETRINA=home: lo staging mostra al cliente solo la home, le altre pagine non
+# esistono nell'immagine (src/integrazioni/vetrina.ts). Vuota: sito completo.
+VETRINA="home"
 # APPENV_SHA: un cambio dei secret in Envergo ricostruisce anche con lo stesso codice.
 # Niente PUBLIC_ENV: senza, la build resta in modalita' staging e si chiude ai motori.
 DOCKER_BUILDKIT=1 docker build --secret id=appenv,src="$SITE_PATH/app.env" \
   --build-arg SITE_URL="https://$DOMAIN_NAME" \
   --build-arg APPENV_SHA="$(sha256sum app.env | cut -d' ' -f1)" \
+  --build-arg PUBLIC_VETRINA="$VETRINA" \
   -t "$IMAGE:latest" .
 
 docker rm -f "$CONTAINER" 2>/dev/null || true
@@ -88,6 +92,14 @@ grep -qiE '<meta name="robots" content="[^"]*noindex' <<<"$home" \
   || { echo "manca meta robots noindex: build partita con PUBLIC_ENV=prod?"; fail=1; }
 grep -qx 'Disallow: /' <<<"$robots" \
   || { echo "robots.txt non chiude lo staging"; fail=1; }
+# In vetrina ogni pagina che non sia la home deve rispondere 404.
+if [ "$VETRINA" = "home" ]; then
+  for u in /lavori/ /servizi/ /settori/ /studio/ /contatti/ /privacy/ /cookie/ /llms.txt /lab/sfera-home.html /servizi/fotografia/ /lavori/laguna/ /api/preventivo/; do
+    c=$(curl -s -o /dev/null -w "%{http_code}" -H "Host: $DOMAIN_NAME" "http://127.0.0.1$u")
+    [ "$c" = "404" ] || { echo "vetrina: $u risponde $c invece di 404"; fail=1; }
+  done
+  if grep -qE 'href="/[a-z0-9][a-z0-9/-]*/' <<<"$home"; then echo "vetrina: link interno nella home"; fail=1; fi
+fi
 if [ -n "$fail" ]; then exit 1; fi
 
 echo "deployed + healthy + non indicizzabile"

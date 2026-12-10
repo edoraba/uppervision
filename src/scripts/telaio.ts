@@ -255,7 +255,7 @@ onPage(() => {
 
   // i link del menu: il menu risale, poi si cambia pagina (o si salta alla sezione)
   const suLink = (e: Event) => {
-    const a = (e.target as Element).closest('a');
+    const a = (e.target as Element).closest('a[href]') as HTMLAnchorElement | null;
     if (!a || !aperto) return;
     const url = new URL(a.href, location.href);
     if (url.origin !== location.origin) return;

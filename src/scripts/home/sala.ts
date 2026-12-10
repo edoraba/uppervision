@@ -128,7 +128,8 @@ onPage(() => {
       i = k;
       scrivi(lavori[i]!, verso);
       ruota(due(i + 1), verso);
-      vedi.href = lavori[i]!.href;
+      // in vetrina (solo la home) i lavori non hanno pagina: il link resta inerte
+      if (lavori[i]!.href) vedi.href = lavori[i]!.href; else vedi.removeAttribute('href');
       stringi();
     }
   };

@@ -54,6 +54,15 @@ da un **mini CMS** (testi, foto, video, lavori): il CMS si progetta dopo, ma la 
 - **Staging online dal 09-12-2026** su https://uppervision.redergo.net (hetzner3,
   chiuso ai motori), sul modello di `piana`. La produzione non è ancora in
   piedi.
+- **Dal 10-12-2026 lo staging è in vetrina: solo la home**, per presentarla
+  al cliente. `VETRINA="home"` in [deploy/staging.sh](deploy/staging.sh)
+  passa `PUBLIC_VETRINA=home` alla build: `src/integrazioni/vetrina.ts`
+  cancella le altre pagine dall'immagine e spegne i link interni (Lavori,
+  Servizi e Settori portano alle sezioni della home), `src/middleware.ts`
+  spegne le route on demand tranne `/api/salute/`. Build e deploy falliscono
+  se resta una pagina o un link interno. **Per tornare al sito completo**:
+  `VETRINA=""` in staging.sh. In locale si prova con
+  `PUBLIC_VETRINA=home pnpm build`.
 - Alberatura in [docs/ALBERATURA.md](docs/ALBERATURA.md): **approvata il
   09-12-2026**. Inventario di pagine, template e regime in
   [docs/PAGINE.md](docs/PAGINE.md), **approvato il 09-12-2026**.

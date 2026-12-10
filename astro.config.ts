@@ -1,6 +1,7 @@
 import { defineConfig } from 'astro/config';
 import node from '@astrojs/node';
 import sitemap from '@astrojs/sitemap';
+import vetrina from './src/integrazioni/vetrina';
 
 // SITE_URL e' l'indirizzo pubblico del sito; in locale vale il server di sviluppo.
 // PUBLIC_ENV vale 'prod' solo nella build di produzione: e' quello che
@@ -22,7 +23,8 @@ export default defineConfig({
   site: SITE,
   output: 'static',
   adapter: node({ mode: 'standalone' }),
-  integrations: PROD ? [sitemap()] : [],
+  // vetrina: con PUBLIC_VETRINA=home la build tiene solo la home (staging per il cliente)
+  integrations: [...(PROD ? [sitemap()] : []), vetrina()],
   // Slash finale ovunque: un solo indirizzo per pagina, canonical coerenti,
   // e la mappa dei redirect dal vecchio Wix si scrive una volta sola.
   trailingSlash: 'always',

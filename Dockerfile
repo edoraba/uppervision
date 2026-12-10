@@ -12,6 +12,9 @@ ARG SITE_URL
 ENV SITE_URL=$SITE_URL
 ARG PUBLIC_ENV
 ENV PUBLIC_ENV=$PUBLIC_ENV
+# PUBLIC_VETRINA=home: la build tiene solo la home (src/integrazioni/vetrina.ts).
+ARG PUBLIC_VETRINA
+ENV PUBLIC_VETRINA=$PUBLIC_VETRINA
 # Segreti di build da Envergo montati come .env: mai copiati nell'immagine.
 # Il contenuto di un secret montato non entra nella cache di BuildKit: senza APPENV_SHA
 # un cambio dei secret con lo stesso codice riuserebbe la build vecchia. Si passa
