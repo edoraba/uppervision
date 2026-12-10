@@ -1,11 +1,15 @@
 ---
 /**
- * Il metodo: quattro fasi vere, in ordine (i numeri qui sono una sequenza,
- * non decorazione), e sotto quello che si consegna. Scorrendo, un filo ciano
- * corre sopra le fasi e accende quella raggiunta.
+ * Il metodo come un quaderno: a sinistra la foto resta ferma nel mirino e
+ * cambia a ogni fase, aprendosi dal basso come in sala; a destra le quattro
+ * fasi scorrono in grande e quella raggiunta si scurisce. Il filo ciano sotto
+ * la foto segna dove siamo. Sotto, quello che si consegna.
+ * Nata in prove/metodo-a.html (Opaline, PDA e ZZDP come riferimenti).
  * Testi in src/dati/pagine.ts (METODO), condivisi con la pagina Studio.
+ * Movimento in src/scripts/home/home.ts.
  */
-import { METODO } from '../../lib/contenuti';
+import { METODO, due } from '../../lib/contenuti';
+import { sorgenti } from '../../dati/foto';
 
 const { fasi: FASI, consegne: CONSEGNE } = METODO;
 ---
@@ -14,14 +18,27 @@ const { fasi: FASI, consegne: CONSEGNE } = METODO;
     <p class="etichetta">Metodo</p>
     <h2 id="metodo-titolo" data-righe>Prima di volare, <em>leggiamo</em> il luogo.</h2>
   </div>
-  <div class="griglia">
-    <div class="filo-metodo" aria-hidden="true"><i data-filo-metodo></i></div>
+  <div class="quaderno griglia">
+    <div class="quaderno-lato" aria-hidden="true">
+      <p class="quaderno-quota"><span>Fase <b data-metodo-n>01</b> di {due(FASI.length)}</span><span data-metodo-dato>{FASI[0]!.dato}</span></p>
+      <div class="quaderno-finestra">
+        <div class="quaderno-foto" data-metodo-foto>
+          {FASI.map((f, k) => {
+            const s = sorgenti(f.foto, 1600);
+            return <img src={s.src} srcset={s.srcset} sizes="(min-width: 821px) 40vw, 100vw" alt="" loading="lazy" decoding="async" class:list={[{ su: k === 0 }]} />;
+          })}
+        </div>
+        <span class="mirino"><i></i><i></i><i></i><i></i></span>
+      </div>
+      <div class="quaderno-filo"><i data-metodo-filo></i></div>
+    </div>
     <ol class="fasi">
       {FASI.map((f, k) => (
         <li class="fase" data-fase>
-          <span class="n">0{k + 1}</span>
+          <span class="n">{due(k + 1)}</span>
           <h3>{f.titolo}</h3>
           <p>{f.testo}</p>
+          <span class="dato">{f.dato}</span>
         </li>
       ))}
     </ol>

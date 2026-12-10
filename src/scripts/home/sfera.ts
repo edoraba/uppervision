@@ -56,7 +56,8 @@ export function sfera() {
   Object.assign(vis.stato, { yaw: meta.yaw, pitch: meta.pitch, fov: ampiezza(), zoom: pianetino(), pianeta: fermo ? 0 : 1 });
   let cambiando = false;
   let toccato = -1e9;
-  const c = comandi(tela, meta, () => { toccato = performance.now(); });
+  let lasciaInvito = () => {};
+  const c = comandi(tela, meta, () => { toccato = performance.now(); lasciaInvito(); });
 
   // ---------------------------------------------------- panorami (la scelta compare con più di uno)
   const scelte = $$<HTMLButtonElement>('[data-sfera-scelta]', sezione);
@@ -128,6 +129,17 @@ export function sfera() {
   };
   giro.addEventListener('click', premi);
 
+  // l'invito al centro: lo stesso comando del pulsante, più evidente. Se ne va
+  // appena si accende il giroscopio o si trascina, e non torna più.
+  const invito = $<HTMLButtonElement>('[data-sfera-invito]', sezione)!;
+  invito.hidden = giro.hidden;
+  lasciaInvito = () => {
+    if (invito.hidden) return;
+    gsap.to(invito, { autoAlpha: 0, scale: 0.94, duration: 0.5, ease: 'power2.in', onComplete: () => { invito.hidden = true; } });
+  };
+  const premiInvito = async () => { lasciaInvito(); if (!c.acceso) await premi(); };
+  invito.addEventListener('click', premiInvito);
+
   // ---------------------------------------------------- disegno, sul ticker, solo quando si vede
   let visibile = false;
   const passo = (_t: number, dt: number) => {
@@ -169,6 +181,7 @@ export function sfera() {
       .fromTo(vis.stato, { pianeta: 1 }, { pianeta: 0, duration: 1.1, ease: 'power2.inOut', immediateRender: false }, 0)
       .to(capo, { yPercent: -40, autoAlpha: 0, duration: 0.4, ease: 'power2.in' }, 0)
       .fromTo(dida, { autoAlpha: 0, y: 24 }, { autoAlpha: 1, y: 0, duration: 0.3, ease: 'power2.out' }, 0.62)
+      .fromTo(invito, { autoAlpha: 0, scale: 0.94 }, { autoAlpha: 1, scale: 1, duration: 0.3, ease: 'power2.out', immediateRender: true }, 0.66)
       .to(spinta, { v: 0.8, duration: 1.45, ease: 'power1.inOut', onUpdate: spingi }, 0)
       .to({}, { duration: 0.35 }); // un tempo fermo a tutto schermo per guardarsi intorno
     tacche.forEach((t, k) => {
@@ -194,6 +207,7 @@ export function sfera() {
     offScelte.forEach((f) => f());
     offFrecce.forEach((f) => f());
     giro.removeEventListener('click', premi);
+    invito.removeEventListener('click', premiInvito);
     c.togli();
     vista.kill();
     avvicina.kill();

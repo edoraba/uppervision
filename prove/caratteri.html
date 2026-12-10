@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Lab Caratteri: solo sans serif</title>
+<link href="https://api.fontshare.com/v2/css?f[]=switzer@300,301,400,401,500&f[]=supreme@200,300,301,400,401&f[]=cabinet-grotesk@200,300,400&display=swap" rel="stylesheet" />
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:ital,wght@0,200..700;1,200..700&family=Host+Grotesk:ital,wght@0,300..700;1,300..700&family=Archivo:ital,wdth,wght@0,62..125,100..700;1,62..125,100..700&family=Mona+Sans:ital,wdth,wght@0,75..125,200..700;1,75..125,200..700&family=Funnel+Display:wght@300..700&family=Funnel+Sans:ital,wght@0,300..700;1,300..700&family=Darker+Grotesque:wght@300..700&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="caratteri.css" />
+<script type="module" src="caratteri.js"></script>
+</head>
+<body data-accento="colore">
+<a class="salta" href="#pagina">Salta alla pagina</a>
+
+<!-- la barra del lab: si cambia coppia con i bottoni o con le frecce della tastiera -->
+<aside class="banco" aria-label="Scelta dei caratteri">
+  <div class="banco-coppie" role="radiogroup" aria-label="Coppie" data-coppie></div>
+  <div class="banco-sotto">
+    <p class="banco-nota" data-nota></p>
+    <div class="banco-accento" role="radiogroup" aria-label="Come si accenta una parola">
+      <span>Accento</span>
+      <button type="button" role="radio" data-accento="colore">Tono</button>
+      <button type="button" role="radio" data-accento="peso">Peso</button>
+      <button type="button" role="radio" data-accento="corsivo">Corsivo</button>
+    </div>
+  </div>
+</aside>
+
+<header class="testa">
+  <img class="testa-logo" data-logo alt="Uppervision" />
+  <nav aria-label="Finta navigazione"><span>Lavori <sup>12</sup></span><span>Servizi</span><span>Settori</span><span>Studio</span></nav>
+  <span class="testa-cta">Chiedi un preventivo</span>
+</header>
+
+<main id="pagina">
+  <!-- 1. la sala: foto a tutto schermo e la frase della home -->
+  <section class="sala">
+    <img data-foto="villa" alt="" />
+    <div class="sala-velo"></div>
+    <div class="sala-testo griglia">
+      <h1>Guardiamo i luoghi dall’alto, <em>con l’occhio</em> di chi li progetta.</h1>
+      <p class="sala-dida">Residenza storica, Piemonte<span>01 / 03</span></p>
+    </div>
+  </section>
+
+  <!-- 2. i lavori: titolo, filtri, didascalie -->
+  <section class="blocco lavori">
+    <div class="griglia capo">
+      <p class="etichetta">Lavori</p>
+      <h2>Ogni luogo ha la sua quota.<br /><em>La cerchiamo.</em></h2>
+      <span class="vedi">Tutti i lavori</span>
+    </div>
+    <div class="griglia filtri">
+      <p><span class="su">Tutti <sup>12</sup></span><span>Rilievo e misura <sup>4</sup></span><span>Immagine e racconto <sup>8</sup></span></p>
+      <p class="etichetta">12 lavori</p>
+    </div>
+    <ul class="griglia schede">
+      <li><img data-foto="cascina" alt="" /><p class="t">Cascina a corte<span>01</span></p><p class="s">Rilievi, Piemonte</p></li>
+      <li><img data-foto="landArt" alt="" /><p class="t">Disegno nel campo<span>02</span></p><p class="s">Riprese aeree e video, Langhe</p></li>
+      <li><img data-foto="reggia" alt="" /><p class="t">Residenza storica<span>03</span></p><p class="s">Fotografia, Piemonte</p></li>
+      <li><img data-foto="yacht" alt="" /><p class="t">Vela d’altura<span>04</span></p><p class="s">Riprese aeree e video, Liguria</p></li>
+    </ul>
+  </section>
+
+  <!-- 3. i servizi: un elenco grande -->
+  <section class="blocco servizi">
+    <div class="griglia capo">
+      <p class="etichetta">Servizi</p>
+      <h2>Cinque modi di <em>guardare</em> un luogo.</h2>
+    </div>
+    <ol class="voci">
+      <li class="griglia"><span class="n">01</span><span class="v">Riprese aeree</span><span class="d">Film e spot dal cielo, per raccontare un luogo in movimento.</span></li>
+      <li class="griglia"><span class="n">02</span><span class="v">Fotografia</span><span class="d">Architettura da terra e dal cielo, con la stessa cura.</span></li>
+      <li class="griglia"><span class="n">03</span><span class="v">Fotogrammetria</span><span class="d">Ortofoto e modelli 3D misurabili, georeferenziati.</span></li>
+      <li class="griglia"><span class="n">04</span><span class="v">Rilievi</span><span class="d">Laser scanner Leica BLK360, nuvole di punti a colori.</span></li>
+      <li class="griglia"><span class="n">05</span><span class="v">Ispezioni</span><span class="d">Coperture, facciate e impianti, senza ponteggi.</span></li>
+    </ol>
+  </section>
+
+  <!-- 4. il metodo: una fase del quaderno -->
+  <section class="blocco metodo">
+    <div class="griglia capo">
+      <p class="etichetta">Metodo</p>
+      <h2>Prima di volare, <em>leggiamo</em> il luogo.</h2>
+    </div>
+    <div class="griglia quaderno">
+      <div class="lato"><p class="quota"><span>Fase <b>02</b> di 04</span><span>Quota, percorso, permessi</span></p><div class="finestra"><img data-foto="landArt" alt="" /><span class="mirino"><i></i><i></i><i></i><i></i></span></div></div>
+      <div class="fase"><span class="n">02</span><h3>Piano di volo</h3><p>Quote, percorsi e permessi decisi prima, secondo le regole ENAC, così in campo si lavora una volta sola.</p><span class="dato">Quota, percorso, permessi</span></div>
+    </div>
+  </section>
+
+  <!-- 5. lo studio: il manifesto sulla foto, poi la frase dei fatti -->
+  <section class="studio">
+    <div class="griglia studio-capo"><p class="etichetta">Studio</p><p class="studio-titolo">Prima architetti, <em>poi piloti.</em></p></div>
+    <div class="manifesto-foto">
+      <img data-foto="cascina" alt="" />
+      <div class="velo-scuro"></div>
+      <p class="manifesto">Uppervision nasce a Torino nel 2010 dallo studio di un architetto. Oggi siamo architetti e piloti di droni: guardiamo edifici, cantieri e paesaggi dall’alto <em>con la stessa attenzione</em> con cui li progetteremmo.</p>
+    </div>
+    <div class="griglia fatti-riga">
+      <p class="etichetta">Lo studio</p>
+      <p class="fatti">Dal <em>2010</em>, a Torino <span class="nella-riga"><img data-foto="reggia" alt="" /></span> siamo <em>architetti e piloti</em> nella stessa squadra <span class="nella-riga"><img data-foto="landArt" alt="" /></span> e misuriamo i luoghi con un laser scanner <em>Leica BLK360</em> <span class="nella-riga"><img data-foto="cascina" alt="" /></span> per consegnarli a chi li progetta.</p>
+    </div>
+  </section>
+
+  <!-- 6. il piede -->
+  <footer class="piede">
+    <p class="etichetta">Contatti</p>
+    <p class="invito">Raccontateci <em>il luogo</em> da guardare.</p>
+    <div class="piede-righe">
+      <p>info@uppervision.it<br />+39 011 4368611</p>
+      <p>Strada alla Villa d’Agliè<br />Torino</p>
+      <p>Instagram<br />YouTube</p>
+      <p>© 2026 Uppervision<br />P. IVA 11123700012</p>
+    </div>
+  </footer>
+
+  <!-- 7. il campionario: tutte le misure del sito, in fila -->
+  <section class="campionario">
+    <p class="etichetta">Campionario</p>
+    <div class="campioni" data-campioni></div>
+  </section>
+</main>
+</body>
+</html>

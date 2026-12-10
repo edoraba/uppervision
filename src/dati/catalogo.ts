@@ -5,7 +5,7 @@ import type { ChiaveFoto } from './foto';
  * nel menu, redirect: docs/ALBERATURA.md); il cliente ne cambierà i testi dal
  * CMS, non il numero. I lavori sono contenuto: oggi segnaposto, domani CMS.
  *
- * `accento` è la parte del titolo in corsivo serif (Instrument Serif).
+ * `accento` è la parte del titolo messa in risalto (un tono più chiaro, vedi em in globale.css).
  */
 
 export type Famiglia = 'rilievo' | 'immagine';

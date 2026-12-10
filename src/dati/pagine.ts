@@ -12,13 +12,15 @@
  * Il metodo dello studio: quattro fasi vere, in ordine, e cosa si consegna.
  * Lo usano la home e la pagina Studio. Ricavato dal sito attuale (rilievi,
  * planimetrie, sezioni, modelli 3D, nuvole di punti, 4K).
+ * `foto` è la foto che la home mostra nel mirino durante la fase: segnaposto
+ * del sito attuale, da sostituire con immagini del lavoro vero di ogni fase.
  */
 export const METODO = {
   fasi: [
-    { titolo: 'Sopralluogo', testo: 'Leggiamo il luogo come un progetto: accessi, luce, vincoli e cosa serve davvero a chi ci chiama.' },
-    { titolo: 'Piano di volo', testo: 'Quote, percorsi e permessi decisi prima, secondo le regole ENAC, così in campo si lavora una volta sola.' },
-    { titolo: 'Ripresa e rilievo', testo: 'Drone, macchina a terra o laser scanner: lo strumento giusto per l’immagine o per la misura.' },
-    { titolo: 'Consegna', testo: 'Montaggio, colore, ortofoto o nuvola di punti, nei formati che il vostro studio usa già.' },
+    { titolo: 'Sopralluogo', testo: 'Leggiamo il luogo come un progetto: accessi, luce, vincoli e cosa serve davvero a chi ci chiama.', dato: 'Accessi, luce, vincoli', foto: 'cascina' },
+    { titolo: 'Piano di volo', testo: 'Quote, percorsi e permessi decisi prima, secondo le regole ENAC, così in campo si lavora una volta sola.', dato: 'Quota, percorso, permessi', foto: 'landArt' },
+    { titolo: 'Ripresa e rilievo', testo: 'Drone, macchina a terra o laser scanner: lo strumento giusto per l’immagine o per la misura.', dato: 'Drone, terra, BLK360', foto: 'reggia' },
+    { titolo: 'Consegna', testo: 'Montaggio, colore, ortofoto o nuvola di punti, nei formati che il vostro studio usa già.', dato: 'Film, ortofoto, nuvole di punti', foto: 'fiumeOrto' },
   ],
   consegne: [
     { per: 'Per raccontare', voci: ['Film e spot in 4K', 'Fotografie da terra e dal cielo', 'Contenuti per i social'] },

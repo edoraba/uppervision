@@ -20,25 +20,14 @@ onPage(() => {
     testa.classList.toggle('piena', y > soglia());
   };
   aggiorna(scrollY, false);
-  // sopra una sezione scura la testata passa alla notte: conta la riga a metà testata
-  // la lista esiste prima dei trigger: onToggle può scattare già alla creazione
-  const notti: ScrollTrigger[] = [];
-  $$('[data-notte]').forEach((sezione) => {
-    notti.push(ScrollTrigger.create({
-      trigger: sezione,
-      start: () => `top top+=${testa.offsetHeight / 2}`,
-      end: () => `bottom top+=${testa.offsetHeight / 2}`,
-      onToggle: (s) => testa.classList.toggle('su-notte', s.isActive || notti.some((n) => n !== s && n.isActive)),
-    }));
-  });
-  const spegniNotti = () => { notti.forEach((n) => n.kill()); testa.classList.remove('su-notte'); };
+  // la testata resta sempre chiara, anche sopra il piede scuro (deciso il 10-12-2026)
   if (ridotto()) {
     // niente movimento: la testata resta sempre al suo posto, piena dopo la soglia
     const st = ScrollTrigger.create({ start: 0, end: 'max', onUpdate: (s) => testa.classList.toggle('piena', s.scroll() > soglia()) });
-    return () => { st.kill(); spegniNotti(); };
+    return () => st.kill();
   }
   const st = ScrollTrigger.create({ start: 0, end: 'max', onUpdate: (s) => aggiorna(s.scroll(), s.direction > 0) });
-  return () => { st.kill(); spegniNotti(); };
+  return () => st.kill();
 });
 
 // ---------------------------------------------------------------- pannello di Servizi e Settori

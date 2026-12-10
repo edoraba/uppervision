@@ -29,7 +29,7 @@ onPage(() => {
     blocca('carica');
     const prima = $<HTMLImageElement>('.lastra img');
     const pronto = Promise.race([prima?.decode().catch(() => {}) ?? Promise.resolve(), attesa(4000)]);
-    const caratteri = Promise.race([Promise.all([document.fonts.load('300 40px Switzer'), document.fonts.load('italic 40px "Instrument Serif"')]), attesa(2500)]);
+    const caratteri = Promise.race([document.fonts.load('300 40px "Host Grotesk Variable"'), attesa(2500)]);
     if (ridotto()) {
       await Promise.all([pronto, caratteri]);
       gsap.to(carica, { opacity: 0, duration: 0.4, onComplete: () => { carica.remove(); sblocca('carica'); } });
@@ -86,6 +86,7 @@ onPage(() => {
   const filtra = (chi: string) => {
     filtri.forEach((f) => f.setAttribute('aria-pressed', String(f.dataset.filtro === chi)));
     const stato = piano ? null : Flip.getState(voci);
+    const prima = ul.offsetHeight;
     let n = 0;
     voci.forEach((li) => {
       const si = chi === 'tutti' || li.dataset.famiglia === chi;
@@ -94,6 +95,10 @@ onPage(() => {
     });
     conto.textContent = `${n} ${n === 1 ? 'lavoro' : 'lavori'}`;
     if (stato) {
+      // con absolute le schede escono dal flusso e la lista si sgonfierebbe a
+      // zero, scoprendo per un attimo la sezione dopo: l'altezza va dalla
+      // vecchia alla nuova insieme alle schede
+      gsap.fromTo(ul, { height: prima }, { height: ul.offsetHeight, duration: 0.9, ease: 'expo.inOut', clearProps: 'height' });
       Flip.from(stato, {
         duration: 0.9, ease: 'expo.inOut', absolute: true, scale: false,
         onEnter: (el) => gsap.fromTo(el, { opacity: 0, clipPath: 'inset(100% 0% 0% 0%)' }, { opacity: 1, clipPath: 'inset(0% 0% 0% 0%)', duration: 0.9, ease: 'expo.out', clearProps: 'clipPath' }),
@@ -213,22 +218,53 @@ onPage(() => {
 // ---------------------------------------------------------------- sfera: il panorama da dentro (src/scripts/home/sfera.ts)
 onPage(sfera);
 
-// ---------------------------------------------------------------- metodo: il filo corre sulle fasi
+// ---------------------------------------------------------------- metodo: la foto ferma cambia a ogni fase
 onPage(() => {
   const box = $('[data-metodo]');
-  if (!box || ridotto()) return;
+  if (!box) return;
   const fasi = $$('[data-fase]', box);
-  const filo = $('[data-filo-metodo]', box)!;
-  gsap.set(filo, { scaleX: 0, transformOrigin: 'left center' });
-  gsap.from(fasi, { opacity: 0, y: 24, duration: 1.2, ease: 'expo.out', stagger: 0.1, scrollTrigger: { trigger: box, start: 'top 70%', once: true } });
-  ScrollTrigger.create({
-    trigger: $('.fasi', box), start: 'top 80%', end: 'bottom 45%', scrub: true,
-    onUpdate: (s) => {
-      gsap.set(filo, { scaleX: s.progress });
-      fasi.forEach((f, k) => f.classList.toggle('raggiunta', s.progress >= k / fasi.length + 0.02));
-    },
-  });
-  gsap.from($$('.gruppo-consegne li', box), { opacity: 0, y: 10, duration: 1, ease: 'expo.out', stagger: 0.05, scrollTrigger: { trigger: $('.consegne', box), start: 'top 85%', once: true } });
+  const foto = $$('img', $('[data-metodo-foto]', box)!);
+  const n = $('[data-metodo-n]', box)!;
+  const dato = $('[data-metodo-dato]', box)!;
+  const filo = $('[data-metodo-filo]', box)!;
+  const piano = ridotto();
+  const dati = fasi.map((f) => $('.dato', f)!.textContent ?? '');
+  // le foto servono presto: la colonna ferma le porta in vista prima del lazy load
+  foto.forEach((im) => ((im as HTMLImageElement).loading = 'eager'));
+  box.classList.add('vivo');
+  let attiva = -1;
+
+  function vai(k: number) {
+    if (k === attiva) return;
+    const verso = k > attiva ? 1 : -1;
+    const prima = foto[attiva];
+    attiva = k;
+    fasi.forEach((f, j) => f.classList.toggle('qui', j === k));
+    n.textContent = String(k + 1).padStart(2, '0');
+    dato.textContent = dati[k]!;
+    if (piano) {
+      foto.forEach((im, j) => im.classList.toggle('su', j === k));
+      gsap.set(filo, { scaleX: (k + 1) / fasi.length });
+      return;
+    }
+    const nuova = foto[k]!;
+    gsap.set(nuova, { zIndex: 2 });
+    if (prima) gsap.set(prima, { zIndex: 1 });
+    gsap.fromTo(nuova,
+      { clipPath: verso > 0 ? 'inset(100% 0% 0% 0%)' : 'inset(0% 0% 100% 0%)', scale: 1.25 },
+      {
+        clipPath: 'inset(0% 0% 0% 0%)', scale: 1, duration: 1.2, ease: 'scatto', overwrite: true,
+        onComplete: () => foto.forEach((im, j) => { if (j !== k) gsap.set(im, { clipPath: 'inset(100% 0% 0% 0%)', zIndex: 0 }); }),
+      });
+  }
+
+  vai(0);
+  const trigger = fasi.map((f, k) => ScrollTrigger.create({ trigger: f, start: 'top 55%', end: 'bottom 55%', onToggle: (s) => { if (s.isActive) vai(k); } }));
+  if (!piano) {
+    gsap.fromTo(filo, { scaleX: 0 }, { scaleX: 1, ease: 'none', scrollTrigger: { trigger: $('.fasi', box), start: 'top 55%', end: 'bottom 55%', scrub: true } });
+    gsap.from($$('.gruppo-consegne li', box), { opacity: 0, y: 10, duration: 1, ease: 'expo.out', stagger: 0.05, scrollTrigger: { trigger: $('.consegne', box), start: 'top 85%', once: true } });
+  }
+  return () => { trigger.forEach((t) => t.kill()); box.classList.toggle('vivo', false); };
 });
 
 // ---------------------------------------------------------------- studio: i provini passano, il marchio si apre come una lente
@@ -266,7 +302,20 @@ onPage(() => {
     .fromTo(parole.words, { opacity: 0 }, { opacity: 1, duration: 0.08, stagger: 0.14 / parole.words.length }, 0.72)
     .to({}, { duration: 0.06 });
 
-  gsap.from('.fatti > div', { opacity: 0, y: 24, duration: 1.2, ease: 'expo.out', stagger: 0.1, scrollTrigger: { trigger: '.fatti', start: 'top 88%', once: true } });
+  // i fatti: la frase si scurisce parola per parola, le foto si aprono nella riga
+  const frase = $('[data-fatti]')!;
+  const fatti = SplitText.create(frase, { type: 'words' });
+  const nellaRiga = $$('[data-nella-riga]', frase);
+  const lettura = gsap.timeline({ defaults: { ease: 'none' }, scrollTrigger: { trigger: frase, start: 'top 82%', end: 'bottom 45%', scrub: 1 } });
+  lettura.fromTo(fatti.words, { opacity: 0.16 }, { opacity: 1, duration: 0.12, stagger: 0.88 / fatti.words.length }, 0);
+  nellaRiga.forEach((f) => {
+    // la foto si apre quando la lettura arriva alla parola che la precede
+    const prima = fatti.words.filter((w) => w.compareDocumentPosition(f) & Node.DOCUMENT_POSITION_FOLLOWING).length;
+    const t = (prima / fatti.words.length) * 0.88;
+    lettura.fromTo(f.firstElementChild, { clipPath: 'inset(0% 50% 0% 50%)' }, { clipPath: 'inset(0% 0% 0% 0%)', duration: 0.12, ease: 'power2.out' }, t)
+      .fromTo($('img', f)!, { scale: 1.4 }, { scale: 1, duration: 0.2, ease: 'power2.out' }, t)
+      .fromTo($('.mirino', f)!, { opacity: 0 }, { opacity: 1, duration: 0.06 }, t + 0.08);
+  });
   gsap.from('.clienti li', { opacity: 0, y: 12, duration: 1, ease: 'expo.out', stagger: 0.05, scrollTrigger: { trigger: '.clienti', start: 'top 90%', once: true } });
-  return () => { tl.scrollTrigger?.kill(); parole.revert(); lente.style.removeProperty('-webkit-mask-size'); lente.style.removeProperty('mask-size'); };
+  return () => { tl.scrollTrigger?.kill(); lettura.scrollTrigger?.kill(); parole.revert(); fatti.revert(); lente.style.removeProperty('-webkit-mask-size'); lente.style.removeProperty('mask-size'); };
 });

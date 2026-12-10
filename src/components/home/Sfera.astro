@@ -45,6 +45,15 @@ const dati = tutte.map((s) => ({ chiave: s.chiave, yaw: s.yaw, alt: s.alt, ...fi
         aria-describedby="sfera-uso"
       ></canvas>
       <div class="sfera-velo" aria-hidden="true"></div>
+      <!-- solo su telefono: l'invito al giroscopio, in primo piano finché non si usa -->
+      <button type="button" class="sfera-invito" data-sfera-invito hidden>
+        <span class="sfera-invito-quadro" aria-hidden="true">
+          <span class="mirino"><i></i><i></i><i></i><i></i></span>
+          <Icona nome="telefono" class="sfera-invito-segno" />
+        </span>
+        <span class="sfera-invito-testo">Muovete il telefono, <em>guardatevi intorno.</em></span>
+        <span class="sfera-invito-tocca">Toccate per attivare</span>
+      </button>
     </div>
     <div class="mirino sfera-ferma" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
     </div>

@@ -67,7 +67,7 @@
 /* conferma */
 .m-grazie { align-content: start; gap: 22px; }
 .m-grazie:focus { outline: none; }
-.m-grazie .t { font-weight: 300; font-size: var(--t-xl); line-height: 1; letter-spacing: -0.05em; max-width: 14ch; }
+.m-grazie .t { font-weight: 300; font-size: var(--t-xl); line-height: 1; letter-spacing: -0.042em; max-width: 14ch; }
 .m-grazie .vedi { justify-self: start; }
 
 /* recapiti */

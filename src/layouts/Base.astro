@@ -1,5 +1,7 @@
 ---
 import { ClientRouter } from 'astro:transitions';
+import '@fontsource-variable/host-grotesk';
+import hostGrotesk from '@fontsource-variable/host-grotesk/files/host-grotesk-latin-wght-normal.woff2?url';
 import '../styles/globale.css';
 import '../styles/telaio.css';
 import { organizzazione, titoloCompleto } from '../lib/seo';
@@ -60,8 +62,7 @@ const jsonLd = [organizzazione(base), ...datiStrutturati];
   <meta name="twitter:card" content="summary_large_image" />
 
   <link rel="sitemap" href="/sitemap-index.xml" />
-  <link rel="preload" href="/fonts/switzer-300-normal.woff2" as="font" type="font/woff2" crossorigin />
-  <link rel="preload" href="/fonts/switzer-400-normal.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href={hostGrotesk} as="font" type="font/woff2" crossorigin />
   <link rel="preconnect" href="https://static.wixstatic.com" />
   <slot name="head" />
 

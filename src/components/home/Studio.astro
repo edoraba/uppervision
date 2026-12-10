@@ -2,8 +2,9 @@
 /**
  * Lo studio. Prima i luoghi passano davanti al titolo come provini, poi il
  * marchio si apre come una lente su una foto a tutto schermo e il manifesto
- * si accende sopra. Sotto, tre fatti veri e chi ci ha affidato un luogo, in
- * un elenco di nomi (niente loghi). Idea dalla spotlight di CodegridPro
+ * si accende sopra. Sotto, i fatti veri stanno dentro una sola frase, con
+ * piccole foto nella riga come parole (nata in prove/studio-a.html), e chi
+ * ci ha affidato un luogo, in un elenco di nomi (niente loghi). Idea dalla spotlight di CodegridPro
  * (karimsaab), riscritta: la maschera è il marchio vero.
  * Movimento in src/scripts/home/home.ts.
  * I NOMI DEI CLIENTI sono quelli dei lavori del sito attuale: da confermare
@@ -27,6 +28,9 @@ const SCHEMA = [
 let n = 0;
 const righe = SCHEMA.map((r) => r.map((pieno) => (pieno ? foto[n++ % foto.length] : null)));
 const LENTE: ChiaveFoto = 'cascina';
+// le foto dentro la frase dei fatti, una per fatto
+const NELLA_FRASE: ChiaveFoto[] = ['reggia', 'landArt', 'cascina'];
+const [f1, f2, f3] = NELLA_FRASE.map((k) => sorgenti(k, 480).src);
 const lente = sorgenti(LENTE);
 ---
 <section class="studio" id="studio" aria-labelledby="studio-titolo">
@@ -51,11 +55,8 @@ const lente = sorgenti(LENTE);
     </div>
   </div>
   <div class="griglia studio-sotto">
-    <dl class="fatti">
-      <div><dt>{STUDIO.fondazione}</dt><dd>Fondazione, a {STUDIO.sede.citta}</dd></div>
-      <div><dt>Architetti</dt><dd>e piloti SAPR nello stesso team</dd></div>
-      <div><dt>BLK360</dt><dd>Laser scanner Leica per i rilievi</dd></div>
-    </dl>
+    <p class="etichetta fatti-etichetta">Lo studio</p>
+    <p class="fatti" data-fatti>Dal <em>{STUDIO.fondazione}</em>, a {STUDIO.sede.citta} <span class="nella-riga" data-nella-riga><span><img src={f1} alt="" loading="lazy" decoding="async" /></span><span class="mirino" aria-hidden="true"><i></i><i></i><i></i><i></i></span></span> siamo <em>architetti e piloti</em> nella stessa squadra <span class="nella-riga" data-nella-riga><span><img src={f2} alt="" loading="lazy" decoding="async" /></span><span class="mirino" aria-hidden="true"><i></i><i></i><i></i><i></i></span></span> e misuriamo i luoghi con un laser scanner <em>Leica BLK360</em> <span class="nella-riga" data-nella-riga><span><img src={f3} alt="" loading="lazy" decoding="async" /></span><span class="mirino" aria-hidden="true"><i></i><i></i><i></i><i></i></span></span> per consegnarli a chi li progetta.</p>
     <div class="clienti">
       <p class="etichetta">Hanno guardato un luogo con noi</p>
       <ul>{CLIENTI.map((c) => <li>{c}</li>)}</ul>

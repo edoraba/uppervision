@@ -54,12 +54,18 @@ Il colore lo portano le foto: l'interfaccia resta in due toni.
 
 ## Caratteri
 
-- **Switzer** 300 e 400 (Fontshare, in `public/fonts/`): tutto. Mai bold.
-- **Instrument Serif corsivo** 400: solo l'accento dentro un titolo, una o due
-  parole (`<em>`). Mai un titolo intero in corsivo.
+- **Host Grotesk** (variabile 300-800, OFL, dal pacchetto
+  `@fontsource-variable/host-grotesk`): tutto, 300 nei titoli e 400 nel
+  testo. Mai bold. Scelta il 10-12-2026 tra nove coppie solo sans serif
+  (`prove/caratteri.html`): il serif corsivo di prima è stato tolto.
+- **L'accento** dentro un titolo, una o due parole (`<em>`), è la stessa
+  famiglia e lo stesso peso con un tono più chiaro (il 58% del colore del
+  testo, che sul fondo chiaro resta AA). Sul fondo scuro alcuni accenti
+  passano al ghiaccio. Mai un titolo intero accentato.
 - Scala fluida in `globale.css`: `--t-ui` 13px per voci ed etichette,
   `--t-testo` 15-17px, poi `--t-m`, `--t-l`, `--t-xl`, `--t-xxl` fino a 136px.
-- Tracking negativo che cresce con la misura (da -0.01em a -0.055em), interlinea
+- Tracking negativo che cresce con la misura (da -0.01em a -0.045em: Host è
+  più largo di Switzer e non regge i -0.055em di prima), interlinea
   stretta nei titoli (0.98-1.1), 1.5 nel testo.
 - Il maiuscolo si scrive maiuscolo, niente `text-transform`.
 
@@ -69,7 +75,8 @@ Il colore lo portano le foto: l'interfaccia resta in due toni.
 - Etichetta di sezione sempre nelle colonne 1-3, contenuto da 4 o 5 in poi:
   è la colonna "didascalia" che tiene insieme tutte le pagine.
 - Ritmo variato: sala a tutto schermo, provini in griglia, servizi nel mirino,
-  elenco con cornice fissa, quattro colonne del metodo, palco dello studio
+  elenco con cornice fissa, il quaderno del metodo (foto ferma, fasi che
+  scorrono), palco dello studio
   con la lente, piede scuro. Mai due sezioni di fila con lo stesso impianto.
 - Forma: **angoli vivi ovunque**, raggio zero. L'unico tondo è il marchio.
 
@@ -198,8 +205,10 @@ Decisa dopo la ricerca del 10-12-2026 (sintesi in [docs/RICERCA.md](docs/RICERCA
   la pagina si solleva e il piede resta sotto, il marchio ruota a fuoco e
   poi segue il puntatore inclinandosi, come un obiettivo che cerca
   l'inquadratura.
-- **Testata sopra il buio**: sulle sezioni `data-notte` (oggi solo il piede)
-  la testata passa a fondo scuro e testo chiaro.
+- **Testata sempre chiara**: quando ricompare ha sempre il fondo chiaro,
+  anche sopra il piede scuro. Il passaggio a fondo scuro sulle sezioni
+  `data-notte` è stato tolto il 10-12-2026: a volte restava acceso in mezzo
+  alla pagina e la testata ricompariva scura.
 
 ## Movimento
 

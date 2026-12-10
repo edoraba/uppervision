@@ -8,7 +8,6 @@
 /* ------------------------------------------------ capo */
 .p-capo { row-gap: 22px; }
 .p-apertura { grid-column: 1 / 8; font-weight: 300; font-size: var(--t-m); line-height: 1.3; letter-spacing: -0.025em; }
-.p-capo h1 em { letter-spacing: -0.02em; }
 .p-capo .l-dati { grid-row: 2 / 4; align-self: end; }
 .p-capo .l-dati dd a { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
 
@@ -21,7 +20,7 @@
 /* cosa si consegna: righe, non carte */
 .p-consegne { border-top: 1px solid var(--filo); }
 .p-consegne li { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 4fr); column-gap: var(--g); padding: clamp(18px, 3vh, 28px) 0; border-bottom: 1px solid var(--filo); align-items: baseline; }
-.p-consegne h3 { font-weight: 300; font-size: var(--t-l); line-height: 1.05; letter-spacing: -0.045em; }
+.p-consegne h3 { font-weight: 300; font-size: var(--t-l); line-height: 1.05; letter-spacing: -0.04em; }
 .p-consegne p { font-size: var(--t-testo); line-height: 1.5; color: var(--grigio); max-width: 40ch; }
 
 /* le fasi: una sequenza vera, quindi i numeri */
@@ -70,8 +69,7 @@
 .p-richiesta-link { grid-column: 1 / -1; position: relative; display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: var(--g); row-gap: 18px; align-items: end; padding: clamp(28px, 5vh, 56px) clamp(20px, 2.4vw, 40px); }
 .p-richiesta-link .mirino i { width: 22px; height: 22px; }
 .p-richiesta-link .etichetta { grid-column: 1 / -1; }
-.p-richiesta-link .t { grid-column: 1 / 10; font-weight: 300; font-size: clamp(36px, 5.6vw, 100px); line-height: 1; letter-spacing: -0.05em; transition: translate 0.9s var(--dolce); }
-.p-richiesta-link .t em { letter-spacing: -0.02em; }
+.p-richiesta-link .t { grid-column: 1 / 10; font-weight: 300; font-size: clamp(36px, 5.6vw, 100px); line-height: 1; letter-spacing: -0.042em; transition: translate 0.9s var(--dolce); }
 .p-richiesta-link .vai { grid-column: 10 / 13; justify-self: end; display: inline-flex; align-items: center; gap: 12px; padding-bottom: 0.6em; }
 @media (hover: hover) {
   .p-richiesta-link:hover .t { translate: 16px 0; }
@@ -86,7 +84,7 @@
 .p-famiglia-breve .foto-elenco { aspect-ratio: 3 / 2; }
 .p-famiglia-capo { align-items: baseline; row-gap: 12px; margin-bottom: clamp(24px, 4vh, 40px); }
 .p-famiglia-capo .etichetta { grid-column: 1 / 4; }
-.p-famiglia-capo h2 { grid-column: 4 / 10; font-weight: 300; font-size: var(--t-l); line-height: 1.05; letter-spacing: -0.045em; }
+.p-famiglia-capo h2 { grid-column: 4 / 10; font-weight: 300; font-size: var(--t-l); line-height: 1.05; letter-spacing: -0.04em; }
 .p-famiglia-capo p { grid-column: 4 / 10; color: var(--grigio); font-size: var(--t-testo); }
 
 /* ------------------------------------------------ studio */
@@ -95,12 +93,12 @@
 .p-numeri { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: var(--g); border-top: 1px solid var(--filo); }
 .p-numeri div { padding-top: 16px; display: grid; gap: 8px; }
 .p-numeri dt { color: var(--grigio); }
-.p-numeri dd { font-weight: 300; font-size: var(--t-xl); line-height: 1; letter-spacing: -0.05em; }
+.p-numeri dd { font-weight: 300; font-size: var(--t-xl); line-height: 1; letter-spacing: -0.042em; }
 .p-strumenti { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: var(--g); row-gap: 30px; }
 .p-strumenti li { border-top: 1px solid var(--filo); padding-top: 14px; display: grid; gap: 10px; align-content: start; }
 .p-strumenti h3 { font-weight: 300; font-size: var(--t-m); letter-spacing: -0.03em; }
 .p-strumenti p { color: var(--grigio); font-size: var(--t-testo); line-height: 1.5; max-width: 34ch; }
-.p-clienti { display: flex; flex-wrap: wrap; gap: 6px 28px; font-weight: 300; font-size: var(--t-l); letter-spacing: -0.045em; line-height: 1.15; }
+.p-clienti { display: flex; flex-wrap: wrap; gap: 6px 28px; font-weight: 300; font-size: var(--t-l); letter-spacing: -0.04em; line-height: 1.15; }
 .p-nota { color: var(--grigio); font-size: var(--t-ui); }
 
 /* ------------------------------------------------ testi legali */

@@ -64,13 +64,13 @@
 .dida .meta { grid-column: 1; margin-top: 8px; color: var(--grigio); }
 .dida .vedi { grid-column: 2; justify-self: end; margin-top: 8px; }
 .frase { position: absolute; inset: 0; z-index: 3; display: flex; align-items: flex-end; padding: 0 calc(var(--m) + 28px) calc(var(--sotto) + 28px); color: #fff; pointer-events: none; }
-.frase h1 { max-width: 15ch; font-weight: 300; font-size: clamp(34px, 5.2vw, 92px); line-height: 1.02; letter-spacing: -0.045em; }
+.frase h1 { max-width: 15ch; font-weight: 300; font-size: clamp(34px, 5.2vw, 92px); line-height: 1.02; letter-spacing: -0.04em; }
 .frase h1 [style*='clip'] { padding-bottom: 0.14em; margin-bottom: -0.14em; }
 
 /* ------------------------------------------------ titoli di sezione */
 .apri { align-items: end; row-gap: 28px; margin-bottom: clamp(36px, 6vh, 72px); }
 .apri .etichetta { grid-column: 1 / 3; }
-.apri h1, .apri h2 { grid-column: 3 / 10; font-weight: 300; font-size: clamp(32px, 4vw, 66px); line-height: 1.02; letter-spacing: -0.045em; }
+.apri h1, .apri h2 { grid-column: 3 / 10; font-weight: 300; font-size: clamp(32px, 4vw, 66px); line-height: 1.02; letter-spacing: -0.04em; }
 .apri .tutti { grid-column: 10 / 13; justify-self: end; }
 
 /* ------------------------------------------------ lavori */
@@ -103,7 +103,7 @@
 .servizi-palco { position: relative; padding-block: clamp(60px, 10vh, 100px); }
 .servizi-capo { align-items: baseline; row-gap: 14px; }
 .servizi-capo .etichetta { grid-column: 1 / 4; }
-.servizi-capo h2 { grid-column: 4 / 10; font-weight: 300; font-size: var(--t-l); line-height: 1.02; letter-spacing: -0.045em; }
+.servizi-capo h2 { grid-column: 4 / 10; font-weight: 300; font-size: var(--t-l); line-height: 1.02; letter-spacing: -0.04em; }
 .servizi-capo .vedi { grid-column: 11 / 13; justify-self: end; }
 .mirino-binario, .mirino-lente, .mirino-quadro { display: none; }
 .mirino-servizi { display: grid; gap: clamp(48px, 8vh, 90px); margin-top: clamp(48px, 8vh, 90px); }
@@ -114,8 +114,7 @@
 .voce-segno { display: flex; gap: 18px; color: var(--grigio); }
 .voce-num b { font-weight: 400; color: var(--inchiostro); }
 .voce-num { font-variant-numeric: tabular-nums; }
-.voce-titolo { font-weight: 300; font-size: var(--t-xl); line-height: 1; letter-spacing: -0.05em; }
-.voce-titolo em { letter-spacing: -0.02em; }
+.voce-titolo { font-weight: 300; font-size: var(--t-xl); line-height: 1; letter-spacing: -0.042em; }
 .voce-desc { font-size: var(--t-testo); line-height: 1.5; max-width: 42ch; }
 .voce-voci ul { display: flex; flex-wrap: wrap; gap: 4px 18px; color: var(--grigio); }
 .voce-apri { margin-top: 6px; }
@@ -129,10 +128,10 @@
   .js .servizi-capo h2 { font-size: var(--t-m); letter-spacing: -0.03em; line-height: 1.2; }
   .js .mirino-quadro { display: block; position: absolute; left: 34vw; width: 32vw; top: 27svh; height: 46svh; color: var(--inchiostro); pointer-events: none; }
   .js .mirino-binario { display: flex; position: absolute; left: 0; top: 50svh; white-space: nowrap; translate: 0 -50%; will-change: transform; }
-  .js .mirino-binario span { padding-right: 9vw; font-weight: 300; font-size: clamp(64px, 10.5vw, 190px); line-height: 1.1; letter-spacing: -0.055em; }
-  .js .mirino-binario em { letter-spacing: -0.02em; color: var(--grigio); }
+  .js .mirino-binario span { padding-right: 9vw; font-weight: 300; font-size: clamp(64px, 10.5vw, 190px); line-height: 1.1; letter-spacing: -0.045em; }
+  .js .mirino-binario em { color: var(--grigio); }
   .js .mirino-lente { display: block; position: absolute; inset: 0; will-change: clip-path; }
-  .js .mirino-chiaro, .js .mirino-chiaro em { color: #fff; }
+  .js .mirino-chiaro { color: #fff; }
   .js .mirino-foto { position: absolute; overflow: hidden; background: var(--vuoto); }
   .js .mirino-foto img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; will-change: transform, clip-path; }
   .js .mirino-foto::after { content: ''; position: absolute; inset: 0; background: rgb(10 10 9 / 0.2); }
@@ -172,8 +171,7 @@
 .sfera-palco { position: relative; }
 .sfera-capo { align-items: end; row-gap: 18px; margin-bottom: clamp(36px, 6vh, 72px); }
 .sfera-capo .etichetta { grid-column: 1 / 3; }
-.sfera-capo h2 { grid-column: 3 / 10; font-weight: 300; font-size: clamp(32px, 4vw, 66px); line-height: 1.02; letter-spacing: -0.045em; }
-.sfera-capo h2 em { letter-spacing: -0.015em; }
+.sfera-capo h2 { grid-column: 3 / 10; font-weight: 300; font-size: clamp(32px, 4vw, 66px); line-height: 1.02; letter-spacing: -0.04em; }
 .sfera-intro { grid-column: 10 / 13; color: var(--grigio); font-size: var(--t-testo); line-height: 1.5; max-width: 34ch; }
 .sfera-cornice { position: relative; margin-inline: var(--m); }
 .sfera-finestra { position: relative; aspect-ratio: 21 / 9; overflow: hidden; background: var(--vuoto); }
@@ -219,6 +217,25 @@
 .sfera-giro[aria-pressed='true'] .sfera-giro-segno { color: var(--ciano); rotate: -12deg; }
 .sfera-giro:disabled { opacity: 0.55; cursor: default; }
 /* senza JS non c'è niente da comandare: resta la foto */
+/* l'invito al giroscopio: solo su telefono, al centro della foto, il mirino del sito con il telefono che oscilla */
+.sfera-invito {
+  position: absolute; left: 50%; top: 50%; translate: -50% -50%; z-index: 2;
+  width: min(84vw, 330px); display: grid; justify-items: center; gap: 18px; padding: 44px 20px;
+  color: #fff; text-align: center; cursor: pointer;
+  background: radial-gradient(closest-side, rgb(10 10 9 / 0.5), rgb(10 10 9 / 0));
+}
+.sfera-invito[hidden] { display: none; }
+.sfera-invito-quadro { position: relative; display: grid; place-items: center; width: 76px; height: 76px; background: rgb(255 255 255 / 0.1); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
+.sfera-invito-quadro .mirino { animation: sfera-respira 2.6s var(--dolce) infinite; }
+.sfera-invito-segno { width: 30px; height: 30px; animation: sfera-inclina 2.6s ease-in-out infinite; }
+.sfera-invito-testo { font-weight: 300; font-size: 24px; line-height: 1.1; letter-spacing: -0.03em; text-shadow: 0 1px 16px rgb(10 10 9 / 0.45); }
+.sfera-invito-testo em { display: block; }
+.sfera-invito-tocca { display: inline-flex; align-items: center; min-height: 40px; padding: 0 18px; border: 1px solid rgb(255 255 255 / 0.7); font-size: var(--t-ui); }
+.sfera-invito:active .sfera-invito-tocca { background: #fff; color: var(--inchiostro); }
+.sfera-invito:focus-visible { outline: 1px solid #fff; outline-offset: -6px; }
+@keyframes sfera-respira { 0%, 100% { scale: 1; } 50% { scale: 1.12; } }
+@keyframes sfera-inclina { 0%, 100% { rotate: -16deg; } 50% { rotate: 16deg; } }
+
 html:not(.js) .sfera-dida, html:not(.js) .sfera-velo { display: none; }
 /* con JS la didascalia sta dentro il riquadro, in bianco sulla foto */
 .js .sfera-dida { position: absolute; inset: auto var(--m) 0; padding: 0 20px 20px; color: #fff; pointer-events: none; }
@@ -253,19 +270,33 @@ html:not(.js) .sfera-dida, html:not(.js) .sfera-velo { display: none; }
   .js .sfera-dida { padding: 0 var(--m); bottom: calc(var(--m) + 4px); }
 }
 
-/* ------------------------------------------------ metodo */
+/* ------------------------------------------------ metodo: il quaderno, foto ferma e fasi che scorrono */
 .metodo { padding-top: clamp(150px, 26vh, 280px); }
-.filo-metodo { grid-column: 1 / -1; position: relative; height: 1px; background: var(--filo); margin-bottom: 26px; }
-.filo-metodo i { position: absolute; inset: 0; background: var(--ciano); }
-.fasi { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--g); counter-reset: fase; }
-.fase { display: grid; align-content: start; gap: 12px; padding-right: 12%; }
-.fase .n { color: var(--grigio); font-variant-numeric: tabular-nums; transition: color 0.5s; }
-.fase.raggiunta .n { color: var(--inchiostro); }
-.fase h3 { font-weight: 300; font-size: var(--t-m); line-height: 1.15; letter-spacing: -0.03em; }
-.fase p { color: var(--grigio); font-size: var(--t-testo); line-height: 1.5; max-width: 32ch; }
-.consegne { margin-top: clamp(80px, 14vh, 150px); align-items: start; row-gap: 26px; }
-.consegne > .etichetta { grid-column: 1 / 4; }
-.gruppo-consegne { grid-column: span 4; display: grid; gap: 10px; }
+.metodo .apri { margin-bottom: clamp(60px, 10vh, 120px); }
+.quaderno { align-items: start; }
+.quaderno-lato { grid-column: 1 / 6; position: sticky; top: calc(var(--testa) + 6vh); height: calc(100svh - var(--testa) - 12vh); display: grid; grid-template-rows: auto 1fr auto; gap: 18px; }
+.quaderno-quota { display: flex; justify-content: space-between; gap: 16px; color: var(--grigio); }
+.quaderno-quota b { font-weight: 400; color: var(--inchiostro); font-variant-numeric: tabular-nums; }
+.quaderno-finestra { position: relative; color: var(--inchiostro); }
+.quaderno-foto { position: absolute; inset: 0; overflow: hidden; background: var(--vuoto); }
+.quaderno-foto img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; clip-path: inset(100% 0 0 0); }
+.quaderno-foto img.su { clip-path: inset(0 0 0 0); }
+.quaderno-filo { position: relative; height: 1px; background: var(--filo); }
+.quaderno-filo i { position: absolute; inset: 0; background: var(--ciano); transform-origin: left; scale: 0.25 1; }
+.fasi { grid-column: 7 / 13; }
+.fase { min-height: 62svh; padding-top: 6px; border-top: 1px solid var(--filo); display: grid; grid-template-columns: 4.5em minmax(0, 1fr); align-content: start; row-gap: 22px; transition: color 0.8s var(--dolce); }
+.fase:last-child { min-height: 48svh; }
+.fase .n { padding-top: 0.9em; font-variant-numeric: tabular-nums; }
+.fase h3 { font-weight: 300; font-size: clamp(40px, 5vw, 88px); line-height: 1; letter-spacing: -0.045em; }
+.fase p { grid-column: 2; max-width: 34ch; font-size: var(--t-testo); line-height: 1.5; }
+.fase .dato { grid-column: 2; display: flex; gap: 10px; align-items: center; font-size: var(--t-ui); }
+.fase .dato::before { content: ''; width: 18px; height: 1px; background: currentColor; }
+/* con lo script, la fase non ancora raggiunta resta in grigio */
+.metodo.vivo .fase { color: var(--grigio); }
+.metodo.vivo .fase.qui { color: var(--inchiostro); }
+.consegne { margin-top: clamp(60px, 10vh, 120px); padding-top: 26px; border-top: 1px solid var(--filo); align-items: start; row-gap: 26px; }
+.consegne > .etichetta { grid-column: 1 / 7; }
+.gruppo-consegne { grid-column: span 3; display: grid; gap: 10px; }
 .gruppo-consegne .per { font-size: var(--t-m); }
 .gruppo-consegne ul { display: grid; gap: 4px; font-weight: 300; font-size: var(--t-m); line-height: 1.25; letter-spacing: -0.025em; }
 
@@ -274,7 +305,7 @@ html:not(.js) .sfera-dida, html:not(.js) .sfera-velo { display: none; }
 .faro { position: relative; }
 .faro-capo { align-items: end; row-gap: 22px; }
 .studio h2.etichetta { grid-column: 1 / 3; font-size: var(--t-ui); font-weight: 400; }
-.faro-titolo { grid-column: 3 / 13; font-weight: 300; font-size: var(--t-xxl); line-height: 0.98; letter-spacing: -0.055em; }
+.faro-titolo { grid-column: 3 / 13; font-weight: 300; font-size: var(--t-xxl); line-height: 0.98; letter-spacing: -0.045em; }
 .faro-provini { display: none; }
 /* senza movimento: la foto è un blocco e il manifesto ci sta sopra */
 .faro-lente { position: relative; margin-top: clamp(60px, 10vh, 110px); min-height: 100svh; display: flex; align-items: flex-end; overflow: hidden; background: var(--notte); }
@@ -305,14 +336,23 @@ html:not(.js) .sfera-dida, html:not(.js) .sfera-velo { display: none; }
 }
 
 .studio-sotto { row-gap: clamp(60px, 10vh, 110px); margin-top: clamp(90px, 14vh, 160px); }
-.fatti { grid-column: 3 / 13; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--g); }
-.fatti div { border-top: 1px solid var(--filo); padding-top: 16px; }
-.fatti dt { font-weight: 300; font-size: clamp(30px, 2.8vw, 46px); line-height: 1; letter-spacing: -0.04em; }
-.fatti dd { margin-top: 8px; color: var(--grigio); }
+/* i fatti in una frase sola, con le foto nella riga come parole */
+.fatti-etichetta { grid-column: 1 / 3; padding-top: 1.2em; }
+.fatti { grid-column: 3 / 13; font-weight: 300; font-size: clamp(36px, 5.1vw, 92px); line-height: 1.08; letter-spacing: -0.042em; }
+.nella-riga { display: inline-block; position: relative; vertical-align: -0.12em; height: 0.86em; width: 1.9em; margin-inline: 0.04em; color: var(--inchiostro); }
+.nella-riga > span:first-child { position: absolute; inset: 0; overflow: hidden; background: var(--vuoto); }
+.nella-riga img { width: 100%; height: 100%; object-fit: cover; }
+.nella-riga .mirino i { width: 8px; height: 8px; }
+.nella-riga .mirino i:nth-child(1) { top: -5px; left: -5px; }
+.nella-riga .mirino i:nth-child(2) { top: -5px; right: -5px; }
+.nella-riga .mirino i:nth-child(3) { bottom: -5px; left: -5px; }
+.nella-riga .mirino i:nth-child(4) { bottom: -5px; right: -5px; }
 .clienti { grid-column: 3 / 13; display: grid; gap: 16px; }
 .clienti ul { display: flex; flex-wrap: wrap; gap: 4px clamp(20px, 2.4vw, 40px); font-weight: 300; font-size: var(--t-m); letter-spacing: -0.025em; }
-.clienti li { transition: opacity 0.5s var(--dolce); }
-@media (hover: hover) { .clienti ul:hover li:not(:hover) { opacity: 0.3; } }
+/* il passaggio del mouse schiarisce il colore, non l'opacità: l'opacità è dell'ingresso
+   animato, e una transizione CSS sulla stessa proprietà la fermerebbe a zero */
+.clienti li { transition: color 0.5s var(--dolce); }
+@media (hover: hover) { .clienti ul:hover li:not(:hover) { color: rgb(20 20 19 / 0.3); } }
 .verso-studio { grid-column: 3 / 6; justify-self: start; margin-top: -40px; }
 
 /* ------------------------------------------------ telefono e tablet */
@@ -329,18 +369,22 @@ html:not(.js) .sfera-dida, html:not(.js) .sfera-velo { display: none; }
   .voce-foto, .voce-segno, .voce-titolo, .voce-desc, .voce-voci, .voce-apri { grid-column: 1 / -1; }
   .voce-foto { grid-row: auto; margin-bottom: 8px; }
   .voce-titolo { font-size: 34px; }
-  .fasi { grid-template-columns: 1fr; row-gap: 34px; }
-  .filo-metodo { display: none; }
-  .fase { padding: 18px 0 0; border-top: 1px solid var(--filo); }
+  .metodo .apri { margin-bottom: 40px; }
+  .quaderno-lato { grid-column: 1 / -1; top: var(--testa); height: 46svh; z-index: 2; background: var(--fondo); padding-bottom: 14px; box-shadow: 0 calc(-1 * var(--testa)) 0 0 var(--fondo); }
+  .fasi { grid-column: 1 / -1; }
+  .fase { min-height: 54svh; grid-template-columns: 3em minmax(0, 1fr); row-gap: 16px; }
+  .fase h3 { font-size: 40px; }
   .consegne > .etichetta, .gruppo-consegne { grid-column: 1 / -1; }
-  .studio h2.etichetta, .faro-titolo, .fatti, .clienti, .verso-studio { grid-column: 1 / -1; }
+  .studio h2.etichetta, .faro-titolo, .fatti, .fatti-etichetta, .clienti, .verso-studio { grid-column: 1 / -1; }
+  .fatti-etichetta { padding-top: 0; margin-bottom: -40px; }
+  .fatti { font-size: 34px; }
   .js .faro-titolo { grid-column: 1 / -1; }
   .js .faro-riga { column-gap: 14px; }
-  .fatti { grid-template-columns: 1fr; row-gap: 26px; }
   .verso-studio { margin-top: 0; }
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .fase { transition: none; }
   .velo { opacity: 1; }
   .frase { inset: auto; left: var(--fx); top: var(--fy); width: var(--fw); height: var(--fh); padding: 0 28px 28px; }
   .frase h1 { font-size: clamp(28px, 3.4vw, 60px); }

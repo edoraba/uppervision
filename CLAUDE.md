@@ -57,8 +57,8 @@ da un **mini CMS** (testi, foto, video, lavori): il CMS si progetta dopo, ma la 
 - **Dal 10-12-2026 lo staging è in vetrina: solo la home**, per presentarla
   al cliente. `VETRINA="home"` in [deploy/staging.sh](deploy/staging.sh)
   passa `PUBLIC_VETRINA=home` alla build: `src/integrazioni/vetrina.ts`
-  cancella le altre pagine dall'immagine e spegne i link interni (Lavori,
-  Servizi e Settori portano alle sezioni della home), `src/middleware.ts`
+  cancella le altre pagine dall'immagine e spegne i link interni, anche le
+  ancore verso le sezioni (resta solo il salto al contenuto), `src/middleware.ts`
   spegne le route on demand tranne `/api/salute/`. Build e deploy falliscono
   se resta una pagina o un link interno. **Per tornare al sito completo**:
   `VETRINA=""` in staging.sh. In locale si prova con
@@ -108,8 +108,9 @@ Regole emerse dai giri di proposte del 09-12-2026, da rispettare in ogni prova:
   foto, coreografia di scorrimento, Flip), legato al marchio, come il logo usato
   da obiettivo nell'apertura.
 - **Logo vero**, il quarto d'anello ciano di oggi, sempre.
-- **Caratteri leggeri ed eleganti, mai bold**: Switzer 300/400 più Instrument
-  Serif corsivo per gli accenti.
+- **Caratteri leggeri ed eleganti, mai bold**: solo **Host Grotesk** (deciso il
+  10-12-2026 dalle prove di `prove/caratteri.html`), 300 nei titoli e 400 nel
+  testo. Niente serif: l'accento dentro un titolo è un tono più chiaro.
 - In home la cornice mostra **al massimo tre lavori**, e non apre sulla vela
   fucsia.
 - Idee di movimento anche da CodegridPro (abbonamento del cliente): i sorgenti

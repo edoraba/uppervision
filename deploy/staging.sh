@@ -32,8 +32,9 @@ DOCKER_BUILDKIT=1 docker build --secret id=appenv,src="$SITE_PATH/app.env" \
 docker rm -f "$CONTAINER" 2>/dev/null || true
 sleep 1
 
-# CSP: script tutti nostri. Font da Fontshare (Switzer) e Google Fonts (Instrument
-# Serif), foto ancora dal CDN di Wix finche' non arriva la pipeline immagini.
+# CSP: script tutti nostri. Il carattere del sito (Host Grotesk) e' servito da noi;
+# Fontshare e Google Fonts restano solo per le prove in public/lab, da togliere
+# con loro. Foto ancora dal CDN di Wix finche' non arriva la pipeline immagini.
 CSP="default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://api.fontshare.com; img-src 'self' data: https://static.wixstatic.com; font-src 'self' https://fonts.gstatic.com https://cdn.fontshare.com; connect-src 'self'; worker-src 'self' blob:; form-action 'self'"
 
 # Router Traefik web + websecure -> unico service, porta interna 4321.
@@ -99,6 +100,8 @@ if [ "$VETRINA" = "home" ]; then
     [ "$c" = "404" ] || { echo "vetrina: $u risponde $c invece di 404"; fail=1; }
   done
   if grep -qE 'href="/[a-z0-9][a-z0-9/-]*/(#[^"]*)?"' <<<"$home"; then echo "vetrina: link interno nella home"; fail=1; fi
+  if grep -oE 'href="#[^"]*"' <<<"$home" | grep -qv 'href="#contenuto"'; then echo "vetrina: ancora nella home"; fail=1; fi
+  if grep -q 'href="/"' <<<"$home"; then echo "vetrina: link alla home nella home"; fail=1; fi
 fi
 if [ -n "$fail" ]; then exit 1; fi
 

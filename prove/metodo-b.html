@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Lab Metodo B: Dalla foto al rilievo</title>
+<link href="https://api.fontshare.com/v2/css?f[]=switzer@300,400&display=swap" rel="stylesheet" />
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="comune.css" />
+<link rel="stylesheet" href="sezioni.css" />
+<style>
+  .mb { position: relative; }
+  .mb-palco { position: relative; height: 100svh; overflow: clip; display: grid; grid-template-rows: auto 1fr; padding-top: calc(76px + 3vh); padding-bottom: calc(var(--m) + 8px); row-gap: clamp(24px, 4vh, 44px); }
+  .mb-capo { align-items: baseline; }
+  .mb-capo .etichetta { grid-column: 1 / 4; }
+  .mb-capo h2 { grid-column: 4 / 13; font-weight: 300; font-size: clamp(36px, 4.2vw, 72px); line-height: 1; letter-spacing: -0.05em; }
+  .mb-capo h2 em { letter-spacing: -0.02em; }
+
+  .mb-corpo { min-height: 0; align-items: stretch; }
+  .mb-testo { grid-column: 1 / 4; display: grid; grid-template-rows: auto 1fr auto; min-height: 0; }
+  .mb-conta { display: flex; align-items: baseline; gap: 8px; color: var(--grigio); }
+  .mb-conta b { font-weight: 300; font-size: clamp(44px, 4.6vw, 80px); line-height: 0.9; letter-spacing: -0.06em; color: var(--inchiostro); }
+  .mb-cambia { position: relative; align-self: end; display: grid; }
+  .mb-cambia > div { grid-area: 1 / 1; display: grid; gap: 14px; align-content: end; }
+  .mb-cambia h3 { font-weight: 300; font-size: clamp(30px, 2.8vw, 46px); line-height: 1; letter-spacing: -0.045em; }
+  .mb-cambia p { font-size: var(--t-testo); line-height: 1.5; max-width: 30ch; color: #3c3b37; }
+  .mb-indice { margin-top: clamp(22px, 4vh, 40px); padding-top: 12px; border-top: 1px solid var(--filo); display: grid; gap: 4px; }
+  .mb-indice li { display: flex; gap: 12px; color: var(--grigio); transition: color 0.6s var(--dolce); }
+  .mb-indice li.qui { color: var(--inchiostro); }
+  .mb-indice li span:first-child { width: 2em; }
+
+  .mb-quadro { grid-column: 5 / 13; position: relative; min-height: 0; color: var(--inchiostro); }
+  .mb-finestra { position: absolute; inset: 0; overflow: hidden; background: #cfcdc5; }
+  .mb-finestra img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .mb-grigia { filter: grayscale(1) contrast(1.15) brightness(1.08); opacity: 0; }
+  .mb-carta { position: absolute; inset: 0; background: var(--fondo); opacity: 0; }
+  .mb-finestra svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+  .mb-note text, .mb-reticolo text { font: 400 46px var(--sans); letter-spacing: -0.01em; }
+  .mb-note text { fill: #fff; paint-order: stroke; stroke: rgb(10 10 9 / 0.35); stroke-width: 6px; }
+  .mb-note circle { fill: none; stroke: #fff; stroke-width: 2; }
+  .mb-note line { stroke: #fff; stroke-width: 2; }
+  .mb-rotta { fill: none; stroke: var(--ciano); stroke-width: 4; stroke-linejoin: round; }
+  .mb-scatti circle { fill: #fff; stroke: var(--ciano); stroke-width: 3; }
+  .mb-disegno path { fill: none; stroke: var(--inchiostro); stroke-width: 1.5; vector-effect: non-scaling-stroke; }
+  .mb-reticolo line { stroke: var(--inchiostro); stroke-width: 1; opacity: 0.35; vector-effect: non-scaling-stroke; }
+  .mb-reticolo text { fill: var(--grigio); font-size: 34px; }
+  .mb-dida { position: absolute; left: 0; right: 0; bottom: -30px; display: flex; justify-content: space-between; color: var(--grigio); }
+  .mb-filo { position: absolute; left: 0; right: 0; bottom: -1px; height: 1px; z-index: 2; }
+  .mb-filo i { position: absolute; inset: 0; background: var(--ciano); transform-origin: left; scale: 0 1; }
+
+  @media (max-width: 820px) {
+    .mb-palco { padding-top: calc(64px + 2vh); grid-template-rows: auto 1fr; }
+    .mb-capo .etichetta, .mb-capo h2 { grid-column: 1 / -1; }
+    .mb-capo .etichetta { margin-bottom: 8px; }
+    .mb-corpo { grid-template-rows: 1fr auto; row-gap: 40px; }
+    .mb-quadro { grid-column: 1 / -1; grid-row: 1; }
+    .mb-testo { grid-column: 1 / -1; grid-row: 2; grid-template-rows: auto auto; grid-template-columns: auto 1fr; column-gap: 18px; }
+    .mb-conta b { font-size: 44px; }
+    .mb-cambia { align-self: start; }
+    .mb-cambia h3 { font-size: 28px; }
+    .mb-cambia p { font-size: 14px; }
+    .mb-indice { display: none; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .mb-palco { height: auto; }
+    .mb-quadro { aspect-ratio: 3 / 2; }
+  }
+</style>
+<script src="vendor/gsap.min.js" defer></script>
+<script src="vendor/ScrollTrigger.min.js" defer></script>
+<script src="vendor/CustomEase.min.js" defer></script>
+<script type="module" src="metodo-b.js"></script>
+</head>
+<body>
+<main>
+  <section class="mb" id="metodo" aria-labelledby="mb-titolo">
+    <div class="mb-palco" data-palco>
+      <div class="nota-lab"><b>B. Dalla foto al rilievo.</b> Un solo luogo nel mirino, fermo. Scorrendo diventa rilievo: le note del sopralluogo, la rotta di volo in ciano, i punti di scatto, poi la foto si fa disegno con il reticolo. Le quattro fasi sono quello che succede davvero al luogo.</div>
+      <div class="mb-capo griglia">
+        <p class="etichetta">Metodo</p>
+        <h2 id="mb-titolo">Prima di volare, <em>leggiamo</em> il luogo.</h2>
+      </div>
+      <div class="mb-corpo griglia">
+        <div class="mb-testo">
+          <p class="mb-conta num"><b data-n>01</b><span>/ 04</span></p>
+          <div class="mb-cambia" data-cambia aria-live="polite"></div>
+          <ol class="mb-indice" data-indice></ol>
+        </div>
+        <div class="mb-quadro" aria-hidden="true">
+          <div class="mb-finestra" data-finestra></div>
+          <span class="mirino"><i></i><i></i><i></i><i></i></span>
+          <div class="mb-filo"><i data-filo></i></div>
+          <p class="mb-dida"><span data-dida>Quello che si guarda prima</span><span>Un luogo, quattro passaggi</span></p>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+</body>
+</html>

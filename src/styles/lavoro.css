@@ -1,7 +1,7 @@
 /* Pagina di un lavoro, pagine in arrivo e 404: il resto del sistema sta in globale.css. */
 .l-capo { padding-top: calc(var(--testa) + clamp(60px, 12vh, 130px)); row-gap: 18px; align-items: end; }
 .l-capo > .etichetta { grid-column: 1 / -1; }
-.l-capo h1 { grid-column: 1 / 9; font-weight: 300; font-size: clamp(48px, 8.4vw, 150px); line-height: 0.96; letter-spacing: -0.055em; }
+.l-capo h1 { grid-column: 1 / 9; font-weight: 300; font-size: clamp(48px, 8.4vw, 150px); line-height: 0.96; letter-spacing: -0.045em; }
 .l-capo h1 [style*='clip'] { padding-bottom: 0.12em; margin-bottom: -0.12em; }
 .l-dati { grid-column: 9 / 13; display: grid; gap: 10px; padding-bottom: 12px; }
 .l-dati div { display: grid; grid-template-columns: 110px 1fr; border-top: 1px solid var(--filo); padding-top: 10px; }
@@ -21,7 +21,7 @@
 .l-galleria .nota { grid-column: 9 / 13; }
 .l-prossimo { margin-top: clamp(130px, 22vh, 240px); padding-top: 28px; padding-bottom: clamp(90px, 16vh, 160px); border-top: 1px solid var(--filo); align-items: end; row-gap: 18px; }
 .l-prossimo .etichetta { grid-column: 1 / -1; }
-.l-prossimo .t { grid-column: 1 / 8; font-weight: 300; font-size: clamp(40px, 6.4vw, 116px); line-height: 0.98; letter-spacing: -0.05em; transition: translate 0.9s var(--dolce); }
+.l-prossimo .t { grid-column: 1 / 8; font-weight: 300; font-size: clamp(40px, 6.4vw, 116px); line-height: 0.98; letter-spacing: -0.042em; transition: translate 0.9s var(--dolce); }
 .l-prossimo .f { grid-column: 9 / 13; aspect-ratio: 3 / 2; overflow: hidden; background: var(--vuoto); }
 .l-prossimo .f img { width: 100%; height: 100%; object-fit: cover; transition: scale 1.2s var(--dolce); }
 @media (hover: hover) {
@@ -34,7 +34,7 @@
 .arrivo { padding: calc(var(--testa) + clamp(60px, 14vh, 150px)) 0 clamp(100px, 18vh, 200px); }
 .arrivo .griglia { row-gap: 22px; align-items: end; }
 .arrivo .etichetta { grid-column: 1 / -1; }
-.arrivo h1 { grid-column: 1 / 10; font-weight: 300; font-size: clamp(44px, 7.4vw, 130px); line-height: 0.98; letter-spacing: -0.055em; }
+.arrivo h1 { grid-column: 1 / 10; font-weight: 300; font-size: clamp(44px, 7.4vw, 130px); line-height: 0.98; letter-spacing: -0.045em; }
 .arrivo .breve { grid-column: 1 / 7; font-weight: 300; font-size: var(--t-m); line-height: 1.25; letter-spacing: -0.025em; }
 .arrivo .stato { grid-column: 9 / 13; color: var(--grigio); font-size: var(--t-testo); }
 .arrivo figure { grid-column: 1 / -1; margin-top: clamp(40px, 7vh, 80px); aspect-ratio: 21 / 9; overflow: hidden; background: var(--vuoto); }
