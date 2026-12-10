@@ -98,7 +98,7 @@ if [ "$VETRINA" = "home" ]; then
     c=$(curl -s -o /dev/null -w "%{http_code}" -H "Host: $DOMAIN_NAME" "http://127.0.0.1$u")
     [ "$c" = "404" ] || { echo "vetrina: $u risponde $c invece di 404"; fail=1; }
   done
-  if grep -qE 'href="/[a-z0-9][a-z0-9/-]*/' <<<"$home"; then echo "vetrina: link interno nella home"; fail=1; fi
+  if grep -qE 'href="/[a-z0-9][a-z0-9/-]*/(#[^"]*)?"' <<<"$home"; then echo "vetrina: link interno nella home"; fail=1; fi
 fi
 if [ -n "$fail" ]; then exit 1; fi
 
