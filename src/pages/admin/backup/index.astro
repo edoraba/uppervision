@@ -9,6 +9,7 @@ export const prerender = false;
 import Pannello from '../../../layouts/Pannello.astro';
 import Icona from '../../../components/Icona.astro';
 import { confermaPassword } from '../../../lib/server/auth/accesso';
+import { chiudiSessione } from '../../../lib/server/auth/sessioni';
 import { backupConfigurato, elencaBackup, eliminaBackup, eseguiBackup, leggiFileBackup } from '../../../lib/server/backup/esportazione';
 import { ripristinaDaBackup } from '../../../lib/server/backup/ripristino';
 import { peso, quando } from '../../../lib/server/formato';
@@ -37,7 +38,12 @@ if (Astro.request.method === 'POST') {
   } else if (azione === 'ripristina') {
     const sessione = Astro.locals.sessione;
     const password = modulo.get('password');
-    if (!sessione || typeof password !== 'string' || !(await confermaPassword(sessione.accountId, password, ipHash))) {
+    const conferma = sessione && typeof password === 'string' ? await confermaPassword(sessione, password, ipHash) : 'sbagliata';
+    if (conferma === 'sessione-chiusa') {
+      await chiudiSessione(Astro.cookies);
+      return Astro.redirect('/admin/accedi/?uscito=conferma', 303);
+    }
+    if (conferma !== 'ok') {
       errore = 'La password non è corretta: il ripristino non è partito.';
     } else if (testo(modulo, 'conferma') !== 'si') {
       errore = 'Per ripristinare spunta la conferma.';

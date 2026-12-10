@@ -30,6 +30,7 @@ export const NOMI_AZIONI: Record<string, string> = {
   'accesso.riuscito': 'Accesso',
   'accesso.rifiutato': 'Accesso rifiutato',
   'accesso.bloccato': 'Accesso bloccato',
+  'conferma.rifiutata': 'Password di conferma sbagliata',
   'account.creato': 'Account creato',
   'account.email': 'Email cambiata',
   'account.password': 'Password cambiata',

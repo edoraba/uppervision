@@ -66,6 +66,9 @@ if (Astro.request.method === 'POST') {
     {stato === 'manca' && (
       <p class="avviso info">Il pannello non ha ancora un account: mancano ADMIN_EMAIL e ADMIN_PASSWORD sul server.</p>
     )}
+    {!errore && Astro.url.searchParams.get('uscito') === 'conferma' && (
+      <p class="avviso errore" role="alert">Troppe password di conferma sbagliate: per sicurezza sei uscito. Rientra con email e password.</p>
+    )}
     {errore && <p class="avviso errore" role="alert">{errore}</p>}
     <form class="modulo" method="post" action={`/admin/accedi/?dopo=${encodeURIComponent(dopo)}`}>
       <div class="campo">

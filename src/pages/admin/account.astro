@@ -8,7 +8,7 @@ export const prerender = false;
 import { z } from 'zod';
 import Pannello from '../../layouts/Pannello.astro';
 import { cambiaEmail, cambiaPassword, confermaPassword } from '../../lib/server/auth/accesso';
-import { chiudiAltreSessioni } from '../../lib/server/auth/sessioni';
+import { chiudiAltreSessioni, chiudiSessione } from '../../lib/server/auth/sessioni';
 import { registra } from '../../lib/server/registro';
 import { ipDi, testo } from '../../lib/server/richiesta';
 
@@ -22,7 +22,12 @@ if (Astro.request.method === 'POST') {
   const azione = testo(modulo, 'azione');
   const attuale = modulo.get('attuale');
   const ipHash = ipDi(Astro);
-  if (typeof attuale !== 'string' || !(await confermaPassword(sessione.accountId, attuale, ipHash))) {
+  const conferma = typeof attuale === 'string' ? await confermaPassword(sessione, attuale, ipHash) : 'sbagliata';
+  if (conferma === 'sessione-chiusa') {
+    await chiudiSessione(Astro.cookies);
+    return Astro.redirect('/admin/accedi/?uscito=conferma', 303);
+  }
+  if (conferma !== 'ok') {
     errore = 'La password attuale non è corretta.';
   } else if (azione === 'email') {
     const email = z.email().safeParse(testo(modulo, 'email', 320));

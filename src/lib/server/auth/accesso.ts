@@ -1,5 +1,5 @@
 import { randomBytes } from 'node:crypto';
-import { count, eq, sql } from 'drizzle-orm';
+import { and, count, eq, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { db, schema } from '../db/client';
 import { envServer } from '../env';
@@ -135,23 +135,33 @@ export async function tentaAccesso(dati: z.infer<typeof schemaAccesso>, ipHash: 
   return { stato: 'ok', accountId: account.id };
 }
 
+const ERRORI_DI_CONFERMA = 5;
+
+export type EsitoConferma = 'ok' | 'sbagliata' | 'sessione-chiusa';
+
 /**
  * Per le operazioni pericolose: si riscrive la password prima di procedere.
- * Gli errori contano come quelli dell'accesso, sull'account e sulla
- * provenienza: chi ha rubato una sessione non può usare questo modulo per
- * indovinare la password senza limiti. Con l'account bloccato si rifiuta
- * senza nemmeno verificare.
+ * Gli errori contano **per sessione**, non per account: chi ha rubato una
+ * sessione non può usare questo modulo per indovinare la password, e nemmeno
+ * per bloccare l'account e chiudere fuori lo studio. Al quinto errore si
+ * chiude la sessione che li ha fatti, e per riprovare serve la password
+ * dalla pagina di accesso, con i suoi limiti. Il conto sta nel registro.
  */
-export async function confermaPassword(accountId: string, password: string, ipHash: string | null): Promise<boolean> {
-  const ip = ipHash ?? 'sconosciuto';
-  const [account] = await db().select().from(schema.account).where(eq(schema.account.id, accountId)).limit(1);
-  if (!account || password.length === 0) return false;
-  if ((account.bloccatoFinoA && account.bloccatoFinoA > new Date()) || (await bloccoIp(ip))) return false;
-  if ((await verificaPassword(password, account.passwordHash)).valida) return true;
-  await erroreAccount(account.id);
-  await erroreIp(ip);
-  await registra({ azione: 'accesso.rifiutato', entita: 'account', entitaId: account.id, dettagli: { conferma: true }, ipHash });
-  return false;
+export async function confermaPassword(
+  sessione: { id: string; accountId: string },
+  password: string,
+  ipHash: string | null,
+): Promise<EsitoConferma> {
+  const [account] = await db().select().from(schema.account).where(eq(schema.account.id, sessione.accountId)).limit(1);
+  if (account && password.length > 0 && (await verificaPassword(password, account.passwordHash)).valida) return 'ok';
+  await registra({ azione: 'conferma.rifiutata', entita: 'sessione', entitaId: sessione.id, ipHash });
+  const [riga] = await db()
+    .select({ n: count() })
+    .from(schema.registro)
+    .where(and(eq(schema.registro.azione, 'conferma.rifiutata'), eq(schema.registro.entitaId, sessione.id)));
+  if ((riga?.n ?? 0) < ERRORI_DI_CONFERMA) return 'sbagliata';
+  await db().delete(schema.sessioni).where(eq(schema.sessioni.id, sessione.id));
+  return 'sessione-chiusa';
 }
 
 export async function cambiaEmail(accountId: string, email: string): Promise<void> {
