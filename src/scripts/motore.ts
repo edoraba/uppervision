@@ -26,7 +26,8 @@ CustomEase.create('spinta', 'M0,0 C0.87,0 0.13,1 1,1');
 
 export { gsap, ScrollTrigger, SplitText, Flip };
 
-export const ridotto = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+// `data-quieto`: l'anteprima dal vivo della dashboard, che si ricarica a ogni modifica
+export const ridotto = () => matchMedia('(prefers-reduced-motion: reduce)').matches || document.documentElement.hasAttribute('data-quieto');
 export const puntatore = () => matchMedia('(hover: hover) and (pointer: fine)').matches;
 export const largo = () => matchMedia('(min-width: 821px)').matches;
 export const attesa = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));

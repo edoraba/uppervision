@@ -5,14 +5,14 @@
  * centro dello schermo: la cornice resta, i luoghi ci passano dentro. Su
  * telefono la foto sta accanto a ogni voce. Movimento in src/scripts/elenco.ts.
  */
-import { sorgenti, type ChiaveFoto, misure } from '../dati/foto';
+import { sorgenti, type Foto, misure } from '../dati/foto';
 import '../styles/elenco.css';
 
 export interface VoceElenco {
   /** HTML ammesso: un solo <em>. */
   titolo: string;
   href: string;
-  foto: ChiaveFoto;
+  foto: Foto;
   breve: string;
   /** A destra del titolo: un conteggio vero, mai decorazione. */
   nota?: string;

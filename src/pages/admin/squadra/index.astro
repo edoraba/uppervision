@@ -1,0 +1,108 @@
+---
+/**
+ * La squadra (fase 3, docs/CMS.md): le persone che escono in Studio, in
+ * ordine. Solo contenuto: nessuna ha un accesso al pannello. Una persona nuova
+ * nasce nascosta e si mostra dalla sua scheda.
+ */
+export const prerender = false;
+
+import Pannello from '../../../layouts/Pannello.astro';
+import Icona from '../../../components/Icona.astro';
+import { creaPersona, datiPersona, elencoPersone, ordinaPersone } from '../../../lib/server/contenuti/deposito';
+import { quando } from '../../../lib/server/formato';
+import { miniatura, trovaFoto } from '../../../lib/server/media/deposito';
+import { ipDi, testo } from '../../../lib/server/richiesta';
+
+let errore: string | null = null;
+
+if (Astro.request.method === 'POST') {
+  const modulo = await Astro.request.formData();
+  const [verso, idSposta] = testo(modulo, 'sposta', 60).split(':');
+  const azione = verso === 'su' || verso === 'giu' ? verso : testo(modulo, 'azione');
+  const ipHash = ipDi(Astro);
+  if (azione === 'nuovo') {
+    const id = await creaPersona(testo(modulo, 'nome', 80), ipHash);
+    return Astro.redirect(`/admin/squadra/${id}/?nuova=1`, 303);
+  }
+  if (azione === 'ordina' || azione === 'su' || azione === 'giu') {
+    const attuali = (await elencoPersone()).map((p) => p.id);
+    const ids = azione === 'ordina' ? testo(modulo, 'ordine', 4000).split(',').filter(Boolean) : [...attuali];
+    if (azione !== 'ordina') {
+      const k = attuali.indexOf(idSposta ?? '');
+      const j = azione === 'su' ? k - 1 : k + 1;
+      if (k >= 0 && j >= 0 && j < attuali.length) [ids[k], ids[j]] = [ids[j]!, ids[k]!];
+    }
+    if (ids.length === attuali.length && new Set(ids).size === ids.length && ids.every((i) => attuali.includes(i))) {
+      await ordinaPersone(ids, ipHash);
+      return Astro.redirect('/admin/squadra/?ordinati=1', 303);
+    }
+    errore = 'L’elenco è cambiato nel frattempo: ricarica la pagina e riprova.';
+  }
+}
+
+const persone = await Promise.all(
+  (await elencoPersone()).map(async (r) => {
+    const d = datiPersona(r);
+    const m = d.foto ? await trovaFoto(d.foto) : null;
+    return { r, d, mini: m ? miniatura(m) : null };
+  })
+);
+const visibili = persone.filter((p) => p.r.visibile).length;
+---
+<Pannello titolo="Squadra" sezione="squadra">
+  <div class="testa-pagina">
+    <div>
+      <h1>Squadra</h1>
+      <p>{persone.length === 0 ? 'Le persone che escono nella pagina Studio.' : `${visibili} ${visibili === 1 ? 'visibile' : 'visibili'} su ${persone.length}, nell’ordine della pagina Studio.`}</p>
+    </div>
+    <form method="post" class="nuovo-lavoro">
+      <input type="hidden" name="azione" value="nuovo" />
+      <label class="nascosto" for="nome-nuovo">Nome e cognome</label>
+      <input id="nome-nuovo" name="nome" placeholder="Nome e cognome" maxlength="80" required />
+      <button class="bottone" type="submit"><Icona nome="piu" class="ic" /> Aggiungi</button>
+    </form>
+  </div>
+
+  {errore && <p class="avviso errore" role="alert">{errore}</p>}
+  {Astro.url.searchParams.has('ordinati') && <p class="avviso ok" role="status">Nuovo ordine salvato.</p>}
+  {Astro.url.searchParams.has('eliminata') && <p class="avviso ok" role="status">Persona tolta dalla squadra.</p>}
+
+  {persone.length === 0 ? (
+    <section class="riquadro vuoto-lavori">
+      <h2>Ancora nessuno</h2>
+      <p class="nota">Aggiungi le persone con il nome qui sopra: per ognuna ruolo, una riga su di sé, la foto e, se ci sono, attestato di pilota e iscrizione all’Ordine. Escono in Studio quando le rendi visibili.</p>
+    </section>
+  ) : (
+    <form method="post" class="elenco-lavori elenco-squadra" data-ordina>
+      <input type="hidden" name="azione" value="ordina" />
+      <input type="hidden" name="ordine" value={persone.map((p) => p.r.id).join(',')} data-ordine />
+      <ol>
+        {persone.map(({ r, d, mini }, k) => (
+          <li draggable="true" data-id={r.id}>
+            <span class="maniglia" aria-hidden="true" title="Trascina per cambiare l’ordine"><Icona nome="maniglia" class="ic" /></span>
+            <span class="n">{String(k + 1).padStart(2, '0')}</span>
+            <span class="mini">{mini ? <img src={mini} alt="" loading="lazy" /> : <i></i>}</span>
+            <a class="titolo" href={`/admin/squadra/${r.id}/`}>
+              <strong>{d.nome}</strong>
+              <small>{d.ruolo}</small>
+            </a>
+            <span class="segni">{r.visibile ? <span class="stato pubblicato">Visibile</span> : <span class="stato bozza">Nascosta</span>}</span>
+            <small class="data">{quando(r.aggiornatoIl)}</small>
+            <span class="sposta">
+              <button class="link" type="submit" name="sposta" value={`su:${r.id}`} disabled={k === 0} aria-label={`Sposta su: ${d.nome}`}><Icona nome="su" class="ic" /></button>
+              <button class="link" type="submit" name="sposta" value={`giu:${r.id}`} disabled={k === persone.length - 1} aria-label={`Sposta giù: ${d.nome}`}><Icona nome="giu" class="ic" /></button>
+            </span>
+          </li>
+        ))}
+      </ol>
+      <div class="riga-bottoni salva-ordine" hidden data-salva-ordine>
+        <button class="bottone" type="submit">Salva il nuovo ordine</button>
+        <span class="nota">Il sito cambia subito.</span>
+      </div>
+    </form>
+  )}
+</Pannello>
+
+<script>
+  import '../../../scripts/pannello/ordina';
+</script>

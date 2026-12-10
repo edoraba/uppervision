@@ -116,6 +116,9 @@ main:focus { outline: none; }
 .servizio-link { transition: color 0.3s; }
 @media (hover: hover) { .servizio-link:hover { color: var(--inchiostro); } }
 
+/* l'anteprima dal vivo della dashboard: come reduced motion (src/scripts/motore.ts) */
+html[data-quieto] *, html[data-quieto] *::before, html[data-quieto] *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
   .rotola > span { translate: none !important; }

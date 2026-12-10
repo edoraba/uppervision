@@ -1,0 +1,82 @@
+---
+/**
+ * Un elenco di righe che si ripetono (consegne, domande, strumenti...): le
+ * righe salvate, un modello vuoto in <template> per "Aggiungi", e per ogni
+ * riga sposta su, giù e togli (src/scripts/pannello/testi.ts). I campi hanno
+ * nomi come `consegne_titolo`: il server li legge in ordine e scarta le righe
+ * vuote (src/lib/server/contenuti/modulo.ts).
+ */
+import Icona from '../Icona.astro';
+
+interface Campo {
+  chiave: string;
+  etichetta: string;
+  tipo?: 'input' | 'textarea' | 'select';
+  max: number;
+  righe?: number;
+  opzioni?: { valore: string; testo: string }[];
+}
+interface Props {
+  nome: string;
+  campi: Campo[];
+  valori: Record<string, string>[];
+  /** il testo del bottone, "Aggiungi una domanda" */
+  aggiungi: string;
+  massimo: number;
+  /** come si chiama una riga, per gli aria-label: "domanda" */
+  riga: string;
+}
+const { nome, campi, valori, aggiungi, massimo, riga } = Astro.props;
+const vuota = Object.fromEntries(campi.map((c) => [c.chiave, '']));
+---
+<div class="righe" data-righe data-massimo={massimo} data-riga={riga}>
+  <ol class="righe-elenco" data-righe-elenco>
+    {[...valori, ...(valori.length ? [] : [vuota])].map((v) => (
+      <li class="riga-ripetuta" data-riga-ripetuta>
+        <div class="riga-campi">
+          {campi.map((c) => (
+            <label class="campo">
+              <span>{c.etichetta}</span>
+              {c.tipo === 'textarea' ? (
+                <textarea name={`${nome}_${c.chiave}`} maxlength={c.max} rows={c.righe ?? 2}>{v[c.chiave] ?? ''}</textarea>
+              ) : c.tipo === 'select' ? (
+                <select name={`${nome}_${c.chiave}`}>{(c.opzioni ?? []).map((o) => <option value={o.valore} selected={o.valore === v[c.chiave]}>{o.testo}</option>)}</select>
+              ) : (
+                <input name={`${nome}_${c.chiave}`} value={v[c.chiave] ?? ''} maxlength={c.max} />
+              )}
+            </label>
+          ))}
+        </div>
+        <div class="riga-azioni">
+          <button type="button" data-sposta="su" aria-label={`Sposta su questa ${riga}`} title="Sposta su"><Icona nome="su" class="ic" /></button>
+          <button type="button" data-sposta="giu" aria-label={`Sposta giù questa ${riga}`} title="Sposta giù"><Icona nome="giu" class="ic" /></button>
+          <button type="button" data-togli-riga aria-label={`Togli questa ${riga}`} title="Togli"><Icona nome="chiudi" class="ic" /></button>
+        </div>
+      </li>
+    ))}
+  </ol>
+  <template data-modello>
+    <li class="riga-ripetuta" data-riga-ripetuta>
+      <div class="riga-campi">
+        {campi.map((c) => (
+          <label class="campo">
+            <span>{c.etichetta}</span>
+            {c.tipo === 'textarea' ? (
+              <textarea name={`${nome}_${c.chiave}`} maxlength={c.max} rows={c.righe ?? 2}></textarea>
+            ) : c.tipo === 'select' ? (
+              <select name={`${nome}_${c.chiave}`}>{(c.opzioni ?? []).map((o) => <option value={o.valore}>{o.testo}</option>)}</select>
+            ) : (
+              <input name={`${nome}_${c.chiave}`} maxlength={c.max} />
+            )}
+          </label>
+        ))}
+      </div>
+      <div class="riga-azioni">
+        <button type="button" data-sposta="su" aria-label={`Sposta su questa ${riga}`} title="Sposta su"><Icona nome="su" class="ic" /></button>
+        <button type="button" data-sposta="giu" aria-label={`Sposta giù questa ${riga}`} title="Sposta giù"><Icona nome="giu" class="ic" /></button>
+        <button type="button" data-togli-riga aria-label={`Togli questa ${riga}`} title="Togli"><Icona nome="chiudi" class="ic" /></button>
+      </div>
+    </li>
+  </template>
+  <button type="button" class="bottone secondo" data-aggiungi-riga><Icona nome="piu" class="ic" /> {aggiungi}</button>
+</div>

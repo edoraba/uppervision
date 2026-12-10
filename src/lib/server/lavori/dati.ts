@@ -135,7 +135,7 @@ export function problemiPerPubblicare(d: DatiLavoro, senzaAlt: string[]): string
 export function avvisi(d: DatiLavoro): string[] {
   const a: string[] = [];
   if (vuoto(d.corpo)) a.push('Il testo "Il progetto" è vuoto: la pagina mostrerà solo le foto.');
-  if (d.cliente && !d.clienteCitabile) a.push('Il nome del cliente resta nel pannello: senza il permesso di citarlo non esce sul sito.');
+  if (d.cliente && !d.clienteCitabile) a.push('Il nome del cliente resta nella dashboard: senza il permesso di citarlo non esce sul sito.');
   if (d.segnaposto) a.push('È ancora segnato come lavoro di prova.');
   return a;
 }

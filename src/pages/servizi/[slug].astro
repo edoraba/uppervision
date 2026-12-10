@@ -1,131 +1,15 @@
 ---
 /**
- * Pagina di un servizio (template "Servizio" di docs/PAGINE.md): cosa si
- * consegna, come si lavora, formati per i servizi di rilievo, lavori della
- * tecnica (automatici), settori dove si usa, domande frequenti, preventivo.
- * I testi stanno in src/dati/pagine.ts e sono di prova, da validare.
+ * Pagina di un servizio: su richiesta, con i testi pubblicati dal pannello
+ * (src/lib/contenuti). L'impaginato sta in src/components/servizio/Pagina.astro,
+ * lo stesso dell'anteprima.
  */
-import Base from '../../layouts/Base.astro';
-import Capo from '../../components/pagine/Capo.astro';
-import Collegati from '../../components/pagine/Collegati.astro';
-import Domande from '../../components/pagine/Domande.astro';
-import Richiesta from '../../components/pagine/Richiesta.astro';
-import { sorgenti, misure } from '../../dati/foto';
-import {
-  FAMIGLIE, cachePubblica, due, lavoriDelServizio, nomeServizio, paginaServizio, percorso, servizi, settore, titoloServizio, type Servizio,
-} from '../../lib/contenuti';
-import '../../styles/lavoro.css';
-import '../../styles/pagine.css';
-import Icona from '../../components/Icona.astro';
+import Pagina from '../../components/servizio/Pagina.astro';
+import { cachePubblica, paginaServizio, servizi } from '../../lib/contenuti';
 
 export const prerender = false;
-const trovato = servizi().find((x) => x.slug === Astro.params.slug);
-if (!trovato) return new Response(null, { status: 404 });
-const s: Servizio = trovato;
+const s = servizi().find((x) => x.slug === Astro.params.slug);
+if (!s) return new Response(null, { status: 404 });
 cachePubblica(Astro.response.headers);
-const p = paginaServizio(s.slug);
-const tutti = servizi();
-const k = tutti.findIndex((x) => x.slug === s.slug);
-const dopo = tutti[(k + 1) % tutti.length]!;
-const doveSiUsa = p.settori.map((slug) => settore(slug)).filter((x) => x !== undefined);
-const FASI = ['Sopralluogo', 'Piano di volo', 'Ripresa e rilievo', 'Consegna'];
-
-const sito = Astro.site ?? new URL('http://localhost:4321');
-const assoluto = (path: string) => new URL(path, sito).href;
-const dati = [
-  {
-    '@context': 'https://schema.org',
-    '@type': 'Service',
-    name: nomeServizio(s),
-    description: s.descrizione,
-    serviceType: nomeServizio(s),
-    provider: { '@type': 'ProfessionalService', name: 'Uppervision', url: assoluto('/') },
-    areaServed: { '@type': 'Country', name: 'Italia' },
-    url: assoluto(percorso.servizio(s.slug)),
-  },
-  {
-    '@context': 'https://schema.org',
-    '@type': 'FAQPage',
-    mainEntity: p.domande.map((q) => ({ '@type': 'Question', name: q.d, acceptedAnswer: { '@type': 'Answer', text: q.r } })),
-  },
-  {
-    '@context': 'https://schema.org',
-    '@type': 'BreadcrumbList',
-    itemListElement: [
-      { '@type': 'ListItem', position: 1, name: 'Servizi', item: assoluto(percorso.servizi) },
-      { '@type': 'ListItem', position: 2, name: nomeServizio(s) },
-    ],
-  },
-];
 ---
-<Base
-  titolo={`${nomeServizio(s)} con drone a Torino`}
-  descrizione={`${s.descrizione} Uppervision, Torino: architetti e piloti di droni.`}
-  datiStrutturati={dati}
-  invito={`Avete un luogo da <em>${s.famiglia === 'rilievo' ? 'misurare' : 'raccontare'}</em>?`}
->
-  <Capo
-    percorso={[{ titolo: 'Servizi', href: percorso.servizi }, { titolo: FAMIGLIE[s.famiglia].titolo }]}
-    titolo={titoloServizio(s)}
-    apertura={p.apertura}
-    dati={[
-      { dt: 'Famiglia', dd: FAMIGLIE[s.famiglia].titolo },
-      { dt: 'Servizio', dd: `${due(k + 1)} di ${due(tutti.length)}` },
-      ...(doveSiUsa[0] ? [{ dt: 'Per', dd: doveSiUsa.map((x) => x.titolo).join(', ') }] : []),
-    ]}
-    foto={s.foto}
-  />
-
-  <section class="p-blocco griglia" aria-labelledby="consegne-titolo">
-    <h2 class="etichetta" id="consegne-titolo">Cosa consegniamo</h2>
-    <ul class="p-consegne">
-      {p.consegne.map((c) => <li><h3>{c.titolo}</h3><p>{c.nota}</p></li>)}
-    </ul>
-    {p.formati && (
-      <div>
-        <p class="p-formati-nota">Formati di consegna, scelti con il vostro studio</p>
-        <ul class="p-formati">{p.formati.map((f) => <li>{f}</li>)}</ul>
-      </div>
-    )}
-  </section>
-
-  <section class="p-blocco griglia" aria-labelledby="fasi-titolo">
-    <h2 class="etichetta" id="fasi-titolo">Come lavoriamo</h2>
-    <ol class="p-fasi">
-      {p.fasi.map((f, i) => (
-        <li data-l-fase>
-          <span class="n">{due(i + 1)}</span>
-          <h3>{FASI[i]}</h3>
-          <p>{f}</p>
-        </li>
-      ))}
-    </ol>
-  </section>
-
-  <Collegati lavori={await lavoriDelServizio(s.slug)} titolo="Lavori" />
-
-  {doveSiUsa.length > 0 && (
-    <section class="p-blocco griglia" aria-labelledby="settori-titolo">
-      <h2 class="etichetta" id="settori-titolo">Dove si usa</h2>
-      <ul class="p-righe">
-        {doveSiUsa.map((x) => (
-          <li><a href={percorso.settore(x.slug)}><span class="t">{x.titolo}</span><span class="d">{x.breve}</span><Icona nome="freccia-destra" class="freccia" /></a></li>
-        ))}
-      </ul>
-    </section>
-  )}
-
-  <Domande domande={p.domande} />
-
-  <Richiesta frase={`Raccontateci il luogo, <em>pensiamo noi</em> a come guardarlo.`} href={`${percorso.contatti}?servizio=${s.slug}`} />
-
-  <a class="l-prossimo griglia" href={percorso.servizio(dopo.slug)}>
-    <span class="etichetta">Prossimo servizio</span>
-    <span class="t" set:html={titoloServizio(dopo)} />
-    <span class="f"><img {...misure(dopo.foto)} src={sorgenti(dopo.foto, 1200).src} alt="" loading="lazy" decoding="async" /></span>
-  </a>
-</Base>
-
-<script>
-  import '../../scripts/lavoro';
-</script>
+<Pagina servizio={s} pagina={paginaServizio(s.slug)} />

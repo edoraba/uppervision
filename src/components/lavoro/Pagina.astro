@@ -20,7 +20,7 @@ interface Props {
   numero: number;
   dopo: Lavoro | null;
   /** l'anteprima del pannello: una fascia dice che non è pubblicato */
-  anteprima?: { indietro: string; stato: string } | null;
+  anteprima?: { indietro: string; stato: string; vivo?: boolean } | null;
 }
 const { lavoro, numero, dopo, anteprima = null } = Astro.props;
 const s = servizio(lavoro.servizio)!;
@@ -43,11 +43,11 @@ const descrizione =
 // galleria: si alternano una foto larga e una stretta, come in un provino a contatto
 const forma = (k: number) => (k % 3 === 0 ? 'larga' : k % 3 === 1 ? 'stretta' : 'media');
 ---
-<Base titolo={titolo} descrizione={descrizione} classe="pagina-lavoro" datiStrutturati={[breadcrumb]} noindex={Boolean(anteprima)} invito="Avete un luogo <em>simile</em> da guardare?">
-  {anteprima && (
+<Base titolo={titolo} descrizione={descrizione} classe="pagina-lavoro" datiStrutturati={[breadcrumb]} noindex={Boolean(anteprima)} quieto={Boolean(anteprima?.vivo)} invito="Avete un luogo <em>simile</em> da guardare?">
+  {anteprima && !anteprima.vivo && (
     <div class="l-anteprima" role="status">
       <p><strong>Anteprima</strong> {anteprima.stato}</p>
-      <a href={anteprima.indietro}>Torna al pannello</a>
+      <a href={anteprima.indietro}>Torna alla dashboard</a>
     </div>
   )}
 
@@ -75,7 +75,7 @@ const forma = (k: number) => (k % 3 === 0 ? 'larga' : k % 3 === 1 ? 'stretta' : 
   ) : lavoro.segnaposto && (
     <section class="l-testo griglia">
       <p class="etichetta">Il progetto</p>
-      <p class="l-corpo" data-righe>{lavoro.titolo}, {lavoro.luogo}. Testo di prova: qui il cliente racconta il lavoro dal pannello, cioè il luogo, la quota scelta, la luce e che cosa abbiamo consegnato.</p>
+      <p class="l-corpo" data-righe>{lavoro.titolo}, {lavoro.luogo}. Testo di prova: qui il cliente racconta il lavoro dalla dashboard, cioè il luogo, la quota scelta, la luce e che cosa abbiamo consegnato.</p>
     </section>
   )}
 

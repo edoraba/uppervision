@@ -106,9 +106,11 @@ export function lavoriPubblicati(): Promise<Lavoro[]> {
 }
 
 /** La bozza di un lavoro come pagina, per l'anteprima del pannello. */
-export async function bozzaComeLavoro(id: string): Promise<{ lavoro: Lavoro | null; slug: string } | null> {
+export async function bozzaComeLavoro(id: string, vivi?: DatiLavoro): Promise<{ lavoro: Lavoro | null; slug: string } | null> {
   const [r] = await db().select().from(schema.lavori).where(eq(schema.lavori.id, id)).limit(1);
   if (!r) return null;
-  const foto = await mediaPer([r.bozza]);
-  return { lavoro: comeLavoro(r.slug, r.bozza, foto, r.cornice), slug: r.slug };
+  // con l'anteprima dal vivo, i dati del modulo non ancora salvati
+  const d = vivi ?? r.bozza;
+  const foto = await mediaPer([d]);
+  return { lavoro: comeLavoro(r.slug, d, foto, r.cornice), slug: r.slug };
 }

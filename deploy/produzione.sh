@@ -44,7 +44,10 @@ AMBIENTE=prod
 
 # Stessa CSP dello staging (deploy/staging.sh). Foto ancora dal CDN di Wix
 # finche' non arriva la pipeline immagini del CMS (docs/CMS.md).
-CSP="default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://static.wixstatic.com; font-src 'self'; connect-src 'self'; worker-src 'self' blob:; form-action 'self'"
+# Riquadri: il sito si mostra in un iframe solo dentro se stesso
+# (frame-ancestors 'self', X-Frame-Options SAMEORIGIN): serve all'anteprima
+# dal vivo della dashboard, e resta chiuso agli altri siti.
+CSP="default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://static.wixstatic.com; font-src 'self'; connect-src 'self'; worker-src 'self' blob:; form-action 'self'"
 
 # Regola dei router: il canonico, piu' il dominio nudo se c'e' (rimandato al canonico).
 REGOLA="Host(\`$DOMAIN_NAME\`)"
@@ -70,7 +73,7 @@ docker create --name "$CONTAINER" --restart unless-stopped \
   -l "traefik.http.middlewares.uppervision-prod-apex.redirectregex.replacement=https://$DOMAIN_NAME/\${1}" \
   -l "traefik.http.middlewares.uppervision-prod-apex.redirectregex.permanent=true" \
   -l "traefik.http.middlewares.uppervision-prod-sec.headers.contentTypeNosniff=true" \
-  -l "traefik.http.middlewares.uppervision-prod-sec.headers.frameDeny=true" \
+  -l "traefik.http.middlewares.uppervision-prod-sec.headers.customFrameOptionsValue=SAMEORIGIN" \
   -l "traefik.http.middlewares.uppervision-prod-sec.headers.referrerPolicy=strict-origin-when-cross-origin" \
   -l "traefik.http.middlewares.uppervision-prod-sec.headers.stsSeconds=31536000" \
   -l "traefik.http.middlewares.uppervision-prod-sec.headers.customresponseheaders.Permissions-Policy=camera=(), microphone=(), geolocation=(), browsing-topics=()" \

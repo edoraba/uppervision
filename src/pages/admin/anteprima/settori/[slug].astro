@@ -1,0 +1,36 @@
+---
+/**
+ * L'anteprima della pagina di un settore: la bozza salvata, con l'impaginato
+ * vero (src/components/settore/Pagina.astro). Sotto /admin/: serve
+ * l'accesso, non va in cache, non si indicizza.
+ */
+import Pagina from '../../../../components/settore/Pagina.astro';
+import { settore } from '../../../../lib/contenuti';
+import { schemaSettore, voce } from '../../../../lib/server/contenuti/dati';
+import { leggiVoce } from '../../../../lib/server/contenuti/deposito';
+import { prendi } from '../../../../lib/server/vivo';
+import { comeSettore, immaginiPer } from '../../../../lib/server/contenuti/lettura';
+
+export const prerender = false;
+
+const s = settore(Astro.params.slug ?? '');
+const v = s && voce(`settore:${s.slug}`);
+if (!s || !v) return new Response('Settore non trovato', { status: 404 });
+const stato = await leggiVoce(v);
+const gettone = Astro.url.searchParams.get('vivo');
+const vivi = gettone ? prendi(Astro.locals.sessione!.id, v.chiave, gettone) : undefined;
+if (gettone && !vivi) return new Response('Anteprima scaduta: modifica un campo per aggiornarla.', { status: 410, headers: { 'content-type': 'text/plain; charset=utf-8' } });
+const d = schemaSettore.safeParse(vivi ?? stato.bozza);
+if (!d.success) return new Response('La bozza non si apre: salvala di nuovo dalla dashboard.', { status: 409, headers: { 'content-type': 'text/plain; charset=utf-8' } });
+const vivo = comeSettore(d.data, await immaginiPer(d.data.foto ? [d.data.foto] : []));
+const avviso = stato.daPartenza
+  ? 'dei testi di partenza: il sito mostra questi.'
+  : stato.pubblicato && JSON.stringify(stato.pubblicato) === JSON.stringify(stato.bozza)
+    ? 'della versione pubblicata.'
+    : 'della bozza: il sito mostra ancora la versione di prima.';
+---
+<Pagina
+  settore={{ ...s, foto: vivo.foto ?? s.foto }}
+  pagina={vivo.pagina}
+  anteprima={{ indietro: `/admin/testi/settori/${s.slug}/`, stato: avviso, vivo: Boolean(vivi) }}
+/>

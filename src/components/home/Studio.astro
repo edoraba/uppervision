@@ -57,10 +57,12 @@ const lente = sorgenti(LENTE);
   <div class="griglia studio-sotto">
     <p class="etichetta fatti-etichetta">Lo studio</p>
     <p class="fatti" data-fatti>Dal <em>{STUDIO.fondazione}</em>, a {STUDIO.sede.citta} <span class="nella-riga" data-nella-riga><span><img {...misure(NELLA_FRASE[0]!)} src={f1} alt="" loading="lazy" decoding="async" /></span><span class="mirino" aria-hidden="true"><i></i><i></i><i></i><i></i></span></span> siamo <em>architetti e piloti</em> nella stessa squadra <span class="nella-riga" data-nella-riga><span><img {...misure(NELLA_FRASE[1]!)} src={f2} alt="" loading="lazy" decoding="async" /></span><span class="mirino" aria-hidden="true"><i></i><i></i><i></i><i></i></span></span> e misuriamo i luoghi con un laser scanner <em>Leica BLK360</em> <span class="nella-riga" data-nella-riga><span><img {...misure(NELLA_FRASE[2]!)} src={f3} alt="" loading="lazy" decoding="async" /></span><span class="mirino" aria-hidden="true"><i></i><i></i><i></i><i></i></span></span> per consegnarli a chi li progetta.</p>
-    <div class="clienti">
-      <p class="etichetta">Hanno guardato un luogo con noi</p>
-      <ul>{CLIENTI.map((c) => <li>{c}</li>)}</ul>
-    </div>
+    {CLIENTI.length > 0 && (
+      <div class="clienti">
+        <p class="etichetta">Hanno guardato un luogo con noi</p>
+        <ul>{CLIENTI.map((c) => <li>{c}</li>)}</ul>
+      </div>
+    )}
     <a class="vedi verso-studio" href={percorso.studio}>Chi siamo</a>
   </div>
 </section>

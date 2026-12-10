@@ -366,3 +366,48 @@ pubblicazione, archivio, versioni, eliminazione con la password.
   cache per l'HTML.
 - **Manca**: che il cliente pubblichi un lavoro vero, la condizione per
   dire chiusa la fase.
+
+## Stato della fase 3 (10-12-2026)
+
+Fatta e provata in locale (25 prove in `.jury/testi.mjs` e 15 in
+`.jury/vivo.mjs`, fuori dalla repo).
+
+- **Dati**: tabella `contenuti` (una riga per voce: `servizio:<slug>`,
+  `settore:<slug>`, `metodo`, `studio`, con `bozza` e `pubblicato`) e
+  tabella `persone` per la squadra. Schemi e testi di partenza in
+  `src/lib/server/contenuti/dati.ts`: una voce mai salvata mostra i testi di
+  `src/dati/`, sia nella dashboard sia sul sito. Migrazione
+  `drizzle/0003_contenuti_squadra.sql`; le due tabelle entrano nel backup.
+- **Il sito**: il middleware carica i testi pubblicati prima di ogni pagina
+  su richiesta (`src/lib/server/contenuti/lettura.ts`, una lettura sola
+  finché la dashboard non scrive) e le funzioni di `src/lib/contenuti`
+  restano sincrone. Senza database, e quindi nella build, valgono i testi
+  di `src/dati/`. Studio diventa su richiesta. Le pagine di servizio e
+  settore stanno in `src/components/servizio/Pagina.astro` e
+  `src/components/settore/Pagina.astro`, le stesse dell'anteprima.
+- **Dashboard**: Testi (elenco delle 13 voci e scheda di ognuna) e Squadra
+  (elenco con ordine, scheda con ritratto, credenziali facoltative, visibile
+  o nascosta). Servizi e settori hanno bozza, anteprima e pubblica; metodo e
+  "Strumenti e clienti" si pubblicano salvando. Versioni (ultime 12) per
+  tutte le voci. Le foto scelte contano negli usi, come quelle dei lavori.
+- **Anteprima dal vivo** (chiesta il 10-12-2026): in lavori, servizi e
+  settori un bottone apre la pagina vera accanto al modulo. A ogni modifica
+  i dati vanno al server senza salvarli (`/admin/anteprima/vivo.json`,
+  tenuti in memoria 30 minuti sotto un gettone legato alla sessione) e il
+  riquadro ricarica la pagina alla stessa altezza, senza movimento
+  (`data-quieto`), come computer o come telefono. Da lì si salva o si
+  pubblica.
+- **Il pannello si chiama Dashboard** in ogni testo che il cliente legge.
+- **Scelte diverse dal progetto, e perché** (decise il 10-12-2026):
+  - nomi, accento e riga breve di servizi e settori, anagrafica,
+    contatti e credenziali dello studio restano nel codice: stanno in
+    testata e nel piede anche delle pagine statiche (contatti, privacy,
+    cookie, 404, 500), che si costruiscono senza database;
+  - niente testi della home (frase d'apertura, titoli di sezione) nella
+    dashboard: fanno parte dell'impaginato;
+  - la foto di un servizio o di un settore cambia pagine, elenchi e home, ma
+    nel pannello di navigazione della testata delle pagine statiche resta
+    quella di oggi.
+- **Manca**: la sezione della squadra in Studio. Tre prove nel lab
+  (`prove/squadra-a.html` Indice, `-b` Ritratti, `-c` Cartiglio) da
+  scegliere; finché non c'è, la squadra si compila ma in Studio non esce.

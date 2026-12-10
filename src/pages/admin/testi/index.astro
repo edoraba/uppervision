@@ -1,0 +1,56 @@
+---
+/**
+ * I testi a struttura fissa (fase 3, docs/CMS.md): le pagine dei cinque
+ * servizi e dei sei settori, il metodo, strumenti e clienti. Sono sempre
+ * quelli: qui si cambiano, non si creano né si cancellano.
+ */
+export const prerender = false;
+
+import Pannello from '../../../layouts/Pannello.astro';
+import Icona from '../../../components/Icona.astro';
+import { inSospeso } from '../../../lib/server/cache';
+import { VOCI, hrefVoce, type Voce } from '../../../lib/server/contenuti/dati';
+import { statoVoci } from '../../../lib/server/contenuti/deposito';
+import { quando } from '../../../lib/server/formato';
+
+const stati = await statoVoci();
+const attesa = await inSospeso();
+const gruppi: { titolo: string; nota: string; voci: Voce[] }[] = [
+  { titolo: 'Servizi', nota: 'La pagina di ogni servizio: apertura, consegne, fasi, formati, domande.', voci: VOCI.filter((v) => v.tipo === 'servizio') },
+  { titolo: 'Settori', nota: 'La pagina di ogni settore: il punto e cosa serve.', voci: VOCI.filter((v) => v.tipo === 'settore') },
+  { titolo: 'Studio', nota: 'Il metodo esce in home e in Studio; strumenti e clienti in Studio (i clienti anche in home).', voci: VOCI.filter((v) => v.tipo === 'metodo' || v.tipo === 'studio') },
+];
+---
+<Pannello titolo="Testi" sezione="testi">
+  <div class="testa-pagina">
+    <div>
+      <h1>Testi</h1>
+      <p class="nota">Le pagine fisse del sito. All’inizio mostrano i testi di prova scritti per il sito nuovo: rileggili e correggili qui.</p>
+    </div>
+  </div>
+
+  {attesa.n > 0 && <p class="avviso errore" role="alert">Cloudflare non ha ancora svuotato {attesa.n} {attesa.n === 1 ? 'indirizzo' : 'indirizzi'}: si riprova da solo ogni cinque minuti.</p>}
+
+  {gruppi.map((g) => (
+    <section class="elenco-testi" aria-labelledby={`gruppo-${g.titolo}`}>
+      <h2 id={`gruppo-${g.titolo}`}>{g.titolo}</h2>
+      <p class="nota">{g.nota}</p>
+      <ul>
+        {g.voci.map((v) => {
+          const s = stati.get(v.chiave);
+          return (
+            <li>
+              <a class="titolo" href={hrefVoce(v)}><strong>{v.titolo}</strong></a>
+              <span>
+                {!s ? <span class="stato prova">Testi di partenza</span> : s.pubblicata ? <span class="stato pubblicato">Pubblicato</span> : <span class="stato bozza">Bozza</span>}
+                {s?.pubblicata && s.modifiche && <span class="stato modifiche">Modifiche da pubblicare</span>}
+              </span>
+              <span class="data">{s ? quando(s.aggiornatoIl) : ''}</span>
+              <a class="vai" href={hrefVoce(v)} aria-label={`Apri ${v.titolo}`}><Icona nome="freccia-destra" class="ic" /></a>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  ))}
+</Pannello>

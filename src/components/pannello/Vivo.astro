@@ -1,0 +1,38 @@
+---
+/**
+ * L'anteprima dal vivo: la pagina vera del sito in un riquadro accanto al
+ * modulo, che si aggiorna mentre si scrive, senza salvare. Quando va bene si
+ * salva o si pubblica da qui. Comportamento in src/scripts/pannello/vivo.ts,
+ * dati non salvati in src/lib/server/vivo.ts.
+ *
+ * Si apre con il bottone `[data-vivo-apri]` della pagina; il modulo porta
+ * `data-vivo="<tipo>:<id>"`.
+ */
+import Icona from '../Icona.astro';
+
+interface Props {
+  /** l'id del modulo che i bottoni salvano */
+  modulo: string;
+  /** con la bozza: "Salva la bozza" oltre a "Salva e pubblica" */
+  bozza?: boolean;
+}
+const { modulo, bozza = true } = Astro.props;
+---
+<aside class="vivo" data-vivo-riquadro hidden aria-labelledby="vivo-titolo">
+  <div class="vivo-testa">
+    <h2 id="vivo-titolo">Anteprima dal vivo</h2>
+    <span class="vivo-stato" data-vivo-stato aria-live="polite"></span>
+    <div class="vivo-misure" role="group" aria-label="Schermo dell’anteprima">
+      <button type="button" data-vivo-misura="computer" aria-pressed="true" title="Come su un computer"><Icona nome="computer" class="ic" /><span class="nascosto">Computer</span></button>
+      <button type="button" data-vivo-misura="telefono" aria-pressed="false" title="Come su un telefono"><Icona nome="telefono" class="ic" /><span class="nascosto">Telefono</span></button>
+    </div>
+    <div class="vivo-salva">
+      {bozza && <button form={modulo} class="bottone secondo" type="submit" name="azione" value="salva">Salva la bozza</button>}
+      <button form={modulo} class="bottone" type="submit" name="azione" value="pubblica">Salva e pubblica</button>
+    </div>
+    <button type="button" class="vivo-chiudi" data-vivo-chiudi aria-label="Chiudi l’anteprima dal vivo" title="Chiudi"><Icona nome="chiudi" class="ic" /></button>
+  </div>
+  <div class="vivo-schermo" data-vivo-schermo>
+    <iframe title="Anteprima della pagina" data-vivo-iframe></iframe>
+  </div>
+</aside>

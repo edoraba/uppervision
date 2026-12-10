@@ -13,7 +13,7 @@ import Icona from '../components/Icona.astro';
 interface Props {
   titolo: string;
   /** La voce del menu da segnare come corrente. */
-  sezione?: 'riepilogo' | 'lavori' | 'foto' | 'backup' | 'registro' | 'account';
+  sezione?: 'riepilogo' | 'lavori' | 'testi' | 'squadra' | 'foto' | 'backup' | 'registro' | 'account';
   /** Ricarica la pagina ogni tanti secondi (un lavoro in sottofondo che finisce). */
   aggiorna?: number | undefined;
 }
@@ -22,6 +22,8 @@ const dentro = Boolean(Astro.locals.sessione);
 const voci = [
   { id: 'riepilogo', href: '/admin/', testo: 'Riepilogo' },
   { id: 'lavori', href: '/admin/lavori/', testo: 'Lavori' },
+  { id: 'testi', href: '/admin/testi/', testo: 'Testi' },
+  { id: 'squadra', href: '/admin/squadra/', testo: 'Squadra' },
   { id: 'foto', href: '/admin/foto/', testo: 'Foto' },
   { id: 'backup', href: '/admin/backup/', testo: 'Backup' },
   { id: 'registro', href: '/admin/registro/', testo: 'Registro' },
@@ -34,7 +36,7 @@ const voci = [
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <meta name="robots" content="noindex, nofollow" />
-  <title>{titolo} · Pannello Uppervision</title>
+  <title>{titolo} · Dashboard Uppervision</title>
   <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
   {aggiorna && <meta http-equiv="refresh" content={String(aggiorna)} />}
   <slot name="head" />
@@ -43,8 +45,8 @@ const voci = [
   <a class="salta" href="#contenuto">Vai al contenuto</a>
   {dentro && (
     <header class="barra">
-      <a class="nome" href="/admin/"><Fragment set:html={marchioSVG({ classe: 'segno' })} /><span>Pannello</span></a>
-      <nav aria-label="Pannello">
+      <a class="nome" href="/admin/"><Fragment set:html={marchioSVG({ classe: 'segno' })} /><span>Dashboard</span></a>
+      <nav aria-label="Dashboard">
         <ul>
           {voci.map((v) => (
             <li><a href={v.href} aria-current={sezione === v.id ? 'page' : undefined}>{v.testo}</a></li>

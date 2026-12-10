@@ -1,0 +1,309 @@
+---
+/**
+ * La scheda di una voce a struttura fissa (fase 3, docs/CMS.md): la pagina di
+ * un servizio o di un settore, il metodo, strumenti e clienti. Una sola rotta
+ * per tutte: cambia il modulo, non il modo di salvare.
+ *
+ * Servizi e settori: bozza, anteprima, pubblica, come i lavori. Metodo e
+ * studio non hanno una pagina loro da guardare prima: salvare li pubblica.
+ */
+export const prerender = false;
+
+import Pannello from '../../../layouts/Pannello.astro';
+import Icona from '../../../components/Icona.astro';
+import Selettore from '../../../components/pannello/Selettore.astro';
+import Vivo from '../../../components/pannello/Vivo.astro';
+import SceltaFoto from '../../../components/pannello/SceltaFoto.astro';
+import Righe from '../../../components/pannello/Righe.astro';
+import Versioni from '../../../components/pannello/Versioni.astro';
+import { SERVIZI, SETTORI } from '../../../dati/catalogo';
+import { METODO } from '../../../dati/pagine';
+import { nomeServizio, percorso } from '../../../lib/contenuti';
+import type { EsitoSvuotamento } from '../../../lib/server/cache';
+import { VOCI, type DatiMetodo, type DatiServizio, type DatiSettore, type DatiStudio } from '../../../lib/server/contenuti/dati';
+import { ErroreContenuti, leggiVoce, revisioniVoce, riprendiVersione, salvaVoce } from '../../../lib/server/contenuti/deposito';
+import { leggiModuloVoce } from '../../../lib/server/contenuti/modulo';
+import { quando } from '../../../lib/server/formato';
+import { ipDi, testo } from '../../../lib/server/richiesta';
+
+const percorsoVoce = Astro.params.voce ?? '';
+const v = VOCI.find((x) => {
+  if (x.tipo === 'servizio') return percorsoVoce === `servizi/${x.slug}`;
+  if (x.tipo === 'settore') return percorsoVoce === `settori/${x.slug}`;
+  return percorsoVoce === x.tipo;
+});
+if (!v) return new Response('Voce non trovata', { status: 404 });
+
+const qui = `/admin/testi/${percorsoVoce}/`;
+const conBozza = v.tipo === 'servizio' || v.tipo === 'settore';
+const anteprimaHref = v.tipo === 'servizio' ? `/admin/anteprima/servizi/${v.slug}/` : v.tipo === 'settore' ? `/admin/anteprima/settori/${v.slug}/` : null;
+const cache = (e: EsitoSvuotamento | null) => (!e || e.spento || e.ok ? '' : '&cache=errore');
+
+let errore: string | null = null;
+let inviati: Record<string, unknown> | null = null;
+
+if (Astro.request.method === 'POST') {
+  const modulo = await Astro.request.formData();
+  const azione = testo(modulo, 'azione');
+  const ipHash = ipDi(Astro);
+  try {
+    if (azione === 'salva' || azione === 'pubblica' || azione === 'anteprima') {
+      inviati = leggiModuloVoce(v, modulo);
+      // metodo e studio: salvare è pubblicare
+      const pubblica = azione === 'pubblica' || !conBozza;
+      const e = await salvaVoce(v, inviati, pubblica, ipHash);
+      if (azione === 'anteprima' && anteprimaHref) return Astro.redirect(anteprimaHref, 303);
+      return Astro.redirect(`${qui}?${pubblica ? 'pubblicato' : 'salvato'}=1${cache(e)}`, 303);
+    }
+    if (azione === 'revisione') {
+      const e = await riprendiVersione(v, testo(modulo, 'revisione', 40), ipHash);
+      return Astro.redirect(`${qui}?revisione=1${cache(e)}`, 303);
+    }
+  } catch (e) {
+    if (!(e instanceof ErroreContenuti)) throw e;
+    errore = e.message;
+  }
+}
+
+const stato = await leggiVoce(v);
+// dopo un errore si rimostra quello che era stato scritto, non la versione salvata
+const d = inviati ?? stato.bozza;
+const modifiche = conBozza && !stato.daPartenza && JSON.stringify(stato.bozza) !== JSON.stringify(stato.pubblicato);
+const revisioni = await revisioniVoce(v);
+const q = Astro.url.searchParams;
+
+const sv = d as DatiServizio;
+const st = d as DatiSettore;
+const me = d as DatiMetodo;
+const so = d as DatiStudio;
+const FASI = ['Sopralluogo', 'Piano di volo', 'Ripresa e rilievo', 'Consegna'];
+const sezioni = v.tipo === 'servizio' ? 'Servizi' : v.tipo === 'settore' ? 'Settori' : 'Studio';
+const dove =
+  v.tipo === 'servizio' ? percorso.servizio(v.slug) : v.tipo === 'settore' ? percorso.settore(v.slug) : v.tipo === 'metodo' ? percorso.home : percorso.studio;
+---
+<Pannello titolo={v.titolo} sezione="testi">
+  <div class="testa-pagina">
+    <div>
+      <p><a href="/admin/testi/">Testi</a> <span class="nota">/ {sezioni}</span></p>
+      <h1>{v.titolo}</h1>
+      <p class="segni">
+        {stato.daPartenza ? <span class="stato prova">Testi di partenza</span> : stato.pubblicato ? <span class="stato pubblicato">Pubblicato</span> : <span class="stato bozza">Bozza</span>}
+        {modifiche && <span class="stato modifiche">Modifiche da pubblicare</span>}
+        {stato.aggiornatoIl && <span class="nota">Salvato {quando(stato.aggiornatoIl)}</span>}
+      </p>
+    </div>
+    <div class="riga-bottoni">
+      {conBozza && <button type="button" class="bottone secondo vivo-apri" data-vivo-apri aria-expanded="false"><Icona nome="occhio" class="ic" /> Anteprima dal vivo</button>}
+      <a class="bottone secondo" href={dove} target="_blank" rel="noopener">Vedi sul sito</a>
+    </div>
+  </div>
+
+  {q.has('salvato') && <p class="avviso ok" role="status">Bozza salvata. Il sito mostra ancora la versione di prima: guarda l’anteprima e premi "Salva e pubblica" quando va bene.</p>}
+  {q.has('pubblicato') && <p class="avviso ok" role="status">Pubblicato: il sito mostra questa versione.</p>}
+  {q.has('revisione') && <p class="avviso ok" role="status">{conBozza ? 'La versione scelta è tornata nella bozza. Controlla e pubblica se va bene.' : 'La versione scelta è tornata sul sito.'}</p>}
+  {q.get('cache') === 'errore' && <p class="avviso errore" role="alert">Salvato, ma Cloudflare non ha svuotato la cache: si riprova da solo ogni cinque minuti, intanto il sito può mostrare la versione di prima.</p>}
+  {errore && <p class="avviso errore" role="alert">{errore}</p>}
+  {stato.daPartenza && <p class="avviso" role="status">Questi sono i testi di prova scritti per il sito nuovo, da rileggere e correggere. Finché non salvi, il sito mostra questi.</p>}
+
+  <form class="lavoro-modulo" method="post" id="modulo-testi" data-modulo-testi data-vivo={conBozza ? v.chiave : undefined}>
+    <div class="lavoro-principale">
+      {v.tipo === 'servizio' && (
+        <Fragment>
+          <section class="riquadro">
+            <h2>In apertura</h2>
+            <p class="nota">Il nome ({nomeServizio(v.servizio)}) e la riga breve ("{v.servizio.breve}") stanno nel menu di ogni pagina: per cambiarli scrivici.</p>
+            <div class="campo">
+              <label for="apertura">Frase d’apertura</label>
+              <textarea id="apertura" name="apertura" maxlength="400" rows="3" required>{sv.apertura}</textarea>
+              <small>Sotto il titolo della pagina, grande.</small>
+            </div>
+            <div class="campo">
+              <label for="descrizione">Descrizione</label>
+              <textarea id="descrizione" name="descrizione" maxlength="240" rows="2" required>{sv.descrizione}</textarea>
+              <small>In home, nell’elenco dei servizi e per i motori di ricerca. Una o due righe.</small>
+            </div>
+          </section>
+          <section class="riquadro">
+            <h2>Cosa consegniamo</h2>
+            <Righe nome="consegne" riga="consegna" aggiungi="Aggiungi una consegna" massimo={6} valori={sv.consegne}
+              campi={[{ chiave: 'titolo', etichetta: 'Cosa', max: 80 }, { chiave: 'nota', etichetta: 'A cosa serve', tipo: 'textarea', max: 240 }]} />
+          </section>
+          <section class="riquadro">
+            <h2>Formati di consegna</h2>
+            <div class="campo">
+              <label for="formati">Un formato per riga</label>
+              <textarea id="formati" name="formati" rows="4" placeholder={'GeoTIFF\nDWG e DXF'}>{sv.formati.join('\n')}</textarea>
+              <small>Contano nei servizi di rilievo. Vuoto: il blocco non esce.</small>
+            </div>
+          </section>
+          <section class="riquadro">
+            <h2>Come lavoriamo</h2>
+            <p class="nota">Le quattro fasi del metodo, raccontate per questo servizio.</p>
+            {FASI.map((f, i) => (
+              <div class="campo">
+                <label for={`fase_${i + 1}`}>{i + 1}. {f}</label>
+                <textarea id={`fase_${i + 1}`} name={`fase_${i + 1}`} maxlength="240" rows="2" required>{sv.fasi[i] ?? ''}</textarea>
+              </div>
+            ))}
+          </section>
+          <section class="riquadro">
+            <h2>Dove si usa</h2>
+            <p class="nota">I settori in cui il servizio serve di più, nell’ordine dell’elenco.</p>
+            <div class="spunte">
+              {SETTORI.map((s) => <label class="spunta"><input type="checkbox" name="settori" value={s.slug} checked={sv.settori.includes(s.slug)} /> {s.titolo}</label>)}
+            </div>
+          </section>
+          <section class="riquadro">
+            <h2>Domande frequenti</h2>
+            <p class="nota">Escono in pagina e nei risultati di Google. Meglio poche e vere.</p>
+            <Righe nome="domande" riga="domanda" aggiungi="Aggiungi una domanda" massimo={10} valori={sv.domande}
+              campi={[{ chiave: 'd', etichetta: 'Domanda', max: 160 }, { chiave: 'r', etichetta: 'Risposta', tipo: 'textarea', max: 600, righe: 3 }]} />
+          </section>
+        </Fragment>
+      )}
+
+      {v.tipo === 'settore' && (
+        <Fragment>
+          <section class="riquadro">
+            <h2>Il punto</h2>
+            <p class="nota">Il nome ({v.settore.titolo}) e la riga breve ("{v.settore.breve}") stanno nel menu di ogni pagina: per cambiarli scrivici.</p>
+            <div class="campo">
+              <label for="problema">Il problema di chi lavora in questo settore</label>
+              <textarea id="problema" name="problema" maxlength="400" rows="4" required>{st.problema}</textarea>
+            </div>
+          </section>
+          <section class="riquadro">
+            <h2>Cosa serve</h2>
+            <p class="nota">I servizi che servono a questo settore, e perché.</p>
+            <Righe nome="servizi" riga="voce" aggiungi="Aggiungi un servizio" massimo={5} valori={st.servizi}
+              campi={[
+                { chiave: 'slug', etichetta: 'Servizio', tipo: 'select', max: 60, opzioni: SERVIZI.map((s) => ({ valore: s.slug, testo: nomeServizio(s) })) },
+                { chiave: 'perche', etichetta: 'Perché', tipo: 'textarea', max: 240 },
+              ]} />
+          </section>
+        </Fragment>
+      )}
+
+      {v.tipo === 'metodo' && (
+        <Fragment>
+          <p class="nota">Il metodo esce in home (il quaderno con la foto nel mirino) e nella pagina Studio.</p>
+          {me.fasi.map((f, i) => (
+            <section class="riquadro">
+              <h2>Fase {i + 1}</h2>
+              <div class="due-colonne">
+                <div class="campo">
+                  <label for={`fase_${i + 1}_titolo`}>Titolo</label>
+                  <input id={`fase_${i + 1}_titolo`} name={`fase_${i + 1}_titolo`} value={f.titolo} maxlength="40" required />
+                </div>
+                <div class="campo">
+                  <label for={`fase_${i + 1}_dato`}>In breve</label>
+                  <input id={`fase_${i + 1}_dato`} name={`fase_${i + 1}_dato`} value={f.dato} maxlength="60" required />
+                  <small>La riga piccola sotto il testo, in home.</small>
+                </div>
+              </div>
+              <div class="campo">
+                <label for={`fase_${i + 1}_testo`}>Testo</label>
+                <textarea id={`fase_${i + 1}_testo`} name={`fase_${i + 1}_testo`} maxlength="260" rows="2" required>{f.testo}</textarea>
+              </div>
+              <div class="campo">
+                <span class="etichetta">Foto nel mirino</span>
+                <SceltaFoto nome={`fase_${i + 1}_foto`} valore={f.foto} titolo={`Foto della fase ${i + 1}`} vuota={`Senza foto resta quella di prova (${METODO.fasi[i]!.titolo.toLowerCase()}).`} />
+              </div>
+            </section>
+          ))}
+          <section class="riquadro">
+            <h2>Cosa consegniamo</h2>
+            <div class="due-colonne">
+              {me.consegne.map((c, i) => (
+                <div>
+                  <div class="campo">
+                    <label for={`consegne_${i + 1}_per`}>Titolo</label>
+                    <input id={`consegne_${i + 1}_per`} name={`consegne_${i + 1}_per`} value={c.per} maxlength="40" required />
+                  </div>
+                  <div class="campo">
+                    <label for={`consegne_${i + 1}_voci`}>Una voce per riga</label>
+                    <textarea id={`consegne_${i + 1}_voci`} name={`consegne_${i + 1}_voci`} rows="4" required>{c.voci.join('\n')}</textarea>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </section>
+        </Fragment>
+      )}
+
+      {v.tipo === 'studio' && (
+        <Fragment>
+          <section class="riquadro">
+            <h2>Strumenti</h2>
+            <p class="nota">Nella pagina Studio. I modelli dei droni vanno scritti come sul libretto.</p>
+            <Righe nome="strumenti" riga="voce" aggiungi="Aggiungi uno strumento" massimo={8} valori={so.strumenti}
+              campi={[{ chiave: 'titolo', etichetta: 'Nome', max: 60 }, { chiave: 'testo', etichetta: 'A cosa serve', tipo: 'textarea', max: 240 }]} />
+          </section>
+          <section class="riquadro">
+            <h2>Clienti</h2>
+            <div class="campo">
+              <label for="clienti">Un nome per riga</label>
+              <textarea id="clienti" name="clienti" rows="8">{so.clienti.join('\n')}</textarea>
+              <small>Solo chi ha dato il permesso scritto di essere citato. Escono in home e in Studio; vuoto, il blocco non esce.</small>
+            </div>
+          </section>
+        </Fragment>
+      )}
+    </div>
+
+    <aside class="lavoro-lato">
+      <section class="riquadro pubblica">
+        <h2>Pubblicare</h2>
+        {conBozza ? (
+          <Fragment>
+            <p class="nota">{stato.daPartenza ? 'Il sito mostra i testi di partenza.' : modifiche ? 'Ci sono modifiche non ancora sul sito.' : 'Il sito mostra questa versione.'}</p>
+            <div class="riga-bottoni colonna">
+              <button class="bottone" type="submit" name="azione" value="pubblica">Salva e pubblica</button>
+              <button class="bottone secondo" type="submit" name="azione" value="salva">Salva la bozza</button>
+              <button class="bottone secondo" type="submit" name="azione" value="anteprima" formtarget="_blank"><Icona nome="occhio" class="ic" /> Anteprima</button>
+            </div>
+          </Fragment>
+        ) : (
+          <Fragment>
+            <p class="nota">Salvare mette subito sul sito. Se serve tornare indietro, c’è l’elenco delle versioni qui sotto.</p>
+            <div class="riga-bottoni colonna">
+              <button class="bottone" type="submit" name="azione" value="pubblica">Salva e pubblica</button>
+            </div>
+          </Fragment>
+        )}
+      </section>
+
+      {(v.tipo === 'servizio' || v.tipo === 'settore') && (
+        <Fragment>
+          <section class="riquadro">
+            <h2>Foto</h2>
+            <p class="nota">In testa alla pagina, nell’elenco {v.tipo === 'servizio' ? 'dei servizi e in home' : 'dei settori e in home'}.</p>
+            <SceltaFoto nome="foto" valore={(d as { foto: string | null }).foto} titolo="Foto della pagina" vuota="Senza foto resta quella di oggi, dal sito vecchio." />
+          </section>
+          <details class="riquadro">
+            <summary><h2>Motori di ricerca</h2></summary>
+            <div class="campo">
+              <label for="seoTitolo">Titolo per i motori <small>(facoltativo)</small></label>
+              <input id="seoTitolo" name="seoTitolo" value={(d as DatiServizio).seoTitolo ?? ''} maxlength="70" />
+            </div>
+            <div class="campo">
+              <label for="seoDescrizione">Descrizione per i motori <small>(facoltativa, 140-160 caratteri)</small></label>
+              <textarea id="seoDescrizione" name="seoDescrizione" maxlength="170" rows="3">{(d as DatiServizio).seoDescrizione ?? ''}</textarea>
+            </div>
+            <small class="nota">Vuoti, li compone la pagina dal nome e dalla descrizione.</small>
+          </details>
+        </Fragment>
+      )}
+    </aside>
+  </form>
+
+  <Versioni revisioni={revisioni} nota={conBozza ? 'Le ultime 12. Riprenderne una la rimette nella bozza, senza pubblicarla.' : 'Le ultime 12. Riprenderne una la rimette subito sul sito.'} />
+
+  <Selettore />
+  {conBozza && <Vivo modulo="modulo-testi" />}
+</Pannello>
+
+<script>
+  import '../../../scripts/pannello/testi';
+  import '../../../scripts/pannello/vivo';
+</script>

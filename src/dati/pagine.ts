@@ -7,6 +7,7 @@
  * fasi e risposte sono ricavati dal sito attuale e dal mestiere, non da
  * un'intervista. Niente numeri di precisione né prezzi finché non li dà lui.
  */
+import type { Foto } from './foto';
 
 /**
  * Il metodo dello studio: quattro fasi vere, in ordine, e cosa si consegna.
@@ -15,7 +16,17 @@
  * `foto` è la foto che la home mostra nel mirino durante la fase: segnaposto
  * del sito attuale, da sostituire con immagini del lavoro vero di ogni fase.
  */
-export const METODO = {
+export interface Metodo {
+  readonly fasi: readonly { readonly titolo: string; readonly testo: string; readonly dato: string; readonly foto: Foto }[];
+  readonly consegne: readonly { readonly per: string; readonly voci: readonly string[] }[];
+}
+
+export interface Strumento {
+  readonly titolo: string;
+  readonly testo: string;
+}
+
+export const METODO: Metodo = {
   fasi: [
     { titolo: 'Sopralluogo', testo: 'Leggiamo il luogo come un progetto: accessi, luce, vincoli e cosa serve davvero a chi ci chiama.', dato: 'Accessi, luce, vincoli', foto: 'cascina' },
     { titolo: 'Piano di volo', testo: 'Quote, percorsi e permessi decisi prima, secondo le regole ENAC, così in campo si lavora una volta sola.', dato: 'Quota, percorso, permessi', foto: 'landArt' },
@@ -26,14 +37,14 @@ export const METODO = {
     { per: 'Per raccontare', voci: ['Film e spot in 4K', 'Fotografie da terra e dal cielo', 'Contenuti per i social'] },
     { per: 'Per progettare', voci: ['Ortofoto georeferenziate', 'Nuvole di punti LAS ed E57', 'Modelli 3D, piante e sezioni DWG'] },
   ],
-} as const;
+};
 
 /** Gli strumenti dello studio. Solo il BLK360 è confermato: i modelli dei droni arrivano dal cliente. */
-export const STRUMENTI = [
+export const STRUMENTI: readonly Strumento[] = [
   { titolo: 'Droni per ripresa e rilievo', testo: 'Per film e fotografie dal cielo e per i voli di fotogrammetria e ispezione.' },
   { titolo: 'Leica BLK360', testo: 'Il laser scanner per interni, impianti e facciate: nuvole di punti a colori.' },
   { titolo: 'Fotografia da terra', testo: 'Macchine e ottiche per l’architettura, per avere da terra la stessa cura del cielo.' },
-] as const;
+];
 
 export interface Domanda {
   d: string;
@@ -52,6 +63,9 @@ export interface PaginaServizio {
   /** Settori dove si usa di più (slug di SETTORI). */
   settori: string[];
   domande: Domanda[];
+  /** Dal pannello (fase 3): se mancano, il titolo e la descrizione li compone la pagina. */
+  seoTitolo?: string | null;
+  seoDescrizione?: string | null;
 }
 
 export const PAGINE_SERVIZI: Record<string, PaginaServizio> = {
@@ -164,6 +178,8 @@ export interface PaginaSettore {
   problema: string;
   /** Le tecniche che servono, con il perché. */
   servizi: { slug: string; perche: string }[];
+  seoTitolo?: string | null;
+  seoDescrizione?: string | null;
 }
 
 export const PAGINE_SETTORI: Record<string, PaginaSettore> = {

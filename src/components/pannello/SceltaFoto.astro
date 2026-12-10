@@ -1,0 +1,31 @@
+---
+/**
+ * Una foto scelta dalla libreria, per i moduli di testi e squadra: anteprima,
+ * campo nascosto con l'id, "Scegli" e "Togli". Il comportamento sta in
+ * src/scripts/pannello/testi.ts; serve <Selettore /> nella pagina.
+ */
+import Icona from '../Icona.astro';
+import { miniatura, trovaFoto } from '../../lib/server/media/deposito';
+
+interface Props {
+  nome: string;
+  valore: string | null;
+  /** il titolo della finestra di scelta */
+  titolo: string;
+  /** cosa succede senza foto, detto al cliente */
+  vuota: string;
+}
+const { nome, valore, titolo, vuota } = Astro.props;
+const m = valore ? await trovaFoto(valore) : undefined;
+---
+<div class="foto-scelta" data-foto-scelta data-titolo={titolo}>
+  <div class="scelte scelte-copertina" data-vista>
+    {m && <img src={miniatura(m)} alt={m.testoAlternativo ?? ''} />}
+  </div>
+  <p class="nota" data-vuota hidden={Boolean(m)}>{vuota}</p>
+  <input type="hidden" name={nome} value={m ? m.id : ''} data-valore />
+  <div class="riga-bottoni">
+    <button type="button" class="bottone secondo" data-scegli><Icona nome="foto" class="ic" /> <span>{m ? 'Cambia la foto' : 'Scegli la foto'}</span></button>
+    <button type="button" class="link" data-togli-foto hidden={!m}>Togli</button>
+  </div>
+</div>

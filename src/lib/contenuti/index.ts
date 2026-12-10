@@ -6,16 +6,25 @@
  * leggono i pubblicati dal database, senza si usano i lavori di prova di
  * src/dati/catalogo.ts (in locale e nella build, che gira senza database).
  * Per questo le funzioni dei lavori sono asincrone, e le pagine che le usano
- * sono su richiesta, in cache (`cachePubblica`). Servizi, settori, metodo e
- * studio arrivano dal CMS con la fase 3: oggi restano nei file.
+ * sono su richiesta, in cache (`cachePubblica`).
+ *
+ * I testi di servizi, settori, metodo e studio, e la squadra, arrivano dal
+ * CMS con la fase 3, ma le funzioni restano sincrone: il middleware carica
+ * prima della pagina quello che il pannello ha pubblicato (src/lib/contenuti/vivi.ts),
+ * e dove non c'è valgono i testi di src/dati/. Nomi, accento e riga breve di
+ * servizi e settori restano nel codice: stanno nel menu di ogni pagina,
+ * anche delle statiche.
  */
 import { FAMIGLIE, LAVORI, SERVIZI, SETTORI, type Famiglia, type Lavoro, type Servizio, type Settore } from '../../dati/catalogo';
 import { CLIENTI, STUDIO } from '../../dati/studio';
 import { SFERE, fileSfera, type Sfera } from '../../dati/sfere';
-import { METODO, PAGINE_SERVIZI, PAGINE_SETTORI, STRUMENTI, type Domanda, type PaginaServizio, type PaginaSettore } from '../../dati/pagine';
+import {
+  METODO, PAGINE_SERVIZI, PAGINE_SETTORI, STRUMENTI, type Domanda, type Metodo, type PaginaServizio, type PaginaSettore, type Strumento,
+} from '../../dati/pagine';
+import { vivi, type Persona } from './vivi';
 
-export type { Sfera, Domanda, Famiglia, Lavoro, PaginaServizio, PaginaSettore, Servizio, Settore };
-export { FAMIGLIE, METODO, STRUMENTI, STUDIO };
+export type { Sfera, Domanda, Famiglia, Lavoro, Metodo, PaginaServizio, PaginaSettore, Persona, Servizio, Settore, Strumento };
+export { FAMIGLIE, STUDIO };
 
 import { percorso } from '../percorsi';
 export { percorso };
@@ -49,22 +58,37 @@ export async function lavoriInCornice(): Promise<Lavoro[]> {
   return posti.filter((l): l is Lavoro => Boolean(l));
 }
 
-export const servizi = (): Servizio[] => SERVIZI;
-export const servizio = (slug: string) => SERVIZI.find((s) => s.slug === slug);
-export const serviziPerFamiglia = (f: Famiglia) => SERVIZI.filter((s) => s.famiglia === f);
+/** Il servizio con descrizione e foto pubblicate dal pannello, se ci sono. */
+function servizioVivo(s: Servizio): Servizio {
+  const v = vivi()?.servizi.get(s.slug);
+  return v ? { ...s, descrizione: v.descrizione, foto: v.foto ?? s.foto } : s;
+}
+function settoreVivo(s: Settore): Settore {
+  const v = vivi()?.settori.get(s.slug);
+  return v?.foto ? { ...s, foto: v.foto } : s;
+}
 
-export const settori = (): Settore[] => SETTORI;
-export const settore = (slug: string) => SETTORI.find((s) => s.slug === slug);
+export const servizi = (): Servizio[] => SERVIZI.map(servizioVivo);
+export const servizio = (slug: string) => servizi().find((s) => s.slug === slug);
+export const serviziPerFamiglia = (f: Famiglia) => servizi().filter((s) => s.famiglia === f);
 
-export const paginaServizio = (slug: string): PaginaServizio => PAGINE_SERVIZI[slug]!;
-export const paginaSettore = (slug: string): PaginaSettore => PAGINE_SETTORI[slug]!;
+export const settori = (): Settore[] => SETTORI.map(settoreVivo);
+export const settore = (slug: string) => settori().find((s) => s.slug === slug);
+
+export const paginaServizio = (slug: string): PaginaServizio => vivi()?.servizi.get(slug)?.pagina ?? PAGINE_SERVIZI[slug]!;
+export const paginaSettore = (slug: string): PaginaSettore => vivi()?.settori.get(slug)?.pagina ?? PAGINE_SETTORI[slug]!;
+/** Le quattro fasi del metodo e cosa si consegna: home e Studio. */
+export const metodo = (): Metodo => vivi()?.metodo ?? METODO;
+export const strumenti = (): readonly Strumento[] => vivi()?.strumenti ?? STRUMENTI;
+/** Le persone della squadra visibili, in ordine. Senza database nessuna: la squadra la scrive il cliente. */
+export const squadra = (): Persona[] => vivi()?.squadra ?? [];
 export const lavoriDelServizio = async (slug: string) => (await lavori()).filter((l) => l.servizio === slug);
 export const lavoriDelSettore = async (slug: string) => (await lavori()).filter((l) => l.settore === slug);
 /** Panorami sferici della home (segnaposto da Wikimedia finché non arrivano quelli del cliente). */
 export const sfere = (): Sfera[] => SFERE;
 export { fileSfera };
 /** Clienti citabili: SOLO con il loro permesso (docs/PAGINE.md). Da confermare. */
-export const clienti = () => CLIENTI;
+export const clienti = (): readonly string[] => vivi()?.clienti ?? CLIENTI;
 
 /** Testo con l'accento in corsivo: "Fotogrammetria <em>e topografia</em>". */
 export const titoloServizio = (s: Servizio) => `${s.titolo} <em>${s.accento}</em>`;

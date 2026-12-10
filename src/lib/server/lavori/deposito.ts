@@ -16,6 +16,7 @@ import { mediaUsati } from '../../corpo/documento';
 import { percorso } from '../../percorsi';
 import { datiVuoti, problemiPerPubblicare, schemaDati, schemaSlug, slugDa, usiDi, type DatiLavoro } from './dati';
 import { dimenticaLettura } from './lettura';
+import { hrefVoce, voce } from '../contenuti/dati';
 
 export type RigaLavoro = typeof schema.lavori.$inferSelect;
 
@@ -53,14 +54,26 @@ export async function revisioniDi(id: string) {
 }
 
 /** Chi usa questo media: per la scheda della foto e per non cancellarla. */
-export async function usiDelMedia(mediaId: string): Promise<{ id: string; titolo: string; ruolo: string }[]> {
+export async function usiDelMedia(mediaId: string): Promise<{ href: string; titolo: string; ruolo: string }[]> {
   const usi = await db().select().from(schema.usiMedia).where(eq(schema.usiMedia.mediaId, mediaId));
-  const ids = [...new Set(usi.filter((u) => u.entita === 'lavoro').map((u) => u.entitaId))];
-  if (!ids.length) return [];
-  const righe = await db().select({ id: schema.lavori.id, bozza: schema.lavori.bozza }).from(schema.lavori).where(inArray(schema.lavori.id, ids));
-  return usi
-    .filter((u) => u.entita === 'lavoro')
-    .map((u) => ({ id: u.entitaId, titolo: righe.find((r) => r.id === u.entitaId)?.bozza.titolo ?? 'Lavoro', ruolo: u.ruolo }));
+  const di = (entita: string) => [...new Set(usi.filter((u) => u.entita === entita).map((u) => u.entitaId))];
+  const idLavori = di('lavoro');
+  const idPersone = di('persona');
+  const lavori = idLavori.length
+    ? await db().select({ id: schema.lavori.id, bozza: schema.lavori.bozza }).from(schema.lavori).where(inArray(schema.lavori.id, idLavori))
+    : [];
+  const persone = idPersone.length
+    ? await db().select({ id: schema.persone.id, dati: schema.persone.dati }).from(schema.persone).where(inArray(schema.persone.id, idPersone))
+    : [];
+  return usi.map((u) => {
+    if (u.entita === 'lavoro') return { href: `/admin/lavori/${u.entitaId}/`, titolo: lavori.find((r) => r.id === u.entitaId)?.bozza.titolo ?? 'Lavoro', ruolo: u.ruolo };
+    if (u.entita === 'persona') {
+      const nome = persone.find((r) => r.id === u.entitaId)?.dati.nome;
+      return { href: `/admin/squadra/${u.entitaId}/`, titolo: typeof nome === 'string' ? `Squadra: ${nome}` : 'Squadra', ruolo: u.ruolo };
+    }
+    const v = voce(u.entitaId);
+    return { href: v ? hrefVoce(v) : '/admin/testi/', titolo: v ? `Testi: ${v.titolo}` : 'Testi', ruolo: u.ruolo };
+  });
 }
 
 /** I media che nessun contenuto usa, per la lista "non usate" delle foto. */

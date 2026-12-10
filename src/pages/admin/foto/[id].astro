@@ -22,14 +22,14 @@ let salvata = false;
 
 // dove è usata: finché lo è, non si elimina (anche il database lo impedisce)
 const usi = await usiDelMedia(foto.id);
-const nomiRuolo: Record<string, string> = { copertina: 'copertina', galleria: 'galleria', testo: 'nel testo' };
+const nomiRuolo: Record<string, string> = { copertina: 'copertina', galleria: 'galleria', testo: 'nel testo', foto: 'foto' };
 
 if (Astro.request.method === 'POST') {
   const modulo = await Astro.request.formData();
   const ipHash = ipDi(Astro);
   if (testo(modulo, 'azione') === 'elimina') {
     if (usi.length > 0) {
-      errore = 'La foto è usata in un lavoro: toglila da lì prima di eliminarla.';
+      errore = 'La foto è usata sul sito: toglila da dove è usata prima di eliminarla.';
     } else if (testo(modulo, 'conferma') !== 'si') {
       errore = 'Per eliminare la foto spunta la conferma.';
     } else {
@@ -119,14 +119,14 @@ const varianti = foto.varianti.length;
       <section class="usi" aria-labelledby="usi-titolo">
         <h2 id="usi-titolo">Dove è usata</h2>
         {usi.length === 0 ? (
-          <p class="nota">In nessun lavoro.</p>
+          <p class="nota">Da nessuna parte.</p>
         ) : (
-          <ul>{usi.map((u) => <li><a href={`/admin/lavori/${u.id}/`}>{u.titolo}</a> <span class="nota">({nomiRuolo[u.ruolo] ?? u.ruolo})</span></li>)}</ul>
+          <ul>{usi.map((u) => <li><a href={u.href}>{u.titolo}</a> <span class="nota">({nomiRuolo[u.ruolo] ?? u.ruolo})</span></li>)}</ul>
         )}
       </section>
 
       {usi.length > 0 ? (
-        <p class="nota" style="margin-top: 20px">Una foto usata non si elimina: prima va tolta dai lavori qui sopra.</p>
+        <p class="nota" style="margin-top: 20px">Una foto usata non si elimina: prima va tolta da dove è usata, qui sopra.</p>
       ) : (
       <details class="pericoloso">
         <summary>Elimina la foto</summary>

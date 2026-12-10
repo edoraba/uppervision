@@ -131,7 +131,7 @@ const conFile = diario.filter((v) => v.esito === 'riuscito' && v.chiave);
       <summary>Ripristina un backup</summary>
       <form class="modulo" method="post" enctype="multipart/form-data">
         <input type="hidden" name="azione" value="ripristina" />
-        <p class="nota">Il database torna com'era al momento del backup: tutto quello fatto dopo si perde. Si esce dal pannello e si rientra con la password che c'era allora. I file delle foto non si toccano.</p>
+        <p class="nota">Il database torna com'era al momento del backup: tutto quello fatto dopo si perde. Si esce dalla dashboard e si rientra con la password che c'era allora. I file delle foto non si toccano.</p>
         {conFile.length > 0 && (
           <div class="campo">
             <label for="chiave">Dall'elenco</label>

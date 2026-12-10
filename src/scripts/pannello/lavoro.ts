@@ -11,6 +11,8 @@ if (modulo) {
   let sporco = false;
   const cambiato = () => {
     sporco = true;
+    // per l'anteprima dal vivo (src/scripts/pannello/vivo.ts)
+    modulo.dispatchEvent(new Event('cambiato'));
   };
   modulo.addEventListener('input', cambiato);
   modulo.addEventListener('submit', () => {

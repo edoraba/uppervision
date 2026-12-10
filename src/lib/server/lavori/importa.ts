@@ -58,7 +58,7 @@ const testoDiProva = (titolo: string, luogo: string) => ({
       content: [
         {
           type: 'text' as const,
-          text: `${titolo}, ${luogo}. Testo di prova: qui il cliente racconta il lavoro dal pannello, cioè il luogo, la quota scelta, la luce e che cosa abbiamo consegnato.`,
+          text: `${titolo}, ${luogo}. Testo di prova: qui il cliente racconta il lavoro dalla dashboard, cioè il luogo, la quota scelta, la luce e che cosa abbiamo consegnato.`,
         },
       ],
     },

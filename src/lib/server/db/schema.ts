@@ -1,10 +1,11 @@
 import { sql } from 'drizzle-orm';
-import { check, index, integer, jsonb, pgEnum, pgTable, primaryKey, text, timestamp, uniqueIndex } from 'drizzle-orm/pg-core';
+import { boolean, check, index, integer, jsonb, pgEnum, pgTable, primaryKey, text, timestamp, uniqueIndex } from 'drizzle-orm/pg-core';
 import type { DatiLavoro } from '../lavori/dati';
 
 /**
  * Schema del mini CMS (docs/CMS.md). Fase 1: accesso, media, registro,
  * backup. Fase 2: lavori, usi dei media, revisioni, svuotamenti della cache.
+ * Fase 3: contenuti a struttura fissa (servizi, settori, metodo, studio) e squadra.
  *
  * Convenzioni portate da ecole-universitaire: identificatori testuali generati
  * dall'applicazione, timestamp con fuso, nomi in italiano.
@@ -152,6 +153,43 @@ export const lavori = pgTable(
     check('lavori_cornice_da_1_a_3', sql`${t.cornice} is null or ${t.cornice} between 1 and 3`),
     index('lavori_ordine').on(t.ordine),
   ]
+);
+
+// ── Contenuti a struttura fissa e squadra (fase 3) ───────────────────────
+
+/**
+ * Le voci che esistono sempre, in numero fisso: le pagine dei cinque servizi e
+ * dei sei settori, il metodo, gli strumenti e i clienti. La chiave dice quale
+ * (`servizio:fotografia`, `settore:yachting`, `metodo`, `studio`): la voce non
+ * si crea né si cancella dal pannello, si scrive la prima volta che si salva.
+ * Finché non c'è, il sito usa i testi di src/dati/ (src/lib/server/contenuti/).
+ *
+ * `bozza` e `pubblicato` come nei lavori. Per metodo e studio si salvano
+ * insieme: lì non c'è anteprima.
+ */
+export const contenuti = pgTable('contenuti', {
+  chiave: text('chiave').primaryKey(),
+  bozza: jsonb('bozza').$type<Record<string, unknown>>().notNull(),
+  pubblicato: jsonb('pubblicato').$type<Record<string, unknown>>(),
+  pubblicatoIl: timestamp('pubblicato_il', { withTimezone: true }),
+  aggiornatoIl: timestamp('aggiornato_il', { withTimezone: true }).notNull().defaultNow(),
+});
+
+/**
+ * La squadra, in Studio (deciso il 10-12-2026). Solo contenuto: nessuna
+ * persona ha un accesso al pannello. Si salva e si vede subito, se `visibile`.
+ */
+export const persone = pgTable(
+  'persone',
+  {
+    id: text('id').primaryKey(),
+    dati: jsonb('dati').$type<Record<string, unknown>>().notNull(),
+    visibile: boolean('visibile').notNull().default(true),
+    ordine: integer('ordine').notNull().default(0),
+    creatoIl: timestamp('creato_il', { withTimezone: true }).notNull().defaultNow(),
+    aggiornatoIl: timestamp('aggiornato_il', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index('persone_ordine').on(t.ordine)]
 );
 
 /**

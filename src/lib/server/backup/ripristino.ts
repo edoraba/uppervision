@@ -4,6 +4,7 @@ import { envServer } from '../env';
 import { chiaveDiCifratura, spacchetta } from './formato';
 import { tabelleDaSalvare } from './tabelle';
 import { dopoRipristino } from '../lavori/deposito';
+import { dopoRipristinoContenuti } from '../contenuti/deposito';
 
 /**
  * Il ripristino da un file di backup.
@@ -125,9 +126,10 @@ export async function ripristinaDaBackup(file: Buffer): Promise<EsitoRipristino>
       }
     });
 
-    // i lavori sono cambiati tutti insieme: via la lettura in memoria e la
-    // cache di Cloudflare, come dopo una pubblicazione
+    // lavori e contenuti sono cambiati tutti insieme: via la lettura in
+    // memoria e la cache di Cloudflare, come dopo una pubblicazione
     await dopoRipristino();
+    await dopoRipristinoContenuti();
     return { ok: true, conteggi, creatoIl: intestazione.creatoIl };
   } catch (errore) {
     return { ok: false, messaggio: errore instanceof Error ? errore.message : String(errore) };

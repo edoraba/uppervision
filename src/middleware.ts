@@ -21,7 +21,11 @@ import { VETRINA, aperta, spegni } from './lib/vetrina';
  *    modulo nuovo è protetto perché esiste.
  * 3. **Il pannello**: nessuna pagina sotto /admin/ decide da sé se l'accesso
  *    c'è. Lo decide qui, prima che la pagina esista.
- * 4. **Intestazioni** del pannello: mai indicizzato, mai in cache.
+ * 4. **Contenuti**: i testi pubblicati dal pannello (fase 3) si caricano
+ *    in memoria prima della pagina, così le pagine li leggono in modo
+ *    sincrono (src/lib/contenuti/vivi.ts). Una lettura sola finché il
+ *    pannello non scrive.
+ * 5. **Intestazioni** del pannello: mai indicizzato, mai in cache.
  *
  * Le pagine prerenderizzate passano dritte: in build non c'è database.
  */
@@ -59,7 +63,7 @@ export const onRequest = defineMiddleware(async (ctx, next) => {
 
   if (pannello) {
     if (!cmsConfigurato()) {
-      return testo('Il pannello non è ancora acceso su questo server: mancano DATABASE_URL o SESSION_SECRET.', 503);
+      return testo('La dashboard non è ancora accesa su questo server: mancano DATABASE_URL o SESSION_SECRET.', 503);
     }
     if (!APERTE.has(percorso)) {
       const sessione = await leggiSessione(ctx.cookies);
@@ -70,6 +74,11 @@ export const onRequest = defineMiddleware(async (ctx, next) => {
       }
       ctx.locals.sessione = sessione;
     }
+  }
+
+  if (process.env.DATABASE_URL && !percorso.startsWith('/file/') && percorso !== '/api/salute/') {
+    const { caricaContenuti } = await import('./lib/server/contenuti/lettura');
+    await caricaContenuti();
   }
 
   const risposta = await next();

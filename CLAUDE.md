@@ -97,6 +97,23 @@ da un **mini CMS** (testi, foto, video, lavori): il CMS si progetta dopo, ma la 
   lavori, servizi, settori e sitemap sono **on demand** e leggono da
   `src/lib/contenuti` (dati di prova senza `DATABASE_URL`). La pagina di un
   lavoro è `src/components/lavoro/Pagina.astro`, la stessa dell'anteprima.
+- **Mini CMS, fase 3 fatta il 10-12-2026** (stato in fondo a
+  [docs/CMS.md](docs/CMS.md)): testi di servizi, settori, metodo, strumenti
+  e clienti, e la squadra, dalla dashboard. Tabelle `contenuti` e `persone`;
+  il middleware carica i testi pubblicati in `src/lib/contenuti/vivi.ts` e
+  le pagine li leggono in modo sincrono, con i testi di `src/dati/` come
+  partenza. Studio è on demand. Nomi, accento e riga breve di servizi e
+  settori, anagrafica e contatti **restano nel codice** (stanno nel menu e
+  nel piede delle pagine statiche, deciso il 10-12-2026).
+- **Il pannello si chiama Dashboard** (deciso il 10-12-2026): così in ogni
+  testo che il cliente legge. Nel codice e negli indirizzi resta
+  "pannello" e `/admin/`.
+- **Anteprima dal vivo** (10-12-2026): nella scheda di un lavoro, di un
+  servizio o di un settore la pagina vera si aggiorna accanto al modulo
+  mentre si scrive, senza salvare (`src/scripts/pannello/vivo.ts`,
+  `src/lib/server/vivo.ts`). Per questo il sito si lascia mostrare in un
+  iframe dallo stesso dominio: `frame-ancestors 'self'` e X-Frame-Options
+  SAMEORIGIN nei due script di deploy.
 
 ## Prossimi passi (ripresa dopo il 10-12-2026)
 
@@ -114,9 +131,11 @@ da un **mini CMS** (testi, foto, video, lavori): il CMS si progetta dopo, ma la 
    (domanda 4 di [docs/ALBERATURA.md](docs/ALBERATURA.md)).
 5. Secondo giro di QA con `jury` quando ci sono contenuti veri.
 6. Mini CMS: la fase 2 si chiude quando il cliente pubblica un lavoro vero
-   dallo staging. Poi la fase 3 (testi, impostazioni, squadra) secondo
-   [docs/CMS.md](docs/CMS.md). Con la produzione: token "Cache Purge" e
-   regola di cache per l'HTML. Per la fase 4 l'account Mux.
+   dallo staging, la fase 3 quando rilegge i testi di prova dalla dashboard.
+   Manca la sezione della squadra in Studio: tre prove nel lab
+   (`prove/squadra-a.html`, `-b`, `-c`), da scegliere. Con la produzione:
+   token "Cache Purge" e regola di cache per l'HTML. Per la fase 4 l'account
+   Mux.
 
 Da sapere: la zona `redergo.net` su Cloudflare antepone un `robots.txt` gestito
 con `Allow: /`. Lo staging resta chiuso grazie a `X-Robots-Tag` e al meta

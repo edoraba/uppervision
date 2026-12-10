@@ -1,0 +1,31 @@
+---
+/** Le ultime versioni salvate di un contenuto, con "Riprendi questa". */
+import { quando } from '../../lib/server/formato';
+
+interface Props {
+  revisioni: { id: string; motivo: string; creataIl: Date }[];
+  nota: string;
+}
+const { revisioni, nota } = Astro.props;
+const nomiMotivo: Record<string, string> = { creato: 'Creato', salvato: 'Salvato', pubblicato: 'Pubblicato', ripristinato: 'Versione ripresa' };
+---
+<section class="riquadro" aria-labelledby="versioni-titolo">
+  <h2 id="versioni-titolo">Versioni salvate</h2>
+  <p class="nota">{nota}</p>
+  {revisioni.length === 0 ? <p class="nota vuota-sotto">Ancora nessuna: la prima nasce al primo salvataggio.</p> : (
+    <table class="tabella">
+      <thead><tr><th>Quando</th><th>Cosa</th><th><span class="nascosto">Azione</span></th></tr></thead>
+      <tbody>
+        {revisioni.map((r, k) => (
+          <tr>
+            <td>{quando(r.creataIl)}</td>
+            <td>{nomiMotivo[r.motivo] ?? r.motivo}{k === 0 && ' (l’ultima)'}</td>
+            <td>{k > 0 && (
+              <form method="post"><input type="hidden" name="azione" value="revisione" /><input type="hidden" name="revisione" value={r.id} /><button class="link" type="submit">Riprendi questa</button></form>
+            )}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  )}
+</section>

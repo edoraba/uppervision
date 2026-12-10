@@ -5,7 +5,7 @@
  * stesso movimento della pagina lavoro (src/scripts/lavoro.ts): il titolo
  * sale lettera per lettera mentre l'otturatore si riapre.
  */
-import { sorgenti, type ChiaveFoto, altDi, misure } from '../../dati/foto';
+import { sorgenti, type Foto, altDi, misure, stileFuoco } from '../../dati/foto';
 
 interface Props {
   /** Il percorso sopra il titolo: voci con o senza link. */
@@ -14,7 +14,7 @@ interface Props {
   titolo: string;
   apertura?: string;
   dati?: { dt: string; dd: string; href?: string }[];
-  foto?: ChiaveFoto;
+  foto?: Foto;
 }
 const { percorso, titolo, apertura, dati = [], foto } = Astro.props;
 const f = foto ? sorgenti(foto) : null;
@@ -35,6 +35,6 @@ const f = foto ? sorgenti(foto) : null;
 </section>
 {f && foto && (
   <figure class="l-foto" data-l-foto>
-    <img src={f.src} srcset={f.srcset} sizes="100vw" alt={altDi(foto)} {...misure(foto)} fetchpriority="high" decoding="async" />
+    <img src={f.src} srcset={f.srcset} sizes="100vw" alt={altDi(foto)} {...misure(foto)} style={stileFuoco(foto)} fetchpriority="high" decoding="async" />
   </figure>
 )}

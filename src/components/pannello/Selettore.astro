@@ -1,0 +1,33 @@
+---
+/**
+ * Il selettore delle foto del pannello (src/scripts/pannello/selettore.ts):
+ * la finestra per scegliere dalla libreria o caricare, e la libreria stessa
+ * in JSON. Uno per pagina, lo usano lavori, testi e squadra.
+ */
+import Icona from '../Icona.astro';
+import { elencoFoto, miniatura } from '../../lib/server/media/deposito';
+
+const libreria = (await elencoFoto()).map((m) => ({ id: m.id, mini: miniatura(m), alt: m.testoAlternativo ?? '', nome: m.nomeOriginale, w: m.larghezza, h: m.altezza }));
+// il JSON dentro <script type="application/json">: "<" diventa \u003c, così un testo non chiude il tag
+const json = JSON.stringify(libreria).replace(/</g, '\\u003c');
+---
+<dialog class="scegli" data-selettore aria-labelledby="scegli-titolo">
+  <div class="scegli-testa">
+    <h2 id="scegli-titolo" data-scegli-titolo>Scegli le foto</h2>
+    <button type="button" class="link" data-scegli-chiudi aria-label="Chiudi"><Icona nome="chiudi" class="ic" /></button>
+  </div>
+  <div class="scegli-carica">
+    <label class="bottone secondo"><Icona nome="carica" class="ic" /> Carica nuove foto<input type="file" accept="image/jpeg,image/png,image/webp,image/avif" multiple hidden data-scegli-file /></label>
+    <input type="search" placeholder="Cerca per testo alternativo o nome del file" aria-label="Cerca tra le foto" data-scegli-cerca />
+    <span class="nota" data-scegli-stato aria-live="polite"></span>
+  </div>
+  <ul class="scegli-griglia" data-scegli-griglia></ul>
+  <div class="scegli-piede">
+    <span class="nota" data-scegli-conta></span>
+    <button type="button" class="bottone secondo" data-scegli-chiudi>Annulla</button>
+    <button type="button" class="bottone" data-scegli-ok>Usa</button>
+  </div>
+</dialog>
+
+<script type="application/json" id="libreria" set:html={json} />
+<template data-icona-togli><Icona nome="chiudi" class="ic" /></template>

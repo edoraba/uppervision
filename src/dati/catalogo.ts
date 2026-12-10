@@ -1,4 +1,4 @@
-import type { ChiaveFoto, Foto } from './foto';
+import type { Foto } from './foto';
 
 /**
  * Servizi, settori e lavori. Servizi e settori sono STRUTTURA (indirizzo, posto
@@ -24,7 +24,7 @@ export interface Servizio {
   breve: string;
   descrizione: string;
   voci: string[];
-  foto: ChiaveFoto;
+  foto: Foto;
 }
 
 export const SERVIZI: Servizio[] = [
@@ -84,7 +84,7 @@ export interface Settore {
   slug: string;
   titolo: string;
   breve: string;
-  foto: ChiaveFoto;
+  foto: Foto;
   /** Settore nuovo, da confermare con il cliente (domanda 3 di ALBERATURA). */
   daConfermare?: boolean;
 }

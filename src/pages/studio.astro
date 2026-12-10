@@ -6,15 +6,21 @@
  * Mancano dal cliente, e non si inventano: le persone della squadra oltre al
  * fondatore, i modelli dei droni, gli attestati ENAC/EASA e l'iscrizione
  * all'Ordine. Il blocco delle certificazioni entra quando arrivano.
+ *
+ * Su richiesta (fase 3 del CMS): metodo, strumenti e clienti si cambiano dal
+ * pannello e la pagina li legge alla visita, in cache come le altre.
  */
 import Base from '../layouts/Base.astro';
 import Capo from '../components/pagine/Capo.astro';
 import Richiesta from '../components/pagine/Richiesta.astro';
-import { METODO, STRUMENTI, STUDIO, clienti, due, percorso, servizi, settori } from '../lib/contenuti';
+import { STUDIO, cachePubblica, clienti, due, metodo, percorso, servizi, settori, strumenti } from '../lib/contenuti';
 import '../styles/lavoro.css';
 import '../styles/pagine.css';
 
+export const prerender = false;
+cachePubblica(Astro.response.headers);
 const anni = new Date().getFullYear() - STUDIO.fondazione;
+const CLIENTI = clienti();
 const sito = Astro.site ?? new URL('http://localhost:4321');
 const dati = [
   {
@@ -66,7 +72,7 @@ const dati = [
   <section class="p-blocco griglia" aria-labelledby="metodo-titolo">
     <h2 class="etichetta" id="metodo-titolo">Metodo</h2>
     <ol class="p-fasi">
-      {METODO.fasi.map((f, i) => (
+      {metodo().fasi.map((f, i) => (
         <li>
           <span class="n">{due(i + 1)}</span>
           <h3>{f.titolo}</h3>
@@ -79,15 +85,17 @@ const dati = [
   <section class="p-blocco griglia" aria-labelledby="strumenti-titolo">
     <h2 class="etichetta" id="strumenti-titolo">Strumenti</h2>
     <ul class="p-strumenti">
-      {STRUMENTI.map((s) => <li><h3>{s.titolo}</h3><p>{s.testo}</p></li>)}
+      {strumenti().map((s) => <li><h3>{s.titolo}</h3><p>{s.testo}</p></li>)}
     </ul>
   </section>
 
-  <section class="p-blocco griglia" aria-labelledby="clienti-titolo">
-    <h2 class="etichetta" id="clienti-titolo">Clienti</h2>
-    <ul class="p-clienti">{clienti().map((c) => <li>{c}</li>)}</ul>
-    <a class="vedi p-tutti" href={percorso.lavori}>Tutti i lavori</a>
-  </section>
+  {CLIENTI.length > 0 && (
+    <section class="p-blocco griglia" aria-labelledby="clienti-titolo">
+      <h2 class="etichetta" id="clienti-titolo">Clienti</h2>
+      <ul class="p-clienti">{CLIENTI.map((c) => <li>{c}</li>)}</ul>
+      <a class="vedi p-tutti" href={percorso.lavori}>Tutti i lavori</a>
+    </section>
+  )}
 
   <Richiesta frase="Avete un luogo <em>da guardare</em>? Partiamo da lì." href={percorso.contatti} />
 </Base>

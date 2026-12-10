@@ -22,6 +22,13 @@
       "when": 1796926131892,
       "tag": "0002_lavori",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1796930419337,
+      "tag": "0003_contenuti_squadra",
+      "breakpoints": true
     }
   ]
 }

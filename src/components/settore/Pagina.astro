@@ -1,0 +1,107 @@
+---
+/**
+ * La pagina di un settore, la stessa per il sito e per l'anteprima del
+ * pannello (fase 3 del CMS). Prima stava in src/pages/settori/[slug].astro.
+ *
+ * Pagina di un settore (template "Settore" di docs/PAGINE.md): il problema
+ * tipico di quel cliente, le tecniche che servono, i lavori del settore
+ * (automatici), il preventivo. I clienti del settore arrivano quando il
+ * cliente ci dà il permesso di citarli. Testi di prova in src/dati/pagine.ts.
+ */
+import Base from '../../layouts/Base.astro';
+import Capo from '../../components/pagine/Capo.astro';
+import Collegati from '../../components/pagine/Collegati.astro';
+import Richiesta from '../../components/pagine/Richiesta.astro';
+import { sorgenti, misure } from '../../dati/foto';
+import { lavoriDelSettore, nomeServizio, percorso, servizio, settori, type PaginaSettore, type Settore } from '../../lib/contenuti';
+import '../../styles/lavoro.css';
+import '../../styles/pagine.css';
+import Icona from '../../components/Icona.astro';
+
+interface Props {
+  settore: Settore;
+  pagina: PaginaSettore;
+  /** l'anteprima del pannello: una fascia dice che non è ancora sul sito */
+  anteprima?: { indietro: string; stato: string; vivo?: boolean } | null;
+}
+const { settore: s, pagina: p, anteprima = null } = Astro.props;
+const tutti = settori();
+const k = tutti.findIndex((x) => x.slug === s.slug);
+const dopo = tutti[(k + 1) % tutti.length]!;
+const tecniche = p.servizi.map((x) => ({ ...x, s: servizio(x.slug) })).filter((x) => x.s !== undefined);
+const suoi = await lavoriDelSettore(s.slug);
+
+const sito = Astro.site ?? new URL('http://localhost:4321');
+const assoluto = (path: string) => new URL(path, sito).href;
+const dati = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'Service',
+    name: `Riprese e rilievi con drone per ${s.titolo.toLowerCase()}`,
+    description: `${s.breve}. ${p.problema}`,
+    provider: { '@type': 'ProfessionalService', name: 'Uppervision', url: assoluto('/') },
+    audience: { '@type': 'BusinessAudience', name: s.titolo },
+    url: assoluto(percorso.settore(s.slug)),
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'Settori', item: assoluto(percorso.settori) },
+      { '@type': 'ListItem', position: 2, name: s.titolo },
+    ],
+  },
+];
+---
+<Base
+  noindex={Boolean(anteprima)} quieto={Boolean(anteprima?.vivo)}
+  titolo={p.seoTitolo ?? `${s.titolo}: riprese e rilievi con drone`}
+  descrizione={p.seoDescrizione ?? `${s.breve}. Uppervision, Torino: riprese, fotografia e rilievi con drone per ${s.titolo.toLowerCase()}.`}
+  datiStrutturati={dati}
+>
+  {anteprima && !anteprima.vivo && (
+    <div class="l-anteprima" role="status">
+      <p><strong>Anteprima</strong> {anteprima.stato}</p>
+      <a href={anteprima.indietro}>Torna alla dashboard</a>
+    </div>
+  )}
+
+  <Capo
+    percorso={[{ titolo: 'Settori', href: percorso.settori }, { titolo: s.titolo }]}
+    titolo={s.titolo}
+    apertura={s.breve + '.'}
+    dati={[
+      { dt: 'Tecniche', dd: tecniche.map((x) => x.s!.titolo).join(', ') },
+      { dt: 'Lavori', dd: `${suoi.length} in archivio`, href: percorso.lavori },
+    ]}
+    foto={s.foto}
+  />
+
+  <section class="p-blocco griglia" aria-labelledby="problema-titolo">
+    <h2 class="etichetta" id="problema-titolo">Il punto</h2>
+    <p class="p-frase" data-righe>{p.problema}</p>
+  </section>
+
+  <section class="p-blocco griglia" aria-labelledby="tecniche-titolo">
+    <h2 class="etichetta" id="tecniche-titolo">Cosa serve</h2>
+    <ul class="p-righe">
+      {tecniche.map((x) => (
+        <li><a href={percorso.servizio(x.slug)}><span class="t">{nomeServizio(x.s!)}</span><span class="d">{x.perche}</span><Icona nome="freccia-destra" class="freccia" /></a></li>
+      ))}
+    </ul>
+  </section>
+
+  <Collegati lavori={suoi} titolo="Lavori del settore" />
+
+  <Richiesta frase={`Lavorate nel settore <em>${s.titolo.toLowerCase()}</em>? Parliamone.`} href={`${percorso.contatti}?settore=${s.slug}`} />
+
+  <a class="l-prossimo griglia" href={percorso.settore(dopo.slug)}>
+    <span class="etichetta">Prossimo settore</span>
+    <span class="t">{dopo.titolo}</span>
+    <span class="f"><img {...misure(dopo.foto)} src={sorgenti(dopo.foto, 1200).src} alt="" loading="lazy" decoding="async" /></span>
+  </a>
+</Base>
+
+<script>
+  import '../../scripts/lavoro';
+</script>

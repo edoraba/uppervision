@@ -50,4 +50,11 @@ export const NOMI_AZIONI: Record<string, string> = {
   'lavoro.revisione': 'Versione di un lavoro ripresa',
   'lavori.ordinati': 'Ordine dei lavori cambiato',
   'lavori.importati': 'Lavori di prova importati',
+  'contenuto.salvato': 'Testo salvato in bozza',
+  'contenuto.pubblicato': 'Testo pubblicato',
+  'contenuto.revisione': 'Versione di un testo ripresa',
+  'persona.creata': 'Persona aggiunta alla squadra',
+  'persona.salvata': 'Persona della squadra salvata',
+  'persona.eliminata': 'Persona tolta dalla squadra',
+  'persone.ordinate': 'Ordine della squadra cambiato',
 };

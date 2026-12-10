@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Lab Squadra B. Ritratti</title>
+<link href="https://fonts.googleapis.com/css2?family=Host+Grotesk:wght@300..500&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="comune.css" />
+<link rel="stylesheet" href="piedi.css" />
+<link rel="stylesheet" href="squadra.css" />
+<script src="vendor/gsap.min.js" defer></script>
+<script src="vendor/ScrollTrigger.min.js" defer></script>
+<script src="vendor/CustomEase.min.js" defer></script>
+<script type="module" src="squadra.js"></script>
+</head>
+<body data-prova="b">
+<main>
+  <section class="sq" aria-labelledby="sq-titolo">
+    <div class="nota-lab"><b>B. Ritratti.</b> Una griglia di ritratti a tre colonne, con la colonna di sinistra ferma: chi siamo in una frase e i conti veri (architetti, piloti, dal). I ritratti salgono come una tenda entrando; puntando, il mirino si stringe sulla persona. Riferimenti: KWP+Partners, Humans (Awwwards); griglia svizzera di ritratti con colonna fissa.</div>
+    <div class="griglia sq-capo">
+      <p class="etichetta">Squadra</p>
+      <h2 id="sq-titolo">Chi guarda i luoghi <em>con noi</em>.</h2>
+      <p class="conta">Persone di prova,<br />tranne il fondatore</p>
+    </div>
+    <div class="griglia sqb-corpo">
+      <div class="sqb-lato"><h2>Architetti e piloti, nella stessa squadra.</h2><dl data-conta></dl></div>
+      <ul class="sqb-griglia" data-griglia></ul>
+    </div>
+  </section>
+</main>
+</body>
+</html>

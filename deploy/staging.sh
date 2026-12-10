@@ -36,10 +36,13 @@ sleep 1
 AMBIENTE=staging
 . "$SITE_PATH/deploy/database.sh"
 
+# Riquadri: il sito si mostra in un iframe solo dentro se stesso
+# (frame-ancestors 'self', X-Frame-Options SAMEORIGIN): serve all'anteprima
+# dal vivo della dashboard, e resta chiuso agli altri siti.
 # CSP: script e caratteri tutti nostri (Host Grotesk servito da noi; le prove
 # di public/lab, che usavano Fontshare e Google Fonts, sono state tolte il
 # 10-12-2026). Foto ancora dal CDN di Wix finche' non arriva la pipeline immagini.
-CSP="default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://static.wixstatic.com; font-src 'self'; connect-src 'self'; worker-src 'self' blob:; form-action 'self'"
+CSP="default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://static.wixstatic.com; font-src 'self'; connect-src 'self'; worker-src 'self' blob:; form-action 'self'"
 
 # Router Traefik web + websecure -> unico service, porta interna 4321.
 # Middleware: compress (brotli/gzip, mai sui video: perderebbero le richieste Range),
@@ -56,7 +59,7 @@ docker create --name "$CONTAINER" --restart unless-stopped \
   -l "traefik.http.middlewares.uppervision-compress.compress.excludedcontenttypes=video/mp4,video/webm" \
   -l "traefik.http.middlewares.uppervision-noindex.headers.customresponseheaders.X-Robots-Tag=noindex, nofollow" \
   -l "traefik.http.middlewares.uppervision-sec.headers.contentTypeNosniff=true" \
-  -l "traefik.http.middlewares.uppervision-sec.headers.frameDeny=true" \
+  -l "traefik.http.middlewares.uppervision-sec.headers.customFrameOptionsValue=SAMEORIGIN" \
   -l "traefik.http.middlewares.uppervision-sec.headers.referrerPolicy=strict-origin-when-cross-origin" \
   -l "traefik.http.middlewares.uppervision-sec.headers.customresponseheaders.Permissions-Policy=camera=(), microphone=(), geolocation=(), browsing-topics=()" \
   -l "traefik.http.middlewares.uppervision-sec.headers.contentSecurityPolicy=$CSP" \

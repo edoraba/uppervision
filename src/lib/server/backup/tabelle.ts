@@ -96,6 +96,8 @@ export function tabelleDaSalvare(): TabellaDaSalvare[] {
     voce('media', schema.media, schema.media.id),
     voce('registro', schema.registro, schema.registro.id),
     voce('lavori', schema.lavori, schema.lavori.id),
+    voce('contenuti', schema.contenuti, schema.contenuti.chiave),
+    voce('persone', schema.persone, schema.persone.id),
     voce('usi_media', schema.usiMedia, schema.usiMedia.mediaId),
     voce('revisioni', schema.revisioni, schema.revisioni.id),
   ];

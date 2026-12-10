@@ -61,10 +61,10 @@ if (Astro.request.method === 'POST') {
 <Pannello titolo="Accedi">
   <div class="accesso">
     <Fragment set:html={marchioSVG({ classe: 'segno' })} />
-    <h1>Pannello</h1>
+    <h1>Dashboard</h1>
     <p class="nota">Uppervision. Lavori, testi e foto del sito.</p>
     {stato === 'manca' && (
-      <p class="avviso info">Il pannello non ha ancora un account: mancano ADMIN_EMAIL e ADMIN_PASSWORD sul server.</p>
+      <p class="avviso info">La dashboard non ha ancora un account: mancano ADMIN_EMAIL e ADMIN_PASSWORD sul server.</p>
     )}
     {!errore && Astro.url.searchParams.get('uscito') === 'conferma' && (
       <p class="avviso errore" role="alert">Troppe password di conferma sbagliate: per sicurezza sei uscito. Rientra con email e password.</p>

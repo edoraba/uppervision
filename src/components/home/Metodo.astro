@@ -5,13 +5,13 @@
  * fasi scorrono in grande e quella raggiunta si scurisce. Il filo ciano sotto
  * la foto segna dove siamo. Sotto, quello che si consegna.
  * Nata in prove/metodo-a.html (Opaline, PDA e ZZDP come riferimenti).
- * Testi in src/dati/pagine.ts (METODO), condivisi con la pagina Studio.
+ * Testi dal pannello (metodo(), src/lib/contenuti), condivisi con la pagina Studio.
  * Movimento in src/scripts/home/home.ts.
  */
-import { METODO, due } from '../../lib/contenuti';
+import { due, metodo } from '../../lib/contenuti';
 import { sorgenti, misure } from '../../dati/foto';
 
-const { fasi: FASI, consegne: CONSEGNE } = METODO;
+const { fasi: FASI, consegne: CONSEGNE } = metodo();
 ---
 <section class="metodo" id="metodo" aria-labelledby="metodo-titolo" data-metodo>
   <div class="apri griglia">

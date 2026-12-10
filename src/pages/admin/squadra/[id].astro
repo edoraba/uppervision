@@ -1,0 +1,147 @@
+---
+/**
+ * La scheda di una persona della squadra. Si salva e, se è visibile, esce
+ * subito in Studio. Attestato e iscrizione all'Ordine sono facoltativi: si
+ * mostrano solo se compilati.
+ */
+export const prerender = false;
+
+import Pannello from '../../../layouts/Pannello.astro';
+import Icona from '../../../components/Icona.astro';
+import Selettore from '../../../components/pannello/Selettore.astro';
+import SceltaFoto from '../../../components/pannello/SceltaFoto.astro';
+import { percorso } from '../../../lib/contenuti';
+import type { EsitoSvuotamento } from '../../../lib/server/cache';
+import { ErroreContenuti, datiPersona, eliminaPersona, salvaPersona, trovaPersona } from '../../../lib/server/contenuti/deposito';
+import { leggiModuloPersona } from '../../../lib/server/contenuti/modulo';
+import type { DatiPersona } from '../../../lib/server/contenuti/dati';
+import { ipDi, testo } from '../../../lib/server/richiesta';
+
+const id = Astro.params.id ?? '';
+let riga = await trovaPersona(id);
+if (!riga) return new Response('Persona non trovata', { status: 404 });
+
+const cache = (e: EsitoSvuotamento | null) => (!e || e.spento || e.ok ? '' : '&cache=errore');
+let errore: string | null = null;
+let inviati: ReturnType<typeof leggiModuloPersona> | null = null;
+
+if (Astro.request.method === 'POST') {
+  const modulo = await Astro.request.formData();
+  const azione = testo(modulo, 'azione');
+  const ipHash = ipDi(Astro);
+  try {
+    if (azione === 'salva') {
+      inviati = leggiModuloPersona(modulo);
+      const e = await salvaPersona(id, inviati.dati, inviati.visibile, ipHash);
+      return Astro.redirect(`/admin/squadra/${id}/?salvata=1${cache(e)}`, 303);
+    }
+    if (azione === 'elimina') {
+      if (testo(modulo, 'conferma') !== 'si') errore = 'Per togliere la persona spunta la conferma.';
+      else {
+        await eliminaPersona(id, ipHash);
+        return Astro.redirect('/admin/squadra/?eliminata=1', 303);
+      }
+    }
+  } catch (e) {
+    if (!(e instanceof ErroreContenuti)) throw e;
+    errore = e.message;
+  }
+  riga = (await trovaPersona(id))!;
+}
+
+const d = (inviati?.dati as DatiPersona | undefined) ?? datiPersona(riga);
+const visibile = inviati ? inviati.visibile : riga.visibile;
+const q = Astro.url.searchParams;
+---
+<Pannello titolo={d.nome} sezione="squadra">
+  <div class="testa-pagina">
+    <div>
+      <p><a href="/admin/squadra/">Squadra</a></p>
+      <h1>{d.nome}</h1>
+      <p class="segni">{riga.visibile ? <span class="stato pubblicato">Visibile in Studio</span> : <span class="stato bozza">Nascosta</span>}</p>
+    </div>
+    <div class="riga-bottoni">
+      {riga.visibile && <a class="bottone secondo" href={percorso.studio} target="_blank" rel="noopener">Vedi sul sito</a>}
+    </div>
+  </div>
+
+  {q.has('nuova') && <p class="avviso ok" role="status">Persona aggiunta, per ora nascosta. Completa la scheda e spunta "Visibile in Studio".</p>}
+  {q.has('salvata') && <p class="avviso ok" role="status">Salvata. {riga.visibile ? 'Il sito mostra questa versione.' : 'Resta nascosta finché non spunti "Visibile in Studio".'}</p>}
+  {q.get('cache') === 'errore' && <p class="avviso errore" role="alert">Salvata, ma Cloudflare non ha svuotato la cache: si riprova da solo ogni cinque minuti.</p>}
+  {errore && <p class="avviso errore" role="alert">{errore}</p>}
+
+  <form class="lavoro-modulo" method="post" data-modulo-testi>
+    <input type="hidden" name="azione" value="salva" />
+    <div class="lavoro-principale">
+      <section class="riquadro">
+        <h2>Chi è</h2>
+        <div class="due-colonne">
+          <div class="campo">
+            <label for="nome">Nome e cognome</label>
+            <input id="nome" name="nome" value={d.nome} maxlength="80" required />
+          </div>
+          <div class="campo">
+            <label for="ruolo">Ruolo</label>
+            <input id="ruolo" name="ruolo" value={d.ruolo} maxlength="80" list="ruoli" required />
+            <datalist id="ruoli">
+              <option value="Architetto"></option>
+              <option value="Architetta"></option>
+              <option value="Pilota SAPR"></option>
+              <option value="Architetto e pilota SAPR"></option>
+              <option value="Architetta e pilota SAPR"></option>
+            </datalist>
+          </div>
+        </div>
+        <div class="campo">
+          <label for="riga">Una riga su di sé <small>(facoltativa)</small></label>
+          <textarea id="riga" name="riga" maxlength="200" rows="2" placeholder="Cosa fa nella squadra, in una frase.">{d.riga ?? ''}</textarea>
+        </div>
+      </section>
+      <section class="riquadro">
+        <h2>Credenziali</h2>
+        <p class="nota">Facoltative: escono solo se compilate. Scrivile come sui documenti.</p>
+        <div class="due-colonne">
+          <div class="campo">
+            <label for="attestato">Attestato di pilota</label>
+            <input id="attestato" name="attestato" value={d.attestato ?? ''} maxlength="120" placeholder="ENAC, operatore UAS IT-..." />
+          </div>
+          <div class="campo">
+            <label for="albo">Iscrizione all’Ordine</label>
+            <input id="albo" name="albo" value={d.albo ?? ''} maxlength="120" placeholder="Ordine degli Architetti di Torino, n. ..." />
+          </div>
+        </div>
+      </section>
+    </div>
+    <aside class="lavoro-lato">
+      <section class="riquadro pubblica">
+        <h2>Salvare</h2>
+        <label class="spunta"><input type="checkbox" name="visibile" value="si" checked={visibile} /> Visibile in Studio</label>
+        <div class="riga-bottoni colonna">
+          <button class="bottone" type="submit">Salva</button>
+        </div>
+      </section>
+      <section class="riquadro">
+        <h2>Ritratto</h2>
+        <SceltaFoto nome="foto" valore={d.foto} titolo="Ritratto" vuota="Senza ritratto esce solo il nome." />
+      </section>
+    </aside>
+  </form>
+
+  <section class="riquadro zona-pericolo" aria-labelledby="pericolo-titolo">
+    <h2 id="pericolo-titolo">Togliere dalla squadra</h2>
+    <details class="pericoloso">
+      <summary>Togli per sempre</summary>
+      <form method="post" class="modulo">
+        <input type="hidden" name="azione" value="elimina" />
+        <label class="spunta"><input type="checkbox" name="conferma" value="si" required /> Confermo: la scheda si cancella. Il ritratto resta nella libreria delle foto.</label>
+        <div class="riga-bottoni"><button class="bottone pericolo" type="submit"><Icona nome="cestino" class="ic" /> Togli</button></div>
+      </form>
+    </details>
+  </section>
+
+  <Selettore />
+</Pannello>
+
+<script>
+  import '../../../scripts/pannello/testi';
+</script>

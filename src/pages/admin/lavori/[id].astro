@@ -12,6 +12,8 @@ export const prerender = false;
 
 import Pannello from '../../../layouts/Pannello.astro';
 import Icona from '../../../components/Icona.astro';
+import Selettore from '../../../components/pannello/Selettore.astro';
+import Vivo from '../../../components/pannello/Vivo.astro';
 import { FAMIGLIE, SERVIZI, SETTORI } from '../../../dati/catalogo';
 import { nomeServizio, percorso } from '../../../lib/contenuti';
 import { confermaPassword } from '../../../lib/server/auth/accesso';
@@ -25,6 +27,7 @@ import {
 import type { EsitoSvuotamento } from '../../../lib/server/cache';
 import { elencoFoto, miniatura } from '../../../lib/server/media/deposito';
 import { ipDi, testo } from '../../../lib/server/richiesta';
+import { leggiModuloLavoro as leggiModulo } from '../../../lib/server/lavori/modulo';
 
 const id = Astro.params.id ?? '';
 let riga = await trovaLavoro(id);
@@ -33,39 +36,6 @@ if (!riga) return new Response('Lavoro non trovato', { status: 404 });
 let errore: string | null = null;
 // quello che è stato inviato, per rimostrarlo dopo un errore
 let inviati = null as ReturnType<typeof leggiModulo> | null;
-
-/** Il modulo in dati del lavoro. Il corpo arriva come JSON dall'editor. */
-function leggiModulo(m: FormData) {
-  const t = (n: string, max = 500) => testo(m, n, max);
-  let corpo: unknown = null;
-  const grezzo = t('corpo', 400_000);
-  if (grezzo) {
-    try {
-      corpo = JSON.parse(grezzo);
-    } catch {
-      throw new ErroreLavori('Il testo "Il progetto" non si è salvato bene: ricarica la pagina e riprova.');
-    }
-  }
-  const anno = Number(t('anno', 4));
-  const dati = {
-    titolo: t('titolo', 120),
-    servizio: t('servizio', 60),
-    settore: t('settore', 60),
-    luogo: t('luogo', 80),
-    anno: Number.isInteger(anno) && anno > 0 ? anno : null,
-    cliente: t('cliente', 120),
-    clienteCitabile: m.get('clienteCitabile') === 'si',
-    copertina: t('copertina', 40) || null,
-    galleria: t('galleria', 2000).split(',').filter(Boolean),
-    corpo,
-    scheda: Object.fromEntries(CAMPI_SCHEDA.map((c) => [c.chiave, t(`scheda_${c.chiave}`, 160)])),
-    seoTitolo: t('seoTitolo', 70),
-    seoDescrizione: t('seoDescrizione', 170),
-    segnaposto: m.get('segnaposto') === 'si',
-  };
-  const c = Number(t('cornice', 1));
-  return { dati, slug: t('slug', 80), cornice: c >= 1 && c <= 3 ? c : null };
-}
 
 const messaggioCache = (e: EsitoSvuotamento | null) =>
   !e || e.spento || e.ok ? '' : '&cache=errore';
@@ -133,8 +103,6 @@ const modifiche = modificheDaPubblicare(l);
 const q = Astro.url.searchParams;
 const nomiStato = { pubblicato: 'Pubblicato', bozza: 'Bozza', archiviato: 'Archiviato' } as const;
 const nomiMotivo: Record<string, string> = { creato: 'Creato', salvato: 'Salvato', pubblicato: 'Pubblicato', ripristinato: 'Versione ripresa' };
-// il JSON dentro <script type="application/json">: "<" diventa <, così un testo non chiude il tag
-const json = (v: unknown) => JSON.stringify(v).replace(/</g, '\\u003c');
 ---
 <Pannello titolo={l.bozza.titolo} sezione="lavori">
   <div class="testa-pagina">
@@ -149,6 +117,7 @@ const json = (v: unknown) => JSON.stringify(v).replace(/</g, '\\u003c');
       </p>
     </div>
     <div class="riga-bottoni">
+      <button type="button" class="bottone secondo vivo-apri" data-vivo-apri aria-expanded="false"><Icona nome="occhio" class="ic" /> Anteprima dal vivo</button>
       {l.stato === 'pubblicato' && <a class="bottone secondo" href={percorso.lavoro(l.slug)} target="_blank" rel="noopener">Vedi sul sito</a>}
     </div>
   </div>
@@ -162,7 +131,7 @@ const json = (v: unknown) => JSON.stringify(v).replace(/</g, '\\u003c');
   {q.get('cache') === 'errore' && <p class="avviso errore" role="alert">Salvato, ma Cloudflare non ha svuotato la cache: si riprova da solo ogni cinque minuti, intanto il sito può mostrare la versione di prima.</p>}
   {errore && <p class="avviso errore" role="alert">{errore}</p>}
 
-  <form class="lavoro-modulo" method="post" id="modulo-lavoro" data-modulo-lavoro>
+  <form class="lavoro-modulo" method="post" id="modulo-lavoro" data-modulo-lavoro data-vivo={`lavoro:${id}`}>
     <div class="lavoro-principale">
       <div class="campo campo-titolo">
         <label for="titolo">Titolo</label>
@@ -381,28 +350,11 @@ const json = (v: unknown) => JSON.stringify(v).replace(/</g, '\\u003c');
     )}
   </section>
 
-  <dialog class="scegli" data-selettore aria-labelledby="scegli-titolo">
-    <div class="scegli-testa">
-      <h2 id="scegli-titolo" data-scegli-titolo>Scegli le foto</h2>
-      <button type="button" class="link" data-scegli-chiudi aria-label="Chiudi"><Icona nome="chiudi" class="ic" /></button>
-    </div>
-    <div class="scegli-carica">
-      <label class="bottone secondo"><Icona nome="carica" class="ic" /> Carica nuove foto<input type="file" accept="image/jpeg,image/png,image/webp,image/avif" multiple hidden data-scegli-file /></label>
-      <input type="search" placeholder="Cerca per testo alternativo o nome del file" aria-label="Cerca tra le foto" data-scegli-cerca />
-      <span class="nota" data-scegli-stato aria-live="polite"></span>
-    </div>
-    <ul class="scegli-griglia" data-scegli-griglia></ul>
-    <div class="scegli-piede">
-      <span class="nota" data-scegli-conta></span>
-      <button type="button" class="bottone secondo" data-scegli-chiudi>Annulla</button>
-      <button type="button" class="bottone" data-scegli-ok>Usa</button>
-    </div>
-  </dialog>
-
-  <script type="application/json" id="libreria" set:html={json(libreria)} />
-  <template data-icona-togli><Icona nome="chiudi" class="ic" /></template>
+  <Selettore />
+  <Vivo modulo="modulo-lavoro" />
 </Pannello>
 
 <script>
   import '../../../scripts/pannello/lavoro';
+  import '../../../scripts/pannello/vivo';
 </script>

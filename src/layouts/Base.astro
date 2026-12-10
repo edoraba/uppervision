@@ -24,9 +24,15 @@ interface Props {
   classe?: string;
   /** L'invito del piede, in HTML (un solo <em>). */
   invito?: string;
+  /**
+   * Senza movimento, come con reduced motion: l'anteprima dal vivo della
+   * dashboard ricarica la pagina a ogni modifica, e non deve rifare ogni volta
+   * apertura e otturatore (src/scripts/motore.ts, `ridotto`).
+   */
+  quieto?: boolean;
 }
 
-const { titolo, descrizione, immagine, datiStrutturati = [], noindex = false, classe, invito } = Astro.props;
+const { titolo, descrizione, immagine, datiStrutturati = [], noindex = false, classe, invito, quieto = false } = Astro.props;
 
 // PUBLIC_ENV vale 'prod' solo nella build di produzione. Ogni altra build
 // (locale, staging) resta chiusa ai motori con il noindex.
@@ -45,7 +51,7 @@ const jsonSicuro = (v: unknown) =>
   JSON.stringify(v).replace(/</g, '\\u003c').replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029');
 ---
 <!doctype html>
-<html lang="it" transition:animate="none">
+<html lang="it" transition:animate="none" data-quieto={quieto || undefined}>
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
