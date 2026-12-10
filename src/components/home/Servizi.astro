@@ -1,0 +1,36 @@
+---
+/**
+ * I servizi come un mazzo: carte sticky che si posano una sull'altra; quelle
+ * sotto si rimpiccioliscono e lasciano il bordo. Idea da CodegridPro
+ * (discovermarket), riscritta. Ogni carta porta alla pagina del servizio.
+ */
+import { FOTO, sorgenti } from '../../dati/foto';
+import { FAMIGLIE, due, percorso, servizi, titoloServizio } from '../../lib/contenuti';
+---
+<section class="servizi" id="servizi" aria-labelledby="servizi-titolo" data-notte>
+  <div class="griglia">
+    <div class="capo">
+      <p class="etichetta">Servizi</p>
+      <h2 id="servizi-titolo" data-righe>Cinque modi di <em>guardare</em> un luogo.</h2>
+      <p class="nota">Dalla ripresa per un marchio al rilievo per il progetto: stessa squadra, stesso occhio da architetti.</p>
+      <a class="vedi" href={percorso.servizi}>Tutti i servizi</a>
+    </div>
+    <div class="mazzo" data-mazzo>
+      {servizi().map((s, k) => (
+        <article class="carta">
+          <a class="faccia" href={percorso.servizio(s.slug)}>
+            <div class="foto"><img src={sorgenti(s.foto, 1600).src} srcset={sorgenti(s.foto, 1600).srcset} sizes="(min-width: 821px) 48vw, 100vw" alt={FOTO[s.foto].alt} loading="lazy" decoding="async" /></div>
+            <div class="testo">
+              <p class="num">{due(k + 1)}</p>
+              <h3 set:html={titoloServizio(s)} />
+              <p class="desc">{s.descrizione}</p>
+              <p class="famiglia">{FAMIGLIE[s.famiglia].titolo}</p>
+              <ul>{s.voci.map((v) => <li>{v}</li>)}</ul>
+              <span class="apri-carta" aria-hidden="true"><span class="rotola"><span>Scopri il servizio</span><span>Scopri il servizio</span></span><i class="freccia"></i></span>
+            </div>
+          </a>
+        </article>
+      ))}
+    </div>
+  </div>
+</section>

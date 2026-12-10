@@ -11,4 +11,5 @@ docs
 .env
 .env.*
 app.env
-# prove/ resta nel contesto: la build ne copia la Cornice come home (astro.config.ts)
+# il lab non entra nell'immagine: la home vera è in src/pages
+prove

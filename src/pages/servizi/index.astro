@@ -1,0 +1,16 @@
+---
+import Base from '../../layouts/Base.astro';
+import Arrivo from '../../components/Arrivo.astro';
+import { FAMIGLIE, nomeServizio, percorso, servizi } from '../../lib/contenuti';
+import '../../styles/lavoro.css';
+---
+<Base titolo="Servizi" descrizione="Riprese aeree e video, fotografia, fotogrammetria, rilievi laser scanner e ispezioni con drone: i servizi di Uppervision a Torino.">
+  <Arrivo
+    etichetta="Servizi"
+    titolo="Cinque modi di <em>guardare</em> un luogo."
+    breve="Dalla ripresa per un marchio al rilievo per il progetto: stessa squadra, stesso occhio da architetti."
+    foto="fiumeOrto"
+    figli={servizi().map((s) => ({ titolo: nomeServizio(s), href: percorso.servizio(s.slug), nota: FAMIGLIE[s.famiglia].titolo }))}
+  />
+</Base>
+<script>import '../../scripts/lavoro';</script>

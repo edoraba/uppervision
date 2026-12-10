@@ -1,0 +1,93 @@
+/**
+ * Le foto del sito attuale, ancora dal CDN di Wix: servono gli originali dal
+ * cliente (domanda 4 di docs/ALBERATURA.md). Quando arrivano passano nella
+ * pipeline immagini (AVIF e WebP generate al caricamento, docs/ARCHITETTURA.md)
+ * e cambia solo questo file.
+ *
+ * `alt` descrive quello che si vede, non il lavoro: il titolo del lavoro sta
+ * già accanto all'immagine.
+ */
+export const FOTO = {
+  barcaNotte: {
+    file: 'adfa9a_1897cdb87e1042f391a9fcec8d274e28~mv2_d_2902_2108_s_2.jpg',
+    alt: 'Una barca a motore lascia una scia bianca sul mare scuro, vista dall’alto',
+    w: 2902, h: 2108,
+  },
+  reggia: {
+    file: 'adfa9a_b6eab92fa32c4f9ca6eda45573ad7c91~mv2_d_2500_1429_s_2.jpg',
+    alt: 'Una residenza storica con il suo parco disegnato, ripresa dal drone',
+    w: 2500, h: 1429,
+  },
+  fiumeOrto: {
+    file: 'adfa9a_bc0f3fd6bbd74444879b819a0099c859~mv2_d_2500_1215_s_2.jpg',
+    alt: 'Ortofoto di un tratto di fiume con il tracciato dell’alveo segnato in azzurro',
+    w: 2500, h: 1215,
+  },
+  landArt: {
+    file: 'adfa9a_69d31fafa5904d8db3f510857bca962e~mv2_d_2500_1710_s_2.jpg',
+    alt: 'Tre cerchi tracciati in un campo, visti dall’alto tra strade e vigneti',
+    w: 2500, h: 1710,
+  },
+  cascina: {
+    file: 'adfa9a_aaa7acec3d1a4efcb36f392db651c25b~mv2_d_2500_1658_s_2.jpg',
+    alt: 'Una cascina a corte in mezzo ai campi, vista dall’alto',
+    w: 2500, h: 1658,
+  },
+  yachtZenit: {
+    file: 'adfa9a_2c205840c72f408c9c5b9362cba1022d~mv2_d_3283_1847_s_2.jpg',
+    alt: 'Il ponte di uno yacht a motore sull’acqua turchese, ripreso dalla verticale',
+    w: 3283, h: 1847,
+  },
+  vela: {
+    file: 'adfa9a_aa1f71754ab645ef8a8f0bad79485cd2~mv2_d_2279_1273_s_2.jpg',
+    alt: 'Una barca a vela con lo spinnaker fucsia sul mare blu, vista dall’alto',
+    w: 2279, h: 1273,
+  },
+  villa: {
+    file: 'adfa9a_3a88c8fcd0d54663bd77bb3a3f8e9fcf~mv2_d_2800_1867_s_2.jpg',
+    alt: 'Il tetto piano di una casa con la piscina scura, immersa nel verde',
+    w: 2800, h: 1867,
+  },
+  capannoni: {
+    file: 'adfa9a_f3b900e749de417c94989da0e7cac0b3~mv2.jpg',
+    alt: 'Coperture di capannoni industriali in fila, viste dal drone',
+    w: 2000, h: 1333,
+  },
+  neve: {
+    file: 'adfa9a_ffbc0e6e00fc41df8d1010f0b71e694c~mv2.jpg',
+    alt: 'Un pendio innevato con alberi radi, visto dall’alto',
+    w: 2000, h: 1333,
+  },
+  cava: {
+    file: 'adfa9a_2b75b3ba7d08421a92054d8a72b3dc22~mv2_d_2500_1405_s_2.jpg',
+    alt: 'Una cava di ghiaia accanto al fiume e alla strada, vista dall’alto',
+    w: 2500, h: 1405,
+  },
+  laguna: {
+    file: 'adfa9a_1fd5cf47356c40f5afe71b362ad3c955~mv2_d_2292_1284_s_2.jpg',
+    alt: 'Canali d’acqua che disegnano isole di sabbia in una laguna',
+    w: 2292, h: 1284,
+  },
+} as const;
+
+export type ChiaveFoto = keyof typeof FOTO;
+
+/** URL Wix ridimensionato: lato lungo massimo `w`. */
+export function wix(chiave: ChiaveFoto, w = 1600) {
+  const { file } = FOTO[chiave];
+  return `https://static.wixstatic.com/media/${file}/v1/fit/w_${w},h_${w},q_85/${file}`;
+}
+
+const MISURE = [480, 800, 1200, 1600, 2400] as const;
+
+/** `src` e `srcset` per un'immagine, fino a `max` px di lato lungo. */
+export function sorgenti(chiave: ChiaveFoto, max = 2400) {
+  const misure = MISURE.filter((m) => m <= max);
+  return {
+    src: wix(chiave, misure.at(-1) ?? max),
+    srcset: misure.map((m) => `${wix(chiave, m)} ${m}w`).join(', '),
+  };
+}
+
+export const LOGO_PNG =
+  'https://static.wixstatic.com/media/adfa9a_2ee78a97d7b940f4adac8ea6c9b897e3~mv2.png/v1/fit/w_320,h_320,q_85/adfa9a_2ee78a97d7b940f4adac8ea6c9b897e3~mv2.png';

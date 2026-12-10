@@ -1,7 +1,11 @@
 ---
 import { ClientRouter } from 'astro:transitions';
 import '../styles/globale.css';
+import '../styles/telaio.css';
 import { organizzazione, titoloCompleto } from '../lib/seo';
+import Testa from '../components/telaio/Testa.astro';
+import Menu from '../components/telaio/Menu.astro';
+import Piede from '../components/telaio/Piede.astro';
 
 interface Props {
   /** Titolo della pagina, senza marchio. `null` solo per la home. */
@@ -14,9 +18,13 @@ interface Props {
   datiStrutturati?: Record<string, unknown>[];
   /** Forza noindex anche in produzione (ringraziamenti, anteprime). */
   noindex?: boolean;
+  /** Classe sul body, per le pagine con un impaginato proprio. */
+  classe?: string;
+  /** L'invito del piede, in HTML (un solo <em>). */
+  invito?: string;
 }
 
-const { titolo, descrizione, immagine, datiStrutturati = [], noindex = false } = Astro.props;
+const { titolo, descrizione, immagine, datiStrutturati = [], noindex = false, classe, invito } = Astro.props;
 
 // PUBLIC_ENV vale 'prod' solo nella build di produzione. Ogni altra build
 // (locale, staging) resta chiusa ai motori con il noindex.
@@ -29,7 +37,7 @@ const og = immagine ? new URL(immagine, base).href : null;
 const jsonLd = [organizzazione(base), ...datiStrutturati];
 ---
 <!doctype html>
-<html lang="it">
+<html lang="it" transition:animate="none">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -39,6 +47,8 @@ const jsonLd = [organizzazione(base), ...datiStrutturati];
   {indicizzabile
     ? <meta name="robots" content="index, follow, max-image-preview:large, max-video-preview:-1" />
     : <meta name="robots" content="noindex, nofollow" />}
+  <meta name="theme-color" content="#f4f3ef" />
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
 
   <meta property="og:type" content="website" />
   <meta property="og:site_name" content="Uppervision" />
@@ -50,35 +60,37 @@ const jsonLd = [organizzazione(base), ...datiStrutturati];
   <meta name="twitter:card" content="summary_large_image" />
 
   <link rel="sitemap" href="/sitemap-index.xml" />
-  <!-- Icone, manifest e font: arrivano con la direzione visiva (vedi DESIGN.md). -->
+  <link rel="preload" href="/fonts/switzer-300-normal.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="/fonts/switzer-400-normal.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preconnect" href="https://static.wixstatic.com" />
   <slot name="head" />
 
   {indicizzabile && <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />}
 
-  <ClientRouter />
+  <ClientRouter fallback="swap" />
 
   <!-- Segna che il JS gira, PRIMA della prima pittura. File e non inline:
        la CSP blocca gli script inline. -->
   <script is:inline src="/js-attivo.js"></script>
 </head>
-<body>
+<body class={classe}>
   <a href="#contenuto" class="salta">Vai al contenuto</a>
-  <slot name="testata" />
-  <main id="contenuto" tabindex="-1">
-    <slot />
-  </main>
-  <slot name="piede" />
+  <div id="otturatore" class="otturatore" aria-hidden="true" transition:persist="otturatore"></div>
+  <slot name="apertura" />
+  <Testa />
+  <Menu />
+  <div class="pagina" data-pagina>
+    <main id="contenuto" tabindex="-1">
+      <slot />
+    </main>
+  </div>
+  <Piede {...(invito ? { invito } : {})} />
+  <div class="cursore" data-cursore aria-hidden="true">Avanti</div>
 
   <script>
-    import { avviaMovimento, fermaMovimento } from '../scripts/movimento';
-    // astro:page-load scatta al primo caricamento e dopo ogni transizione.
-    // Prima dello scambio si spegne quello che la pagina vecchia aveva acceso,
-    // e il documento nuovo riceve subito la classe .js.
-    document.addEventListener('astro:page-load', avviaMovimento);
-    document.addEventListener('astro:before-swap', (e) => {
-      fermaMovimento();
-      e.newDocument.documentElement.classList.add('js');
-    });
+    import { avvia } from '../scripts/motore';
+    import '../scripts/telaio';
+    avvia();
   </script>
 </body>
 </html>

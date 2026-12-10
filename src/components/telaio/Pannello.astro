@@ -1,0 +1,68 @@
+---
+/**
+ * Il pannello di Servizi e Settori: un foglio che scende dalla testata con
+ * le due tassonomie (i servizi nelle loro due famiglie, i settori) e una
+ * cornice sola che cambia foto sulla voce puntata. Niente un'immagine per
+ * voce: la foto sta nella cornice, le voci passano.
+ */
+import { FOTO, sorgenti } from '../../dati/foto';
+import { FAMIGLIE, percorso, serviziPerFamiglia, settori, titoloServizio, type Famiglia } from '../../lib/contenuti';
+
+const famiglie = (['rilievo', 'immagine'] as Famiglia[]).map((f) => ({ ...FAMIGLIE[f], chiave: f, voci: serviziPerFamiglia(f) }));
+const elencoSettori = settori();
+const primo = serviziPerFamiglia('rilievo')[0]!;
+const qui = Astro.url.pathname;
+---
+<div class="pannello" id="pannello" data-pannello hidden>
+  <div class="foglio griglia">
+    <div class="p-capo">
+      <p class="p-frase">Cinque modi di guardare un luogo, <em>sei campi</em> in cui li usiamo.</p>
+      <p class="p-hub">
+        <a class="vedi" href={percorso.servizi}>Tutti i servizi</a>
+        <a class="vedi" href={percorso.settori}>Tutti i settori</a>
+      </p>
+    </div>
+
+    <div class="p-col p-servizi" data-colonna="servizi">
+      {famiglie.map((f) => (
+        <div class="p-famiglia">
+          <p class="etichetta">{f.titolo}</p>
+          <ul>
+            {f.voci.map((s) => {
+              const { src } = sorgenti(s.foto, 800);
+              return (
+                <li>
+                  <a class="p-voce" href={percorso.servizio(s.slug)} data-foto={src} data-alt={FOTO[s.foto].alt} data-dida={s.breve} aria-current={qui === percorso.servizio(s.slug) ? 'page' : undefined}>
+                    <span set:html={titoloServizio(s)} />
+                  </a>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      ))}
+    </div>
+
+    <div class="p-col p-settori" data-colonna="settori">
+      <p class="etichetta">Settori</p>
+      <ul>
+        {elencoSettori.map((s) => (
+          <li>
+            <a class="p-voce" href={percorso.settore(s.slug)} data-foto={sorgenti(s.foto, 800).src} data-alt={FOTO[s.foto].alt} data-dida={s.breve} aria-current={qui === percorso.settore(s.slug) ? 'page' : undefined}>
+              <span>{s.titolo}</span>
+            </a>
+          </li>
+        ))}
+      </ul>
+    </div>
+
+    <figure class="p-cornice" aria-hidden="true">
+      <div class="p-foto" data-p-foto>
+        <img src={sorgenti(primo.foto, 800).src} alt="" decoding="async" loading="lazy" />
+      </div>
+      <div class="mirino"><i></i><i></i><i></i><i></i></div>
+      <figcaption class="etichetta" data-p-dida>{primo.breve}</figcaption>
+    </figure>
+  </div>
+</div>
+<div class="velo-pannello" data-velo-pannello aria-hidden="true"></div>

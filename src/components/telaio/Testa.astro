@@ -1,0 +1,51 @@
+---
+/**
+ * La testata. Su schermo largo: marchio, quattro voci, l'azione a destra.
+ * Servizi e Settori aprono lo stesso pannello (Pannello.astro): due
+ * tassonomie in un foglio solo, con una cornice che cambia foto. Su telefono:
+ * marchio e "Menu", che apre il menu a tende (Menu.astro).
+ * Movimento in src/scripts/telaio.ts.
+ */
+import { lavori, percorso } from '../../lib/contenuti';
+import Pannello from './Pannello.astro';
+
+const qui = Astro.url.pathname;
+const attiva = (href: string) => (href === '/' ? qui === '/' : qui.startsWith(href));
+const corrente = (href: string) => (qui === href ? 'page' : attiva(href) ? 'true' : undefined);
+---
+<header class="testa" data-testa>
+  <div class="testa-riga griglia">
+    <a class="logo" href="/" aria-label="Uppervision, home" aria-current={qui === '/' ? 'page' : undefined}>
+      <img src="/marchio.png" alt="Uppervision" width="80" height="42" />
+    </a>
+
+    <nav class="voci" aria-label="Principale">
+      <ul>
+        <li><a class="voce" href={percorso.lavori} aria-current={corrente(percorso.lavori)}><span class="rotola"><span>Lavori</span><span aria-hidden="true">Lavori</span></span><sup aria-hidden="true">{lavori().length}</sup></a></li>
+        <li>
+          <button class="voce" type="button" data-apri-pannello="servizi" aria-expanded="false" aria-controls="pannello" data-attiva={attiva(percorso.servizi) || undefined}>
+            <span class="rotola"><span>Servizi</span><span aria-hidden="true">Servizi</span></span><i class="segno" aria-hidden="true"></i>
+          </button>
+        </li>
+        <li>
+          <button class="voce" type="button" data-apri-pannello="settori" aria-expanded="false" aria-controls="pannello" data-attiva={attiva(percorso.settori) || undefined}>
+            <span class="rotola"><span>Settori</span><span aria-hidden="true">Settori</span></span><i class="segno" aria-hidden="true"></i>
+          </button>
+        </li>
+        <li><a class="voce" href={percorso.studio} aria-current={corrente(percorso.studio)}><span class="rotola"><span>Studio</span><span aria-hidden="true">Studio</span></span></a></li>
+      </ul>
+    </nav>
+
+    <div class="destra">
+      <a class="azione" href={percorso.contatti} aria-current={corrente(percorso.contatti)}>
+        <span class="rotola"><span>Chiedi un preventivo</span><span aria-hidden="true">Chiedi un preventivo</span></span>
+        <i class="freccia" aria-hidden="true"></i>
+      </a>
+      <button class="apri-menu" type="button" data-apri-menu aria-expanded="false" aria-controls="menu">
+        <span class="rotola"><span data-etichetta-menu>Menu</span><span aria-hidden="true" data-etichetta-menu>Menu</span></span>
+        <span class="linee" aria-hidden="true"><i></i><i></i></span>
+      </button>
+    </div>
+  </div>
+  <Pannello />
+</header>

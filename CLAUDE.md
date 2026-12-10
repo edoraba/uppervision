@@ -26,34 +26,43 @@ da un **mini CMS** (testi, foto, video, lavori): il CMS si progetta dopo, ma la 
 ## Stato
 
 - Base tecnica pronta: Astro 7, adapter Node, SEO di base, robots e noindex per
-  ambiente. La direzione visiva si costruisce nel lab (`prove/`); `DESIGN.md`
-  è ancora da scrivere e arriva prima delle pagine vere.
+  ambiente. **Art direction in [DESIGN.md](DESIGN.md)** (10-12-2026): Concept
+  Card, palette, caratteri, griglia, navigazione, movimento.
+- **Dal 10-12-2026 tutto è in Astro, anche la home.** Il lab (`prove/`) serve
+  solo a mostrare opzioni al cliente e non entra più nell'immagine Docker.
+  Fatti: home completa (sala, lavori con filtri, servizi a mazzo, settori,
+  metodo, studio), testata con pannello di Servizi e Settori, menu a tende su
+  telefono, piede a sipario, otturatore tra le pagine, pagina lavoro, 404.
+  Servizi, settori, studio, contatti, privacy e cookie sono pagine "in
+  arrivo" sul modello `src/components/Arrivo.astro`.
+- I contenuti passano tutti da `src/lib/contenuti/` (dati in `src/dati/`):
+  è lo strato che il CMS sostituirà. Lavori, clienti, testi del metodo e tre
+  settori sono segnaposto da confermare.
 - **Staging online dal 09-12-2026** su https://uppervision.redergo.net (hetzner3,
-  chiuso ai motori), sul modello di `piana`. La home è l'anteprima della Cornice
-  (vedi "Staging e deploy"). La produzione non è ancora in piedi.
+  chiuso ai motori), sul modello di `piana`. La produzione non è ancora in
+  piedi.
 - Alberatura in [docs/ALBERATURA.md](docs/ALBERATURA.md): **approvata il
   09-12-2026**. Inventario di pagine, template e regime in
   [docs/PAGINE.md](docs/PAGINE.md), **approvato il 09-12-2026**.
-- **Direzione di lavoro: la Cornice** (`prove/cornice.html` più
-  `prove/lavoro.html`), arrivata dopo tre giri di proposte: storia, scarti e
+- **Direzione di lavoro: la Cornice** (nata in `prove/cornice.html` e
+  `prove/lavoro.html`, ora in Astro), arrivata dopo tre giri di proposte: storia, scarti e
   animazioni portate in [docs/CONCEPT.md](docs/CONCEPT.md). Cosa vuole il
   cliente sta in "Direzione visiva" qui sotto.
 - **Solo italiano** (deciso il 09-12-2026): niente selettore di lingua, niente
   `hreflang`.
 - Statico e dinamico, CMS, video: [docs/ARCHITETTURA.md](docs/ARCHITETTURA.md).
 
-## Prossimi passi (ripresa dopo il 09-12-2026)
+## Prossimi passi (ripresa dopo il 10-12-2026)
 
-1. **Art direction in `DESIGN.md`**: palette, caratteri, griglia e Concept Card
-   presi dalla Cornice, con `awwwards` e `impeccable`. Proposta il 09-12-2026,
-   rimandata. Viene prima di ogni pagina vera.
-2. Nella griglia "Lavori" della Cornice la vela fucsia è ancora il primo
-   provino: da chiedere se spostarla, come è stato fatto per l'apertura.
-3. Pagine vere in Astro dopo `DESIGN.md`. Quando arriva la home vera si toglie
-   l'anteprima (`anteprimaCornice` in `astro.config.ts`) e `prove/` esce dal
-   contesto Docker.
+1. Sorgenti CodegridPro da chiedere al cliente: la lista con i titoli e a cosa
+   servono è in fondo a [docs/RICERCA.md](docs/RICERCA.md).
+2. Pagine vere al posto di quelle "in arrivo": servizio, settore, studio,
+   contatti (con il modulo di preventivo), privacy e cookie.
+3. Dal cliente: lavori veri, clienti citabili, testi del metodo, conferma dei
+   tre settori nuovi, credenziali ENAC e Ordine per il piede.
 4. Le foto arrivano ancora dal CDN di Wix: servono gli originali dal cliente
    (domanda 4 di [docs/ALBERATURA.md](docs/ALBERATURA.md)).
+5. Secondo giro di QA con `jury` quando ci sono contenuti veri.
 
 Da sapere: la zona `redergo.net` su Cloudflare antepone un `robots.txt` gestito
 con `Allow: /`. Lo staging resta chiuso grazie a `X-Robots-Tag` e al meta
@@ -129,11 +138,9 @@ Repo: [edoraba/uppervision](https://github.com/edoraba/uppervision), **pubblico*
   `~/sites/uppervision/staging/` sul server, `app.env` da
   `envergo pull --project uppervision --env staging`, poi lo script. Il deploy
   **fallisce** se lo staging risulta indicizzabile (header, meta, robots.txt).
-- **Anteprima del concept, temporanea**: finché la home vera non esiste,
-  `astro.config.ts` copia a fine build la Cornice di `prove/` (con la pagina
-  lavoro e i loro file) al posto del segnaposto, sempre noindex. `pnpm dev`
-  resta sul segnaposto. Per questo `prove/` sta nel contesto Docker. Si toglie
-  quando arriva la home vera.
+- L'anteprima temporanea della Cornice (copiata da `prove/` a fine build) è
+  stata tolta il 10-12-2026: la home è quella di `src/pages/index.astro` e
+  `prove/` è escluso da `.dockerignore`.
 
 ## Skill di design installate
 
@@ -156,9 +163,9 @@ Regola: si parte da una direzione decisa in brainstorming, si costruisce con
 
 ```bash
 pnpm install
-pnpm dev            # http://localhost:4321, la home è ancora il segnaposto
+pnpm dev            # http://localhost:4321
 pnpm check          # astro check, deve stare a zero errori
-pnpm build          # dist/client statico + dist/server/entry.mjs, home = Cornice
+pnpm build          # dist/client statico + dist/server/entry.mjs
 pnpm start          # serve la build come in produzione
 node .claude/skills/awwwards/scripts/serve.mjs prove --port 4410   # il lab
 ```

@@ -1,0 +1,14 @@
+---
+/**
+ * L'apertura del primo arrivo in home: i sei pezzi del marchio ruotano al loro
+ * posto, il foro si apre sul primo lavoro e l'obiettivo passa oltre lo schermo.
+ * Il ClientRouter la toglie dopo ogni cambio di pagina (motore.ts): si vede
+ * una volta sola. Senza JS non c'è (js-attivo.js mette la classe .js).
+ */
+import { marchioSVG } from '../../lib/marchio';
+---
+<div id="carica" class="carica" aria-hidden="true">
+  <div class="obiettivo" data-obiettivo set:html={marchioSVG()} />
+  <p class="nota">Imaging e rilievo con droni, dal 2010</p>
+  <p class="num" data-num>0</p>
+</div>

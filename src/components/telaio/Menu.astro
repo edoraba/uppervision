@@ -1,0 +1,71 @@
+---
+/**
+ * Il menu su telefono e tablet: due tende dai lati (scura, poi chiara), voci
+ * con la foto che si apre dal centro e il testo che entra da sinistra. Servizi
+ * e Settori si aprono sul posto con le loro voci. In fondo i recapiti diretti.
+ * Idea dal menu di CodegridPro (ilcapoproduction), riscritta.
+ */
+import { sorgenti } from '../../dati/foto';
+import { FAMIGLIE, STUDIO, navigazione, percorso, serviziPerFamiglia, settori, titoloServizio, type Famiglia } from '../../lib/contenuti';
+
+const FOTO_VOCE = { lavori: 'landArt', servizi: 'fiumeOrto', settori: 'yachtZenit', studio: 'villa', contatti: 'laguna' } as const;
+const qui = Astro.url.pathname;
+const sotto = {
+  servizi: (['rilievo', 'immagine'] as Famiglia[]).map((f) => ({
+    gruppo: FAMIGLIE[f].titolo,
+    voci: serviziPerFamiglia(f).map((s) => ({ html: titoloServizio(s), href: percorso.servizio(s.slug) })),
+  })),
+  settori: [{ gruppo: '', voci: settori().map((s) => ({ html: s.titolo, href: percorso.settore(s.slug) })) }],
+} as const;
+const tel = STUDIO.telefoni[0]!;
+---
+<div class="menu" id="menu" data-menu role="dialog" aria-modal="true" aria-label="Menu" hidden>
+  <div class="tenda tenda-1" aria-hidden="true"><i></i><i></i></div>
+  <div class="tenda tenda-2" aria-hidden="true"><i></i><i></i></div>
+  <div class="scorre" data-lenis-prevent>
+    <ul class="menu-voci">
+      {navigazione().map((v) => {
+        const figli = v.chiave === 'servizi' || v.chiave === 'settori' ? sotto[v.chiave] : null;
+        const foto = FOTO_VOCE[v.chiave];
+        return (
+          <li class="menu-voce" data-voce={v.chiave}>
+            <div class="riga griglia">
+              <span class="media"><img src={sorgenti(foto, 480).src} alt="" loading="lazy" decoding="async" /></span>
+              {figli ? (
+                <button class="copia" type="button" aria-expanded="false" aria-controls={`menu-${v.chiave}`} data-apri-sotto>
+                  <small>{v.frase}</small>
+                  <b>{v.titolo}<i class="piu" aria-hidden="true"></i></b>
+                </button>
+              ) : (
+                <a class="copia" href={v.href} aria-current={qui.startsWith(v.href) ? 'page' : undefined}>
+                  <small>{v.frase}</small>
+                  <b>{v.titolo}</b>
+                </a>
+              )}
+            </div>
+            {figli && (
+              <div class="sotto griglia" id={`menu-${v.chiave}`} data-sotto hidden>
+                <div class="sotto-dentro">
+                  {figli.map((g) => (
+                    <div class="sotto-gruppo">
+                      {g.gruppo && <p class="etichetta">{g.gruppo}</p>}
+                      <ul>
+                        {g.voci.map((x) => <li><a href={x.href} set:html={x.html} /></li>)}
+                      </ul>
+                    </div>
+                  ))}
+                  <a class="vedi" href={v.href}>Tutti i {v.titolo.toLowerCase()}</a>
+                </div>
+              </div>
+            )}
+          </li>
+        );
+      })}
+    </ul>
+    <div class="piede-menu griglia">
+      <a class="mail" href={`mailto:${STUDIO.email}`}>{STUDIO.email}</a>
+      <a class="tel servizio-link" href={`tel:${tel.numero.replaceAll(' ', '')}`}>{tel.numero}</a>
+      <p class="social">{STUDIO.social.map((s) => <a class="servizio-link" href={s.href} rel="noopener">{s.nome}</a>)}</p>
+    </div>
+  </div>
+</div>

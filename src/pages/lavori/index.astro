@@ -1,0 +1,18 @@
+---
+import Base from '../../layouts/Base.astro';
+import Lavori from '../../components/home/Lavori.astro';
+import '../../styles/home.css';
+import '../../styles/lavoro.css';
+---
+<Base
+  titolo="Lavori"
+  descrizione="I lavori di Uppervision: riprese aeree, fotografia di architettura, fotogrammetria, rilievi laser scanner e ispezioni con drone, da Torino."
+  classe="pagina-lavori"
+>
+  <div class="spazio-testa"></div>
+  <Lavori inHome={false} />
+</Base>
+
+<script>
+  import '../../scripts/home/home';
+</script>

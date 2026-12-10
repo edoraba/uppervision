@@ -1,6 +1,4 @@
-import { cp, readFile, writeFile } from 'node:fs/promises';
 import { defineConfig } from 'astro/config';
-import type { AstroIntegration } from 'astro';
 import node from '@astrojs/node';
 import sitemap from '@astrojs/sitemap';
 
@@ -9,42 +7,6 @@ import sitemap from '@astrojs/sitemap';
 // accende indicizzazione e sitemap. Lo staging resta chiuso ai motori.
 const SITE = process.env.SITE_URL ?? 'http://localhost:4321';
 const PROD = process.env.PUBLIC_ENV === 'prod';
-
-/**
- * Anteprima del concept, TEMPORANEA. Finche' le pagine vere non esistono, la
- * home della build e' la Cornice del lab (docs/CONCEPT.md): a fine build
- * prove/cornice.html prende il posto del segnaposto, con la pagina lavoro e i
- * loro file, senza la barra del lab. Sempre noindex, anche con PUBLIC_ENV=prod.
- * Il dev server resta sul segnaposto: il lab si guarda col suo server.
- * Si toglie quando arriva la home vera.
- */
-const FILE_LAB = ['comune.css', 'cornice.css', 'cornice.js', 'lab.js', 'lavori.js', 'marchio.js', 'otturatore.js', 'lavoro.js', 'vendor'];
-
-function anteprimaCornice(): AstroIntegration {
-  let prove: URL;
-  let client: URL;
-  const pagina = (html: string, titolo: string) =>
-    html
-      .replace(/<title>[^<]*<\/title>/, `<title>${titolo}</title>\n<meta name="robots" content="noindex, nofollow" />`)
-      .replace(/<nav class="lab"[\s\S]*?<\/nav>\s*/, '')
-      .replaceAll('href="cornice.html', 'href="/');
-  return {
-    name: 'anteprima-cornice',
-    hooks: {
-      'astro:config:done': ({ config }) => {
-        prove = new URL('prove/', config.root);
-        client = config.build.client;
-      },
-      'astro:build:done': async () => {
-        for (const f of FILE_LAB) await cp(new URL(f, prove), new URL(f, client), { recursive: true });
-        const casa = await readFile(new URL('cornice.html', prove), 'utf8');
-        await writeFile(new URL('index.html', client), pagina(casa, 'Uppervision | Anteprima'));
-        const lavoro = await readFile(new URL('lavoro.html', prove), 'utf8');
-        await writeFile(new URL('lavoro.html', client), pagina(lavoro, 'Lavoro | Uppervision'));
-      },
-    },
-  };
-}
 
 /**
  * Statico dove il contenuto non cambia, dinamico dove cambia (stesso
@@ -60,7 +22,7 @@ export default defineConfig({
   site: SITE,
   output: 'static',
   adapter: node({ mode: 'standalone' }),
-  integrations: [...(PROD ? [sitemap()] : []), anteprimaCornice()],
+  integrations: PROD ? [sitemap()] : [],
   // Slash finale ovunque: un solo indirizzo per pagina, canonical coerenti,
   // e la mappa dei redirect dal vecchio Wix si scrive una volta sola.
   trailingSlash: 'always',

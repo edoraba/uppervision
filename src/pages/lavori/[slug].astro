@@ -1,0 +1,73 @@
+---
+/**
+ * La pagina di un lavoro. Oggi impaginato "racconto" con contenuti segnaposto;
+ * il modello completo (racconto o rilievo, scheda tecnica, crediti) è in
+ * docs/PAGINE.md. Si arriva con l'otturatore chiuso, che si riapre sul titolo.
+ */
+import Base from '../../layouts/Base.astro';
+import { FOTO, sorgenti } from '../../dati/foto';
+import { due, lavori, nomeServizio, percorso, servizio, settore, type Lavoro } from '../../lib/contenuti';
+import '../../styles/lavoro.css';
+
+export function getStaticPaths() {
+  return lavori().map((l) => ({ params: { slug: l.slug }, props: { lavoro: l } }));
+}
+
+const { lavoro } = Astro.props as { lavoro: Lavoro };
+const tutti = lavori();
+const k = tutti.findIndex((l) => l.slug === lavoro.slug);
+const dopo = tutti[(k + 1) % tutti.length]!;
+const s = servizio(lavoro.servizio)!;
+const se = settore(lavoro.settore);
+const foto = sorgenti(lavoro.foto);
+const breadcrumb = {
+  '@context': 'https://schema.org',
+  '@type': 'BreadcrumbList',
+  itemListElement: [
+    { '@type': 'ListItem', position: 1, name: 'Lavori', item: new URL(percorso.lavori, Astro.site ?? 'http://localhost:4321').href },
+    { '@type': 'ListItem', position: 2, name: lavoro.titolo },
+  ],
+};
+---
+<Base
+  titolo={`${lavoro.titolo}, ${lavoro.luogo}`}
+  descrizione={`${lavoro.titolo}, ${lavoro.luogo}: ${nomeServizio(s).toLowerCase()} di Uppervision. Il luogo, la quota scelta, la luce e che cosa abbiamo consegnato.`}
+  classe="pagina-lavoro"
+  datiStrutturati={[breadcrumb]}
+  invito="Avete un luogo <em>simile</em> da guardare?"
+>
+  <section class="l-capo griglia">
+    <p class="etichetta" data-l-entra><a class="servizio-link" href={percorso.lavori}>Lavori</a> / {due(k + 1)}</p>
+    <h1 data-l-titolo>{lavoro.titolo}</h1>
+    <dl class="l-dati">
+      <div data-l-entra><dt>Servizio</dt><dd><a class="servizio-link" href={percorso.servizio(s.slug)}>{nomeServizio(s)}</a></dd></div>
+      {se && <div data-l-entra><dt>Settore</dt><dd><a class="servizio-link" href={percorso.settore(se.slug)}>{se.titolo}</a></dd></div>}
+      <div data-l-entra><dt>Luogo</dt><dd>{lavoro.luogo}</dd></div>
+    </dl>
+  </section>
+
+  <figure class="l-foto" data-l-foto>
+    <img src={foto.src} srcset={foto.srcset} sizes="100vw" alt={FOTO[lavoro.foto].alt} width={FOTO[lavoro.foto].w} height={FOTO[lavoro.foto].h} fetchpriority="high" decoding="async" />
+  </figure>
+
+  <section class="l-testo griglia">
+    <p class="etichetta">Il progetto</p>
+    <p class="l-corpo" data-righe>{lavoro.titolo}, {lavoro.luogo}. Testo di prova: qui il cliente racconta il lavoro dal pannello, cioè il luogo, la quota scelta, la luce e che cosa abbiamo consegnato.</p>
+  </section>
+
+  <section class="l-galleria griglia" aria-label="Galleria">
+    <figure class="g1"><img src={sorgenti(lavoro.foto, 1600).src} alt="" loading="lazy" decoding="async" /></figure>
+    <figure class="g2"><img src={sorgenti(lavoro.foto, 1200).src} alt="" loading="lazy" decoding="async" /></figure>
+    <p class="nota etichetta">Tagli della stessa foto, in attesa delle immagini vere del lavoro.</p>
+  </section>
+
+  <a class="l-prossimo griglia" href={percorso.lavoro(dopo.slug)}>
+    <span class="etichetta">Prossimo lavoro</span>
+    <span class="t">{dopo.titolo}</span>
+    <span class="f"><img src={sorgenti(dopo.foto, 1200).src} alt="" loading="lazy" decoding="async" /></span>
+  </a>
+</Base>
+
+<script>
+  import '../../scripts/lavoro';
+</script>

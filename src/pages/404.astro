@@ -1,25 +1,20 @@
 ---
 import Base from '../layouts/Base.astro';
+import { percorso } from '../lib/contenuti';
+import '../styles/lavoro.css';
 ---
-<Base titolo="Pagina non trovata" descrizione="La pagina che cerchi non esiste o è stata spostata." noindex>
-  <section class="vuoto">
-    <h1>Pagina non trovata</h1>
-    <p>L'indirizzo non porta da nessuna parte. <a href="/">Torna alla home</a>.</p>
+<Base titolo="Fuori dall'inquadratura" descrizione="La pagina che cercate non esiste o è stata spostata." noindex>
+  <section class="arrivo">
+    <div class="griglia">
+      <p class="etichetta" data-l-entra>Errore 404</p>
+      <h1 data-l-titolo>Fuori <em>dall’inquadratura</em>.</h1>
+      <p class="breve" data-l-entra>Questo indirizzo non porta da nessuna parte. Ripartite dai lavori o dalla home.</p>
+      <ul class="figli">
+        <li><a href="/"><span>Home</span></a></li>
+        <li><a href={percorso.lavori}><span>Lavori</span></a></li>
+        <li><a href={percorso.contatti}><span>Contatti</span></a></li>
+      </ul>
+    </div>
   </section>
 </Base>
-
-<style>
-  .vuoto {
-    min-height: 100svh;
-    display: grid;
-    align-content: center;
-    gap: 1rem;
-    padding: var(--margine);
-  }
-  h1 {
-    margin: 0;
-    font-size: clamp(2.5rem, 8vw, 6rem);
-    line-height: 0.95;
-    letter-spacing: -0.03em;
-  }
-</style>
+<script>import '../scripts/lavoro';</script>

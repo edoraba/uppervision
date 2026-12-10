@@ -1,0 +1,27 @@
+---
+/**
+ * Lo studio: il manifesto che si accende mentre si legge, tre fatti veri e
+ * chi ci ha affidato un luogo, in un elenco di nomi (niente loghi).
+ * I NOMI DEI CLIENTI sono quelli dei lavori del sito attuale: da confermare
+ * con il cliente prima del go-live (docs/PAGINE.md, "solo con il permesso").
+ */
+import { STUDIO, percorso } from '../../lib/contenuti';
+
+const CLIENTI = ['Riva', 'AB Yachts', 'Regione Piemonte', 'OGR Torino', 'Alta Langa', 'Costa Smeralda', 'Esam'];
+---
+<section class="studio" id="studio" aria-labelledby="studio-titolo">
+  <div class="griglia">
+    <h2 id="studio-titolo" class="etichetta">Studio</h2>
+    <p class="manifesto" data-scrub>Uppervision nasce a Torino nel {STUDIO.fondazione} dallo studio di un architetto. Oggi siamo architetti e piloti di droni: guardiamo edifici, cantieri e paesaggi dall’alto <em>con la stessa attenzione</em> con cui li progetteremmo. La luce giusta, la quota giusta, la misura esatta.</p>
+    <dl class="fatti">
+      <div><dt>{STUDIO.fondazione}</dt><dd>Fondazione, a {STUDIO.sede.citta}</dd></div>
+      <div><dt>Architetti</dt><dd>e piloti SAPR nello stesso team</dd></div>
+      <div><dt>BLK360</dt><dd>Laser scanner Leica per i rilievi</dd></div>
+    </dl>
+    <div class="clienti">
+      <p class="etichetta">Hanno guardato un luogo con noi</p>
+      <ul>{CLIENTI.map((c) => <li>{c}</li>)}</ul>
+    </div>
+    <a class="vedi verso-studio" href={percorso.studio}>Chi siamo</a>
+  </div>
+</section>

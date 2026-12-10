@@ -1,102 +1,122 @@
 /*
- * Stili di base, neutri. Palette, caratteri, griglia e scala tipografica NON
- * sono ancora decisi: arrivano dal brainstorming sulla direzione visiva e
- * finiscono in DESIGN.md e nei token qui sotto. Fino ad allora la pagina usa
- * i caratteri di sistema e due soli colori.
+ * Token e base del sito. I valori vengono dalla Cornice (docs/CONCEPT.md) e
+ * sono spiegati in DESIGN.md: chi li cambia aggiorna anche quello.
  */
 
+@font-face { font-family: 'Switzer'; src: url('/fonts/switzer-300-normal.woff2') format('woff2'); font-weight: 300; font-style: normal; font-display: swap; }
+@font-face { font-family: 'Switzer'; src: url('/fonts/switzer-400-normal.woff2') format('woff2'); font-weight: 400; font-style: normal; font-display: swap; }
+@font-face {
+  font-family: 'Instrument Serif'; src: url('/fonts/instrument-serif-400-italic.woff2') format('woff2'); font-weight: 400; font-style: italic; font-display: swap;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Instrument Serif'; src: url('/fonts/instrument-serif-400-italic-ext.woff2') format('woff2'); font-weight: 400; font-style: italic; font-display: swap;
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1E00-1E9F, U+1EF2-1EFF, U+20A0-20AB, U+20AD-20C4, U+2C60-2C7F, U+A720-A7FF;
+}
+
 :root {
-  --fondo: #f4f4f2;
-  --inchiostro: #111111;
-  --carattere-testo: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-  --margine: clamp(1.25rem, 4vw, 3rem);
+  /* palette */
+  --fondo: #f4f3ef;
+  --inchiostro: #141413;
+  --grigio: #6f6e69;
+  --filo: #dcdad3;
+  --vuoto: #e7e5df;
+  --notte: #141413;
+  --notte-2: #1b1b19;
+  --notte-filo: #2e2e2b;
+  --notte-testo: #f1f0ec;
+  --notte-grigio: #a3a29c;
+  --ciano: #26b4e9;
+  --ghiaccio: #b9e5f8;
+
+  /* misure */
+  --m: clamp(16px, 2vw, 32px);
+  --g: clamp(10px, 1.2vw, 20px);
+  --testa: 76px;
+  --sotto: clamp(118px, 15vh, 150px);
+
+  /* caratteri */
+  --sans: 'Switzer', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --serif: 'Instrument Serif', Georgia, serif;
+  --t-ui: 13px;
+  --t-testo: clamp(15px, 1.05vw, 17px);
+  --t-m: clamp(20px, 1.6vw, 26px);
+  --t-l: clamp(28px, 3vw, 50px);
+  --t-xl: clamp(34px, 4.2vw, 72px);
+  --t-xxl: clamp(46px, 7.6vw, 136px);
+
+  /* movimento: una famiglia di curve */
+  --dolce: cubic-bezier(0.19, 1, 0.22, 1);
+  --netta: cubic-bezier(0.65, 0, 0.35, 1);
+
   color-scheme: light;
 }
 
-*,
-*::before,
-*::after {
-  box-sizing: border-box;
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; background: var(--fondo); scrollbar-gutter: stable; }
+body {
+  margin: 0; min-height: 100svh; background: var(--fondo); color: var(--inchiostro);
+  font: 400 var(--t-ui) / 1.5 var(--sans); -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale;
 }
-
-html {
-  -webkit-text-size-adjust: 100%;
-  text-size-adjust: 100%;
-}
+::selection { background: var(--ghiaccio); color: var(--inchiostro); }
 
 /* Lenis: lo scroll morbido vive solo con il movimento acceso */
-html.lenis,
-html.lenis body {
-  height: auto;
-}
-.lenis.lenis-smooth {
-  scroll-behavior: auto !important;
-}
-.lenis.lenis-stopped {
-  overflow: hidden;
-}
+html.lenis, html.lenis body { height: auto; }
+.lenis.lenis-smooth { scroll-behavior: auto !important; }
+.lenis.lenis-stopped { overflow: clip; }
 
-body {
-  margin: 0;
-  min-height: 100svh;
-  background: var(--fondo);
-  color: var(--inchiostro);
-  font-family: var(--carattere-testo);
-  font-size: 1.0625rem;
-  line-height: 1.55;
-  -webkit-font-smoothing: antialiased;
-}
+img, video, svg { display: block; max-width: 100%; }
+img { height: auto; }
+a { color: inherit; text-decoration: none; }
+button { all: unset; cursor: pointer; box-sizing: border-box; }
+p, h1, h2, h3, h4, ul, ol, dl, dd, figure, blockquote { margin: 0; }
+ul, ol { padding: 0; list-style: none; }
+em { font-family: var(--serif); font-style: italic; font-weight: 400; letter-spacing: -0.005em; }
+:focus-visible { outline: 1px solid currentColor; outline-offset: 4px; }
+main:focus { outline: none; }
 
-img,
-video,
-svg {
-  display: block;
-  max-width: 100%;
-  height: auto;
-}
-
-a {
-  color: inherit;
-}
-
-:focus-visible {
-  outline: 2px solid currentColor;
-  outline-offset: 3px;
-}
-
-main:focus {
-  outline: none;
-}
+.griglia { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: var(--g); padding-inline: var(--m); }
+.etichetta { color: var(--grigio); font-size: var(--t-ui); font-weight: 400; letter-spacing: 0; }
+.visivamente-nascosto { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 .salta {
-  position: absolute;
-  left: var(--margine);
-  top: 0.75rem;
-  z-index: 100;
-  padding: 0.5rem 0.75rem;
-  background: var(--inchiostro);
-  color: var(--fondo);
-  transform: translateY(-200%);
+  position: fixed; left: var(--m); top: 12px; z-index: 300; padding: 10px 14px;
+  background: var(--inchiostro); color: var(--fondo); translate: 0 -200%;
 }
-.salta:focus-visible {
-  transform: none;
-}
+.salta:focus-visible { translate: 0 0; }
 
-.visivamente-nascosto {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
+/* le maschere di SplitText non tagliano le discendenti (g, p, q) */
+[data-righe] > [style*='clip'], [data-parole] [style*='clip'] { padding-bottom: 0.14em; margin-bottom: -0.14em; }
+
+/* ------------------------------------------------ trattamenti condivisi */
+
+/* parola che rotola: navigazione e azioni */
+.rotola { display: inline-grid; overflow: clip; vertical-align: top; }
+.rotola > span { grid-area: 1 / 1; transition: translate 0.6s var(--dolce); }
+.rotola > span + span { translate: 0 105%; }
+@media (hover: hover) {
+  .rotola:hover > span, a:hover > .rotola > span, button:hover > .rotola > span { translate: 0 -105%; }
+  .rotola:hover > span + span, a:hover > .rotola > span + span, button:hover > .rotola > span + span { translate: 0 0; }
 }
+.rotola:focus-visible > span, :focus-visible > .rotola > span { translate: 0 -105%; }
+.rotola:focus-visible > span + span, :focus-visible > .rotola > span + span { translate: 0 0; }
+
+/* sottolineatura che si ritira: azioni testuali */
+.vedi { padding-bottom: 3px; background: linear-gradient(currentColor 0 0) left bottom / 100% 1px no-repeat; transition: background-size 0.6s var(--dolce); }
+.vedi:not(.rotola) { display: inline-block; padding-top: 2px; padding-bottom: 4px; }
+@media (hover: hover) { .vedi:hover { background-size: 0% 1px; background-position: right bottom; } }
+.vedi:focus-visible { background-size: 0% 1px; background-position: right bottom; }
+
+/* link di servizio: solo colore */
+.servizio-link { transition: color 0.3s; }
+@media (hover: hover) { .servizio-link:hover { color: var(--inchiostro); } }
 
 @media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    animation-duration: 0.01ms !important;
-    transition-duration: 0.01ms !important;
-    scroll-behavior: auto !important;
-  }
+  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+  .rotola > span { translate: none !important; }
+  .rotola > span + span { visibility: hidden; }
+  .rotola:focus-visible, :focus-visible > .rotola { text-decoration: underline; text-underline-offset: 0.2em; }
+}
+@media (prefers-reduced-motion: reduce) and (hover: hover) {
+  .rotola:hover, a:hover > .rotola, button:hover > .rotola { text-decoration: underline; text-underline-offset: 0.2em; }
 }

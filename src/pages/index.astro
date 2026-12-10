@@ -1,36 +1,36 @@
 ---
 import Base from '../layouts/Base.astro';
-import { STUDIO } from '../dati/studio';
+import Carica from '../components/home/Carica.astro';
+import Sala from '../components/home/Sala.astro';
+import Lavori from '../components/home/Lavori.astro';
+import Servizi from '../components/home/Servizi.astro';
+import Settori from '../components/home/Settori.astro';
+import Metodo from '../components/home/Metodo.astro';
+import Studio from '../components/home/Studio.astro';
+import { lavoriInCornice } from '../lib/contenuti';
+import { sorgenti } from '../dati/foto';
+import '../styles/home.css';
 
-// Segnaposto della base tecnica: nessuna scelta di design qui dentro.
-// La home vera arriva dopo concept e alberatura approvati (docs/ALBERATURA.md).
+// la prima foto della sala è l'LCP: parte subito, prima di CSS e script
+const prima = sorgenti(lavoriInCornice()[0]!.foto);
 ---
 <Base
   titolo={null}
   descrizione="Uppervision, Torino: riprese aeree e video con drone, fotografia, fotogrammetria, rilievi laser scanner e ispezioni. Dal 2010, guidati da architetti."
+  classe="home"
+  datiStrutturati={[{ '@context': 'https://schema.org', '@type': 'WebSite', name: 'Uppervision', inLanguage: 'it-IT' }]}
 >
-  <section class="segnaposto">
-    <h1>{STUDIO.nome}</h1>
-    <p>Il nuovo sito è in costruzione.</p>
-    <p><a href={`mailto:${STUDIO.email}`}>{STUDIO.email}</a></p>
-  </section>
+  <link slot="head" rel="preload" as="image" href={prima.src} imagesrcset={prima.srcset} imagesizes="(min-width: 821px) 60vw, 100vw" fetchpriority="high" />
+  <Carica slot="apertura" />
+  <Sala />
+  <Lavori />
+  <Servizi />
+  <Settori />
+  <Metodo />
+  <Studio />
 </Base>
 
-<style>
-  .segnaposto {
-    min-height: 100svh;
-    display: grid;
-    align-content: end;
-    gap: 0.5rem;
-    padding: var(--margine);
-  }
-  h1 {
-    margin: 0;
-    font-size: clamp(3rem, 12vw, 10rem);
-    line-height: 0.9;
-    letter-spacing: -0.04em;
-  }
-  p {
-    margin: 0;
-  }
-</style>
+<script>
+  import '../scripts/home/sala';
+  import '../scripts/home/home';
+</script>

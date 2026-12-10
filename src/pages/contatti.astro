@@ -1,0 +1,10 @@
+---
+import Base from '../layouts/Base.astro';
+import Arrivo from '../components/Arrivo.astro';
+import { STUDIO } from '../lib/contenuti';
+import '../styles/lavoro.css';
+---
+<Base titolo="Contatti e preventivi" descrizione="Chiedete un preventivo a Uppervision per riprese aeree, fotografia, fotogrammetria, rilievi laser scanner o ispezioni con drone, a Torino e in Italia." invito="Scriveteci a <em>info@uppervision.it</em>">
+  <Arrivo etichetta="Contatti" titolo="Raccontateci <em>il luogo</em>." breve={`Per ora scriveteci a ${STUDIO.email} o chiamate il ${STUDIO.telefoni[0]?.numero}: qui arriva la richiesta di preventivo guidata.`} foto="laguna" />
+</Base>
+<script>import '../scripts/lavoro';</script>

@@ -14,8 +14,9 @@ attuale resta.
 **Il 09-12-2026 la Cornice diventa la direzione di lavoro** ed è la home dello
 staging (https://uppervision.redergo.net), con i quattro movimenti presi da
 CodegridPro (sezione in fondo). Tre lavori al massimo nella cornice, apertura
-sulla casa nel verde e non sulla vela fucsia, solo italiano. Prossimo passo:
-art direction in `DESIGN.md`, poi le pagine vere.
+sulla casa nel verde e non sulla vela fucsia, solo italiano. Il 10-12-2026 la
+Cornice è passata in Astro con navigazione e piede, e l'art direction è in
+[DESIGN.md](../DESIGN.md).
 
 Le tre proposte qui sotto restano come archivio. Scritte il 09-12-2026 con il metodo di
 `.claude/skills/awwwards/references/concepts.md`: tre idee da territori diversi,

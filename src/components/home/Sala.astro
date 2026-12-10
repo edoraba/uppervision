@@ -1,0 +1,78 @@
+---
+/**
+ * La sala: la cornice resta ferma e i lavori ci passano dentro mentre si
+ * scende; ai lati i provini già visti e i prossimi. Dopo l'ultimo la cornice
+ * si apre a tutto schermo e sale la frase (h1 della home).
+ * Movimento in src/scripts/home/sala.ts.
+ */
+import { FOTO, sorgenti } from '../../dati/foto';
+import { due, lavoriInCornice, percorso, servizio, nomeServizio } from '../../lib/contenuti';
+
+const sala = lavoriInCornice();
+const righe = sala.map((l) => {
+  const s = servizio(l.servizio);
+  return { ...l, meta: `${s ? nomeServizio(s) : ''}, ${l.luogo}`, href: percorso.lavoro(l.slug) };
+});
+const primo = righe[0]!;
+---
+<section class="sala" aria-label="Lavori in evidenza" aria-roledescription="carosello" data-sala data-voci={JSON.stringify(righe.map(({ titolo, meta, href }) => ({ titolo, meta, href })))}>
+  <div class="quadro" data-quadro>
+    <div class="vista" data-vista>
+      <div class="lastre" data-lastre>
+        {righe.map((l, k) => {
+          const { src, srcset } = sorgenti(l.foto);
+          return (
+            <div class="lastra">
+              <img
+                src={src}
+                srcset={srcset}
+                sizes="(min-width: 821px) 60vw, 100vw"
+                alt={FOTO[l.foto].alt}
+                width={FOTO[l.foto].w}
+                height={FOTO[l.foto].h}
+                decoding="async"
+                loading={k === 0 ? 'eager' : 'lazy'}
+                fetchpriority={k === 0 ? 'high' : 'auto'}
+              />
+            </div>
+          );
+        })}
+      </div>
+    </div>
+    <div class="velo" data-velo></div>
+  </div>
+
+  {['passate', 'prossime'].map((lato) => (
+    <div class={lato} data-lato={lato} aria-hidden="true">
+      {righe.map((l, k) => (
+        <button class="miniatura" type="button" tabindex="-1" data-vai={k}>
+          <img src={sorgenti(l.foto, 480).src} alt="" decoding="async" loading="lazy" />
+        </button>
+      ))}
+    </div>
+  ))}
+
+  <div class="soglia" data-soglia>
+    <p class="soglia-testo"><span class="etichetta">Lavori in evidenza</span>Imaging e rilievo con droni. Torino, dal 2010.</p>
+    <p class="scorri" aria-hidden="true"><i><b data-scorri></b></i>Scorri per sfogliare</p>
+  </div>
+
+  <div class="frase"><h1 data-frase>Guardiamo i luoghi dall’alto, <em>con l’occhio</em> di chi li progetta.</h1></div>
+
+  <div class="guida" data-guida>
+    <div class="comandi">
+      <button class="prec" type="button" aria-label="Lavoro precedente"></button>
+      <button class="succ" type="button" aria-label="Lavoro successivo"></button>
+    </div>
+    <div class="mirino" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+  </div>
+
+  <div class="dida" data-dida>
+    <div class="avanza" aria-hidden="true"><i data-barra></i></div>
+    <p class="titolo" data-titolo aria-live="polite">{primo.titolo}</p>
+    <p class="conta"><span class="ruota" data-n><b>01</b></span><small>/ {due(righe.length)}</small></p>
+    <p class="meta" data-meta>{primo.meta}</p>
+    <a class="vedi rotola" href={primo.href} data-vedi><span>Apri il progetto</span><span aria-hidden="true">Apri il progetto</span></a>
+  </div>
+  <i class="misura" data-misura aria-hidden="true"></i>
+</section>

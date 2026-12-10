@@ -1,0 +1,22 @@
+---
+import Base from '../../layouts/Base.astro';
+import Arrivo from '../../components/Arrivo.astro';
+import { lavori, percorso, settori, type Settore } from '../../lib/contenuti';
+import '../../styles/lavoro.css';
+
+export function getStaticPaths() {
+  return settori().map((s) => ({ params: { slug: s.slug }, props: { s } }));
+}
+const { s } = Astro.props as { s: Settore };
+const suoi = lavori().filter((l) => l.settore === s.slug);
+---
+<Base titolo={`${s.titolo}: riprese e rilievi con drone`} descrizione={`${s.breve}. Riprese aeree, fotografia e rilievi con drone di Uppervision, Torino.`}>
+  <Arrivo
+    etichetta="Settori"
+    titolo={s.titolo}
+    breve={s.breve}
+    foto={s.foto}
+    figli={suoi.map((l) => ({ titolo: l.titolo, href: percorso.lavoro(l.slug), nota: l.luogo }))}
+  />
+</Base>
+<script>import '../../scripts/lavoro';</script>

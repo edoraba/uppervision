@@ -55,9 +55,9 @@ jobs:
           ssh-keyscan -p "$SSH_PORT" "$SSH_HOST" >> ~/.ssh/known_hosts 2>/dev/null
           SITE_PATH="/home/$SSH_USER/sites/$PROJECT_NAME/$ENVIRONMENT"
           ssh -i ~/.ssh/deploy_key -p "$SSH_PORT" "$SSH_USER@$SSH_HOST" "mkdir -p $SITE_PATH"
-          # prove/ va sul server: la build ne copia la Cornice come home (astro.config.ts).
+          # il lab (prove/) non serve alla build: la home vera è in src/pages.
           rsync -az --delete \
-            --exclude='.git' --exclude='node_modules' --exclude='dist' \
+            --exclude='.git' --exclude='node_modules' --exclude='dist' --exclude='prove' \
             --exclude='.astro' --exclude='.claude' --exclude='docs' --exclude='*.log' \
             --exclude='.env' --exclude='.env.*' --exclude='app.env' \
             -e "ssh -i ~/.ssh/deploy_key -p $SSH_PORT" \

@@ -1,0 +1,58 @@
+---
+/**
+ * I lavori come provini: filtri per famiglia di servizio (con il conteggio),
+ * griglia che si riordina con Flip, il provino porta alla pagina del lavoro.
+ * Lo stesso blocco serve alla home e all'indice /lavori/.
+ */
+import { FOTO, sorgenti } from '../../dati/foto';
+import { FAMIGLIE, due, lavori, nomeServizio, percorso, servizio, type Famiglia } from '../../lib/contenuti';
+
+interface Props {
+  /** In home il titolo è un h2 con il rimando all'indice; nell'indice è la pagina. */
+  inHome?: boolean;
+}
+const { inHome = true } = Astro.props;
+const Titolo = inHome ? 'h2' : 'h1';
+const elenco = lavori().map((l, k) => {
+  const s = servizio(l.servizio)!;
+  return { ...l, n: due(k + 1), famiglia: s.famiglia, nomeServizio: nomeServizio(s) };
+});
+const filtri = [
+  { chiave: 'tutti', titolo: 'Tutti', n: elenco.length },
+  ...(['rilievo', 'immagine'] as Famiglia[]).map((f) => ({ chiave: f, titolo: FAMIGLIE[f].titolo, n: elenco.filter((l) => l.famiglia === f).length })),
+];
+---
+<section class="lavori" id="lavori" aria-labelledby="lavori-titolo" data-lavori>
+  <div class="apri griglia">
+    <p class="etichetta">Lavori</p>
+    <Titolo id="lavori-titolo" data-righe>Ogni luogo ha la sua quota.<br /><em>La cerchiamo.</em></Titolo>
+    {inHome && <a class="tutti vedi" href={percorso.lavori}>Tutti i lavori</a>}
+  </div>
+
+  <div class="filtri griglia" role="group" aria-label="Filtra i lavori">
+    <div class="filtri-dentro">
+      {filtri.map((f, k) => (
+        <button class="filtro" type="button" data-filtro={f.chiave} aria-pressed={k === 0 ? 'true' : 'false'}>
+          <span class="rotola"><span>{f.titolo}</span><span aria-hidden="true">{f.titolo}</span></span><sup>{f.n}</sup>
+        </button>
+      ))}
+    </div>
+    <p class="conto etichetta" aria-live="polite" data-conto>{elenco.length} lavori</p>
+  </div>
+
+  <div class="griglia">
+    <ul class="provini" data-provini>
+      {elenco.map((l) => (
+        <li data-famiglia={l.famiglia}>
+          <a class="provino" href={percorso.lavoro(l.slug)} data-slug={l.slug}>
+            <div class="foto" data-flip-id={`p-${l.slug}`}>
+              <img src={sorgenti(l.foto, 800).src} srcset={sorgenti(l.foto, 1200).srcset} sizes="(min-width: 821px) 25vw, 50vw" alt={FOTO[l.foto].alt} width={FOTO[l.foto].w} height={FOTO[l.foto].h} loading="lazy" decoding="async" />
+            </div>
+            <p class="t">{l.titolo}<span>{l.n}</span></p>
+            <p class="s">{l.nomeServizio}, {l.luogo}</p>
+          </a>
+        </li>
+      ))}
+    </ul>
+  </div>
+</section>

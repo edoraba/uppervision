@@ -1,0 +1,212 @@
+/**
+ * Il motore del movimento. Regole (CLAUDE.md, DESIGN.md):
+ * - un solo orologio: Lenis gira sul ticker di GSAP, nessun requestAnimationFrame
+ *   nostro, nessun listener di scroll;
+ * - ogni effetto di pagina si registra con `onPage` e restituisce la sua pulizia,
+ *   che gira prima dello scambio di pagina del ClientRouter;
+ * - con reduced motion niente scroll morbido, niente scrub, niente teatro:
+ *   ogni modulo ha il suo percorso ridotto.
+ *
+ * Il passaggio tra le pagine è l'otturatore: righe di lamelle che si chiudono
+ * mentre la pagina nuova si scarica e si riaprono su quella nuova.
+ */
+import { gsap } from 'gsap';
+import { ScrollTrigger } from 'gsap/ScrollTrigger';
+import { SplitText } from 'gsap/SplitText';
+import { CustomEase } from 'gsap/CustomEase';
+import { Flip } from 'gsap/Flip';
+import Lenis from 'lenis';
+
+gsap.registerPlugin(ScrollTrigger, SplitText, CustomEase, Flip);
+CustomEase.create('cornice', 'M0,0 C0.62,0 0.12,1 1,1');
+
+export { gsap, ScrollTrigger, SplitText, Flip };
+
+export const ridotto = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+export const puntatore = () => matchMedia('(hover: hover) and (pointer: fine)').matches;
+export const largo = () => matchMedia('(min-width: 821px)').matches;
+export const attesa = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
+export const $ = <T extends Element = HTMLElement>(s: string, r: ParentNode = document) => r.querySelector<T>(s);
+export const $$ = <T extends Element = HTMLElement>(s: string, r: ParentNode = document) => [...r.querySelectorAll<T>(s)];
+export const limita = (v: number, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+export const due = (n: number) => String(n).padStart(2, '0');
+
+// ---------------------------------------------------------------- scorrimento
+let lenis: Lenis | null = null;
+export const scorrimento = () => lenis;
+
+function accendiLenis() {
+  if (lenis || ridotto()) return;
+  lenis = new Lenis({ lerp: 0.085, autoRaf: false });
+  lenis.on('scroll', ScrollTrigger.update);
+  gsap.ticker.add((t) => lenis?.raf(t * 1000));
+  gsap.ticker.lagSmoothing(0);
+}
+
+/** Ferma e riavvia lo scroll (menu, visore, apertura). Conta le richieste. */
+const blocchi = new Set<string>();
+export function blocca(chi: string) {
+  blocchi.add(chi);
+  lenis?.stop();
+  document.documentElement.classList.add('bloccato');
+}
+export function sblocca(chi: string) {
+  blocchi.delete(chi);
+  if (blocchi.size) return;
+  lenis?.start();
+  document.documentElement.classList.remove('bloccato');
+}
+
+/** Porta a un elemento o a una y. `subito` salta senza animazione. */
+export function vai(meta: string | Element | number, subito = false) {
+  const el = typeof meta === 'string' ? (meta === '#' || meta === '#top' ? 0 : $(meta)) : meta;
+  if (el === null) return;
+  if (lenis) {
+    lenis.resize();
+    lenis.scrollTo(el as HTMLElement | number, subito ? { immediate: true, force: true } : { duration: 1.6, force: true });
+  } else if (typeof el === 'number') {
+    scrollTo(0, el);
+  } else {
+    el.scrollIntoView();
+  }
+}
+
+// ---------------------------------------------------------------- pagine
+type Pulizia = void | (() => void);
+const moduli: ((pagina: Document) => Pulizia)[] = [];
+let pulizie: (() => void)[] = [];
+let viva = false;
+
+function esegui(fn: (pagina: Document) => Pulizia) {
+  let p: Pulizia;
+  const ctx = gsap.context(() => {
+    try { p = fn(document); } catch (errore) { console.error(errore); } // un modulo rotto non ferma gli altri
+  });
+  pulizie.push(() => { if (typeof p === 'function') p(); ctx.revert(); });
+}
+
+/** Registra un effetto di pagina: gira a ogni pagina, la pulizia prima dello scambio. */
+export function onPage(fn: (pagina: Document) => Pulizia) {
+  moduli.push(fn);
+  // un modulo di pagina caricato dopo lo scambio parte subito
+  if (viva) { esegui(fn); ScrollTrigger.refresh(); }
+}
+
+function accendiPagina() {
+  viva = true;
+  moduli.forEach(esegui);
+  ScrollTrigger.refresh();
+}
+
+function spegniPagina() {
+  viva = false;
+  entrata = false;
+  pulizie.reverse().forEach((f) => f());
+  pulizie = [];
+  ScrollTrigger.getAll().forEach((t) => t.kill());
+  blocchi.clear();
+  document.documentElement.classList.remove('bloccato', 'menu-aperto');
+}
+
+// ---------------------------------------------------------------- otturatore
+const RIGHE = 4;
+const COLONNE = 16;
+let lamelle: HTMLElement[] = [];
+
+function costruisciOtturatore(valore: number) {
+  const box = document.getElementById('otturatore');
+  if (!box) return;
+  box.textContent = '';
+  lamelle = [];
+  const w = innerWidth / COLONNE;
+  const h = innerHeight / RIGHE;
+  for (let r = 0; r < RIGHE; r++) {
+    for (let c = 0; c < COLONNE; c++) {
+      const b = document.createElement('i');
+      // si sovrappongono di qualche pixel: chiuse non lasciano fughe a nessuno zoom
+      const x = Math.floor(c * w) - 1;
+      const y = Math.floor(r * h) - 1;
+      b.style.cssText = `left:${x}px;top:${y}px;width:${Math.ceil((c + 1) * w) - x + 2}px;height:${Math.ceil((r + 1) * h) - y + 2}px;transform-origin:${r % 2 === 0 ? 'left' : 'right'} center`;
+      box.append(b);
+      lamelle.push(b);
+    }
+  }
+  gsap.set(lamelle, { scaleX: valore });
+}
+
+function muoviOtturatore(valore: 0 | 1) {
+  return new Promise<void>((fatto) => {
+    if (!lamelle.length) costruisciOtturatore(valore ? 0 : 1);
+    if (ridotto()) {
+      gsap.set(lamelle, { scaleX: valore });
+      return fatto();
+    }
+    const tl = gsap.timeline({ onComplete: fatto });
+    for (let r = 0; r < RIGHE; r++) {
+      const riga = lamelle.slice(r * COLONNE, (r + 1) * COLONNE);
+      tl.to(riga, { scaleX: valore, duration: 0.6, ease: 'power3.inOut', stagger: { each: 0.025, from: r % 2 === 0 ? 'start' : 'end' } }, 0);
+    }
+  });
+}
+export const chiudiOtturatore = () => muoviOtturatore(1);
+export const apriOtturatore = () => muoviOtturatore(0);
+
+// ---------------------------------------------------------------- avvio
+let avviato = false;
+let navigando = false;
+let navigato = false;
+
+/** Vero se la pagina è arrivata dal router (l'otturatore la sta riaprendo), falso al primo caricamento. */
+export const daNavigazione = () => navigato;
+
+/** Una volta sola, dal layout. */
+export function avvia() {
+  if (avviato) return;
+  avviato = true;
+  history.scrollRestoration = 'manual';
+  accendiLenis();
+  costruisciOtturatore(0);
+  addEventListener('resize', () => costruisciOtturatore(lamelle.length ? Number(gsap.getProperty(lamelle[0]!, 'scaleX')) : 0));
+
+  document.addEventListener('astro:before-preparation', (e) => {
+    navigando = true;
+    const scarica = e.loader;
+    e.loader = async () => {
+      await Promise.all([chiudiOtturatore(), scarica()]);
+    };
+  });
+  document.addEventListener('astro:before-swap', (e) => {
+    spegniPagina();
+    const html = e.newDocument.documentElement;
+    html.classList.add('js');
+    if (lenis) html.classList.add('lenis', 'lenis-smooth');
+  });
+  document.addEventListener('astro:after-swap', () => {
+    document.getElementById('carica')?.remove(); // l'apertura col marchio è solo del primo arrivo
+    lenis?.resize();
+    if (!location.hash) vai(0, true);
+  });
+  document.addEventListener('astro:page-load', async () => {
+    if (!navigando) return;
+    navigando = false;
+    navigato = true;
+    accendiPagina();
+    if (location.hash) vai(location.hash, true);
+    await attesa(80);
+    entrata = true;
+    document.dispatchEvent(new CustomEvent('uv:entra'));
+    await apriOtturatore();
+  });
+
+  accendiPagina();
+  if (location.hash && !document.getElementById('carica')) vai(location.hash, true);
+}
+
+/** Su ogni pagina tranne il primo arrivo in home: segnale che l'otturatore si sta aprendo. */
+let entrata = false;
+export function quandoEntra(fn: () => void) {
+  if (entrata) { fn(); return () => {}; }
+  const h = () => fn();
+  document.addEventListener('uv:entra', h, { once: true });
+  return () => document.removeEventListener('uv:entra', h);
+}

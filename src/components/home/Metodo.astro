@@ -1,0 +1,46 @@
+---
+/**
+ * Il metodo: quattro fasi vere, in ordine (i numeri qui sono una sequenza,
+ * non decorazione), e sotto quello che si consegna. Scorrendo, un filo ciano
+ * corre sopra le fasi e accende quella raggiunta.
+ * TESTI DA VALIDARE con il cliente: fasi e formati sono ricavati dal sito
+ * attuale (rilievi, planimetrie, sezioni, modelli 3D, nuvole di punti, 4K).
+ */
+const FASI = [
+  { titolo: 'Sopralluogo', testo: 'Leggiamo il luogo come un progetto: accessi, luce, vincoli e cosa serve davvero a chi ci chiama.' },
+  { titolo: 'Piano di volo', testo: 'Quote, percorsi e permessi decisi prima, secondo le regole ENAC, così in campo si lavora una volta sola.' },
+  { titolo: 'Ripresa e rilievo', testo: 'Drone, macchina a terra o laser scanner: lo strumento giusto per l’immagine o per la misura.' },
+  { titolo: 'Consegna', testo: 'Montaggio, colore, ortofoto o nuvola di punti, nei formati che il vostro studio usa già.' },
+];
+const CONSEGNE = [
+  { per: 'Per raccontare', voci: ['Film e spot in 4K', 'Fotografie da terra e dal cielo', 'Contenuti per i social'] },
+  { per: 'Per progettare', voci: ['Ortofoto georeferenziate', 'Nuvole di punti LAS ed E57', 'Modelli 3D, piante e sezioni DWG'] },
+];
+---
+<section class="metodo" id="metodo" aria-labelledby="metodo-titolo" data-metodo>
+  <div class="apri griglia">
+    <p class="etichetta">Metodo</p>
+    <h2 id="metodo-titolo" data-righe>Prima di volare, <em>leggiamo</em> il luogo.</h2>
+  </div>
+  <div class="griglia">
+    <div class="filo-metodo" aria-hidden="true"><i data-filo-metodo></i></div>
+    <ol class="fasi">
+      {FASI.map((f, k) => (
+        <li class="fase" data-fase>
+          <span class="n">0{k + 1}</span>
+          <h3>{f.titolo}</h3>
+          <p>{f.testo}</p>
+        </li>
+      ))}
+    </ol>
+  </div>
+  <div class="consegne griglia">
+    <p class="etichetta">Cosa consegniamo</p>
+    {CONSEGNE.map((c) => (
+      <div class="gruppo-consegne">
+        <p class="per"><em>{c.per}</em></p>
+        <ul>{c.voci.map((v) => <li>{v}</li>)}</ul>
+      </div>
+    ))}
+  </div>
+</section>

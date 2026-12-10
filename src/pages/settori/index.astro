@@ -1,0 +1,16 @@
+---
+import Base from '../../layouts/Base.astro';
+import Arrivo from '../../components/Arrivo.astro';
+import { percorso, settori } from '../../lib/contenuti';
+import '../../styles/lavoro.css';
+---
+<Base titolo="Settori" descrizione="Yachting, immobiliare, industria, architettura e cantieri, territorio e beni culturali: per chi lavora Uppervision, con droni e laser scanner.">
+  <Arrivo
+    etichetta="Settori"
+    titolo="Lo stesso occhio, <em>sei campi</em> diversi."
+    breve="Le stesse tecniche, usate per chi vende una barca, per chi progetta un edificio e per chi custodisce un paesaggio."
+    foto="yachtZenit"
+    figli={settori().map((s) => ({ titolo: s.titolo, href: percorso.settore(s.slug), nota: s.breve }))}
+  />
+</Base>
+<script>import '../../scripts/lavoro';</script>

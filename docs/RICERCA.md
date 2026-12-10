@@ -172,3 +172,56 @@ il nome), un contrasto di scala estremo fra testo minuscolo e titoli enormi,
 la griglia che si sente o si vede, foto grandi e lasciate respirare,
 didascalie da rivista. Movimento poco e preciso: rivelazioni d'immagine,
 lettere che salgono una volta, scroll morbido.
+
+## Navigazione, piede e home estesa (10-12-2026)
+
+Ricerca su Siti del Giorno Awwwards di studi di architettura, fotografi e
+aziende di rilievo, più Behance e Dribbble (che confermano: quasi solo
+mockup, utili per i dettagli del menu su telefono) e il catalogo
+CodegridPro del cliente. Le decisioni sono in [DESIGN.md](../DESIGN.md).
+
+**Testata.** Nei premiati di settore la testata è piatta: quattro o cinque
+voci, un'azione testuale a destra, il marchio a sinistra. Il secondo livello,
+quando serve, è un foglio tipografico unico, non un mega menu con una foto
+per voce. Da qui: Servizi e Settori aprono lo stesso pannello in tre colonne
+(Rilievo e misura, Immagine e racconto, Settori) con una cornice sola che
+cambia foto. I numeri in apice (Lavori 12) danno informazione vera.
+
+**Telefono.** Sovrapposizione a tutto schermo con "Menu" e "Chiudi" scritti,
+voci grandi, contatti diretti in fondo (mail e telefono cliccabili). Le
+tende del menu vengono dal sorgente `ilcapoproduction-menu` già portato.
+
+**Piede.** Il pattern che ricorre nei premiati: frase d'invito grande come
+azione, mappa del sito che ripete la tassonomia, contatti, riga legale con le
+credenziali, un elemento del marchio grande e tagliato al bordo. La firma
+più usata è il sipario: la pagina si solleva e il piede sta sotto.
+
+**Home.** Settori con il numero di lavori, metodo in fasi (è una sequenza
+vera), numeri dentro lo Studio e non in un contatore, clienti come elenco di
+testo e non come muro di loghi.
+
+**Cliché da evitare**, visti troppe volte: orologio dal vivo nella testata,
+parentesi quadre `[ WORK ]`, contatori che salgono, nastro di loghi, mega menu
+con un'immagine per voce, estetica "drone come prodotto tecnologico".
+
+**CodegridPro, video da chiedere** (titoli verificati su YouTube, sorgenti da
+tenere in `../codegrid/`, mai nella repo):
+
+| Priorità | Titolo | Per cosa |
+|---|---|---|
+| Alta | "When GSAP Says 'Open Menu,' the Whole Page Obeys" | menu che spinge la pagina, alternativa alle tende |
+| Alta | "GSAP Took My Fullscreen Navigation Menu and Went Cinematic" | menu a tutto schermo su telefono |
+| Alta | "I Broke the Navbar and Let This Scroll Animation Fix It (GSAP)" | testata che si trasforma scorrendo |
+| Alta | "This Hero Scroll Animation Feels Like Looking Through a Window" | sala: la cornice come finestra |
+| Alta | "The Horizontal Scroll Animation That Everyone's Talking About (Took Home SOTD)" | lavori o settori in orizzontale |
+| Alta | "These Next.js Sticky Cards PIN So Hard (Then Drift Away Smooth)" | mazzo dei servizi |
+| Alta | "Recreating The ICONIC Scroll Animation Every Award-Winning Website Uses" | passaggio dalla sala ai lavori |
+| Alta | "I Let the GSAP Hover Effect Do the Talking (And It Picked the Right Image)" | elenco dei settori con foto |
+| Alta | "One ScrollTrigger Showcasing Curated Projects One by One (GSAP Tutorial)" | lavori in evidenza |
+| Alta | "ScrollTrigger Did This to My Image Reveal Animation (And I'm Not Going Back)" | rivelazione delle foto |
+| Alta | "This 3D Parallax Footer Reveal Ended Up Being Way More Interesting Than Planned" | sipario del piede |
+| Alta | "Landing Page Reveal Animation? GSAP Said LET ME COOK (Again)" | caricamento iniziale |
+| Media | "You Can Now DITCH That Boring Gallery Filter For This" | filtri dei lavori |
+| Media | "This Sticky Scroll Animation Unfolds Like a Mini Timeline of Cards (ScrollTrigger)" | metodo in fasi |
+| Media | "The GSAP Responsive Off-Canvas Menu That Treats Your Page Like a Trapdoor" | menu su telefono |
+| Media | "This GSAP Menu Animation Has No Business Looking This Good" | menu |
