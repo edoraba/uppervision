@@ -77,6 +77,23 @@ async function erroreIp(ipHash: string): Promise<void> {
   }
 }
 
+/**
+ * Un errore in più sull'account, contato dentro il database: con due richieste
+ * insieme, leggere il numero e riscriverlo +1 ne perderebbe una.
+ */
+async function erroreAccount(accountId: string): Promise<void> {
+  const [riga] = await db()
+    .update(schema.account)
+    .set({ tentativiFalliti: sql`${schema.account.tentativiFalliti} + 1` })
+    .where(eq(schema.account.id, accountId))
+    .returning({ tentativi: schema.account.tentativiFalliti });
+  const tentativi = riga?.tentativi ?? 0;
+  if (tentativi >= ERRORI_PER_ACCOUNT) {
+    const finoA = new Date(Date.now() + minutiDiBlocco(tentativi, ERRORI_PER_ACCOUNT) * 60_000);
+    await db().update(schema.account).set({ bloccatoFinoA: finoA }).where(eq(schema.account.id, accountId));
+  }
+}
+
 export async function tentaAccesso(dati: z.infer<typeof schemaAccesso>, ipHash: string | null): Promise<EsitoAccesso> {
   const ip = ipHash ?? 'sconosciuto';
   const bloccatoIp = await bloccoIp(ip);
@@ -100,17 +117,7 @@ export async function tentaAccesso(dati: z.infer<typeof schemaAccesso>, ipHash: 
 
   const esito = await verificaPassword(dati.password, account.passwordHash);
   if (!esito.valida) {
-    const tentativi = account.tentativiFalliti + 1;
-    await db()
-      .update(schema.account)
-      .set({
-        tentativiFalliti: tentativi,
-        bloccatoFinoA:
-          tentativi >= ERRORI_PER_ACCOUNT
-            ? new Date(Date.now() + minutiDiBlocco(tentativi, ERRORI_PER_ACCOUNT) * 60_000)
-            : null,
-      })
-      .where(eq(schema.account.id, account.id));
+    await erroreAccount(account.id);
     await erroreIp(ip);
     return { stato: 'rifiutato' };
   }
@@ -128,11 +135,23 @@ export async function tentaAccesso(dati: z.infer<typeof schemaAccesso>, ipHash: 
   return { stato: 'ok', accountId: account.id };
 }
 
-/** Per le operazioni pericolose: si riscrive la password prima di procedere. */
-export async function confermaPassword(accountId: string, password: string): Promise<boolean> {
+/**
+ * Per le operazioni pericolose: si riscrive la password prima di procedere.
+ * Gli errori contano come quelli dell'accesso, sull'account e sulla
+ * provenienza: chi ha rubato una sessione non può usare questo modulo per
+ * indovinare la password senza limiti. Con l'account bloccato si rifiuta
+ * senza nemmeno verificare.
+ */
+export async function confermaPassword(accountId: string, password: string, ipHash: string | null): Promise<boolean> {
+  const ip = ipHash ?? 'sconosciuto';
   const [account] = await db().select().from(schema.account).where(eq(schema.account.id, accountId)).limit(1);
   if (!account || password.length === 0) return false;
-  return (await verificaPassword(password, account.passwordHash)).valida;
+  if ((account.bloccatoFinoA && account.bloccatoFinoA > new Date()) || (await bloccoIp(ip))) return false;
+  if ((await verificaPassword(password, account.passwordHash)).valida) return true;
+  await erroreAccount(account.id);
+  await erroreIp(ip);
+  await registra({ azione: 'accesso.rifiutato', entita: 'account', entitaId: account.id, dettagli: { conferma: true }, ipHash });
+  return false;
 }
 
 export async function cambiaEmail(accountId: string, email: string): Promise<void> {

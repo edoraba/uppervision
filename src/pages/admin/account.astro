@@ -22,7 +22,7 @@ if (Astro.request.method === 'POST') {
   const azione = testo(modulo, 'azione');
   const attuale = modulo.get('attuale');
   const ipHash = ipDi(Astro);
-  if (typeof attuale !== 'string' || !(await confermaPassword(sessione.accountId, attuale))) {
+  if (typeof attuale !== 'string' || !(await confermaPassword(sessione.accountId, attuale, ipHash))) {
     errore = 'La password attuale non è corretta.';
   } else if (azione === 'email') {
     const email = z.email().safeParse(testo(modulo, 'email', 320));

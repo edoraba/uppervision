@@ -37,7 +37,7 @@ if (Astro.request.method === 'POST') {
   } else if (azione === 'ripristina') {
     const sessione = Astro.locals.sessione;
     const password = modulo.get('password');
-    if (!sessione || typeof password !== 'string' || !(await confermaPassword(sessione.accountId, password))) {
+    if (!sessione || typeof password !== 'string' || !(await confermaPassword(sessione.accountId, password, ipHash))) {
       errore = 'La password non è corretta: il ripristino non è partito.';
     } else if (testo(modulo, 'conferma') !== 'si') {
       errore = 'Per ripristinare spunta la conferma.';
