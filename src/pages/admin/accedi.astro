@@ -1,0 +1,82 @@
+---
+/**
+ * Accesso al pannello: email e password, un account solo. Le decisioni di
+ * sicurezza stanno in src/lib/server/auth/accesso.ts; la provenienza della POST
+ * la controlla il middleware.
+ */
+export const prerender = false;
+
+import Pannello from '../../layouts/Pannello.astro';
+import { marchioSVG } from '../../lib/marchio';
+import { assicuraAccount, schemaAccesso, tentaAccesso } from '../../lib/server/auth/accesso';
+import { apriSessione, leggiSessione, scriviCookie } from '../../lib/server/auth/sessioni';
+import { registra } from '../../lib/server/registro';
+import { ipDi, testo } from '../../lib/server/richiesta';
+
+/** Solo percorsi interni al pannello: mai un indirizzo intero (redirect aperto). */
+function destinazione(valore: string | null): string {
+  if (!valore) return '/admin/';
+  let pulito = '/admin/';
+  try {
+    pulito = decodeURIComponent(valore);
+  } catch {
+    return '/admin/';
+  }
+  return /^\/admin\/(?!\/)/.test(pulito) ? pulito : '/admin/';
+}
+
+const dopo = destinazione(Astro.url.searchParams.get('dopo'));
+if (await leggiSessione(Astro.cookies)) return Astro.redirect(dopo, 302);
+
+let errore: string | null = null;
+let email = '';
+const stato = await assicuraAccount();
+
+if (Astro.request.method === 'POST') {
+  const modulo = await Astro.request.formData();
+  email = testo(modulo, 'email', 320);
+  const dati = schemaAccesso.safeParse({ email, password: typeof modulo.get('password') === 'string' ? modulo.get('password') : '' });
+  const ipHash = ipDi(Astro);
+  if (!dati.success) {
+    errore = 'Email o password non corretti.';
+  } else {
+    const esito = await tentaAccesso(dati.data, ipHash);
+    if (esito.stato === 'ok') {
+      const s = await apriSessione(esito.accountId, { ipHash, userAgent: Astro.request.headers.get('user-agent') });
+      scriviCookie(Astro.cookies, s.token, s.scadeIl);
+      await registra({ azione: 'accesso.riuscito', entita: 'account', entitaId: esito.accountId, ipHash });
+      return Astro.redirect(dopo, 303);
+    }
+    if (esito.stato === 'bloccato') {
+      const minuti = Math.max(1, Math.ceil((esito.finoA.getTime() - Date.now()) / 60000));
+      errore = minuti === 1 ? 'Troppi tentativi. Riprova fra un minuto.' : `Troppi tentativi. Riprova fra ${String(minuti)} minuti.`;
+      await registra({ azione: 'accesso.bloccato', entita: 'account', ipHash });
+    } else {
+      errore = 'Email o password non corretti.';
+      await registra({ azione: 'accesso.rifiutato', entita: 'account', ipHash });
+    }
+  }
+}
+---
+<Pannello titolo="Accedi">
+  <div class="accesso">
+    <Fragment set:html={marchioSVG({ classe: 'segno' })} />
+    <h1>Pannello</h1>
+    <p class="nota">Uppervision. Lavori, testi e foto del sito.</p>
+    {stato === 'manca' && (
+      <p class="avviso info">Il pannello non ha ancora un account: mancano ADMIN_EMAIL e ADMIN_PASSWORD sul server.</p>
+    )}
+    {errore && <p class="avviso errore" role="alert">{errore}</p>}
+    <form class="modulo" method="post" action={`/admin/accedi/?dopo=${encodeURIComponent(dopo)}`}>
+      <div class="campo">
+        <label for="email">Email</label>
+        <input id="email" name="email" type="email" autocomplete="username" value={email} required />
+      </div>
+      <div class="campo">
+        <label for="password">Password</label>
+        <input id="password" name="password" type="password" autocomplete="current-password" required />
+      </div>
+      <button class="bottone" type="submit">Accedi</button>
+    </form>
+  </div>
+</Pannello>

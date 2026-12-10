@@ -32,6 +32,10 @@ DOCKER_BUILDKIT=1 docker build --secret id=appenv,src="$SITE_PATH/app.env" \
 docker rm -f "$CONTAINER" 2>/dev/null || true
 sleep 1
 
+# il database del pannello, se app.env lo prevede (deploy/database.sh)
+AMBIENTE=staging
+. "$SITE_PATH/deploy/database.sh"
+
 # CSP: script e caratteri tutti nostri (Host Grotesk servito da noi; le prove
 # di public/lab, che usavano Fontshare e Google Fonts, sono state tolte il
 # 10-12-2026). Foto ancora dal CDN di Wix finche' non arriva la pipeline immagini.
@@ -40,10 +44,12 @@ CSP="default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'no
 # Router Traefik web + websecure -> unico service, porta interna 4321.
 # Middleware: compress (brotli/gzip, mai sui video: perderebbero le richieste Range),
 # noindex (staging), sec (CSP e intestazioni).
-docker run -d --name "$CONTAINER" --restart unless-stopped \
+# create, poi la rete interna, poi start: le migrazioni all'avvio trovano gia' il database
+docker create --name "$CONTAINER" --restart unless-stopped \
   --network web \
   --env-file "$SITE_PATH/app.env" \
   -e NODE_ENV=production -e HOST=0.0.0.0 -e PORT=4321 \
+  ${CMS_ARGS[@]+"${CMS_ARGS[@]}"} \
   -l "traefik.enable=true" \
   -l "traefik.docker.network=web" \
   -l "traefik.http.middlewares.uppervision-compress.compress=true" \
@@ -66,7 +72,9 @@ docker run -d --name "$CONTAINER" --restart unless-stopped \
   -l "traefik.http.routers.uppervision-web-tls.middlewares=uppervision-compress,uppervision-noindex,uppervision-sec" \
   -l "traefik.http.routers.uppervision-web-tls.service=uppervision-web" \
   -l "traefik.http.services.uppervision-web.loadbalancer.server.port=4321" \
-  "$IMAGE:latest"
+  "$IMAGE:latest" >/dev/null
+if [ -n "$CMS_RETE" ]; then docker network connect "$CMS_RETE" "$CONTAINER"; fi
+docker start "$CONTAINER" >/dev/null
 
 # Salute via Traefik (header Host). Node standalone parte in fretta.
 ok=""
@@ -102,6 +110,12 @@ if [ "$VETRINA" = "home" ]; then
   if grep -qE 'href="/[a-z0-9][a-z0-9/-]*/(#[^"]*)?"' <<<"$home"; then echo "vetrina: link interno nella home"; fail=1; fi
   if grep -oE 'href="#[^"]*"' <<<"$home" | grep -qv 'href="#contenuto"'; then echo "vetrina: ancora nella home"; fail=1; fi
   if grep -q 'href="/"' <<<"$home"; then echo "vetrina: link alla home nella home"; fail=1; fi
+fi
+# Con il CMS acceso il pannello deve rispondere: la pagina di accesso tocca il
+# database (assicuraAccount), quindi un 200 dice che rete e migrazioni ci sono.
+if [ -n "$CMS_RETE" ]; then
+  c=$(curl -s -o /dev/null -w "%{http_code}" -H "Host: $DOMAIN_NAME" "http://127.0.0.1/admin/accedi/")
+  [ "$c" = "200" ] || { echo "pannello: /admin/accedi/ risponde $c"; docker logs --tail 60 "$CONTAINER"; fail=1; }
 fi
 if [ -n "$fail" ]; then exit 1; fi
 

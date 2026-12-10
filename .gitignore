@@ -31,3 +31,9 @@ desktop.ini
 
 # QA visiva (awwwards/jury)
 .shots/
+
+# file caricati dal pannello in locale (MEDIA_DIR)
+.media/
+
+# file temporaneo del deploy (deploy/database.sh)
+.db.env

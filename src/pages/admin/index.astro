@@ -1,0 +1,51 @@
+---
+/** Riepilogo del pannello: cosa c'è, quanto pesa, se il backup gira. */
+export const prerender = false;
+
+import { count, desc } from 'drizzle-orm';
+import Pannello from '../../layouts/Pannello.astro';
+import { backupConfigurato } from '../../lib/server/backup/esportazione';
+import { db, schema } from '../../lib/server/db/client';
+import { peso, quandoBreve } from '../../lib/server/formato';
+import { archivio } from '../../lib/server/media/archivio';
+import { SOGLIA_AVVISO_BYTE, spazioUsato } from '../../lib/server/media/deposito';
+
+const [foto] = await db().select({ n: count() }).from(schema.media);
+const spazio = await spazioUsato();
+const [ultimo] = await db().select().from(schema.backupEseguiti).orderBy(desc(schema.backupEseguiti.creatoIl)).limit(1);
+const deposito = archivio().nome;
+const cifratura = backupConfigurato();
+const automatico = process.env.BACKUP_AUTOMATICO === '1';
+const vecchio = ultimo ? Date.now() - ultimo.creatoIl.getTime() > 36 * 3600 * 1000 : true;
+---
+<Pannello titolo="Riepilogo" sezione="riepilogo">
+  <div class="testa-pagina">
+    <div>
+      <h1>Riepilogo</h1>
+      <p>Per ora il pannello tiene le foto e i backup. Lavori e testi arrivano con la fase 2.</p>
+    </div>
+    <a class="bottone" href="/admin/foto/">Carica foto</a>
+  </div>
+
+  {spazio > SOGLIA_AVVISO_BYTE && (
+    <p class="avviso errore">Le foto occupano {peso(spazio)}: oltre gli 8 GB previsti. Elimina quelle che non servono più.</p>
+  )}
+  {deposito === 'disco' && (
+    <p class="avviso info">Le foto e i backup stanno sul disco del server, non ancora su R2: un guasto del server li perderebbe.</p>
+  )}
+  {!cifratura && <p class="avviso errore">Il backup è spento: manca BACKUP_KEY sul server.</p>}
+  {cifratura && !automatico && <p class="avviso info">Il backup automatico è spento su questo server: si fa solo a mano.</p>}
+  {cifratura && automatico && ultimo?.esito === 'fallito' && (
+    <p class="avviso errore">L'ultimo backup non è riuscito: {ultimo.messaggio}</p>
+  )}
+
+  <dl class="griglia-numeri">
+    <div class="numero"><dt>Foto</dt><dd>{foto?.n ?? 0}</dd></div>
+    <div class="numero"><dt>Spazio usato</dt><dd>{peso(spazio)} <small>su 8 GB</small></dd></div>
+    <div class="numero">
+      <dt>Ultimo backup</dt>
+      <dd>{ultimo ? <>{quandoBreve(ultimo.creatoIl)}{vecchio && <small> da rifare</small>}</> : <small>mai</small>}</dd>
+    </div>
+    <div class="numero"><dt>Archivio</dt><dd>{deposito === 'r2' ? 'Cloudflare R2' : 'Disco'}</dd></div>
+  </dl>
+</Pannello>

@@ -79,6 +79,14 @@ da un **mini CMS** (testi, foto, video, lavori): il CMS si progetta dopo, ma la 
   prese il 10-12-2026: video su **Mux** (piano gratuito), Cloudflare e R2
   **di Redergo** con contenuti leggeri, **un solo account** con email e
   password, **squadra** in Studio, produzione su **hetzner4**.
+- **Mini CMS, fase 1 fatta il 10-12-2026** (stato in fondo a
+  [docs/CMS.md](docs/CMS.md)): pannello in `/admin/` (accesso, foto con
+  varianti e punto di fuoco, backup cifrati con ripristino, registro,
+  account), Postgres con Drizzle, foto servite da `/file/`. Codice in
+  `src/lib/server/`, pagine in `src/pages/admin/`, layout
+  `src/layouts/Pannello.astro`. Il database dello staging lo avvia
+  `deploy/database.sh` solo se `app.env` ha `DATABASE_URL`. Foto e backup
+  stanno sul volume del server finché non ci sono i token R2.
 
 ## Prossimi passi (ripresa dopo il 10-12-2026)
 
@@ -95,10 +103,9 @@ da un **mini CMS** (testi, foto, video, lavori): il CMS si progetta dopo, ma la 
 4. Le foto arrivano ancora dal CDN di Wix: servono gli originali dal cliente
    (domanda 4 di [docs/ALBERATURA.md](docs/ALBERATURA.md)).
 5. Secondo giro di QA con `jury` quando ci sono contenuti veri.
-6. Mini CMS, fase 1 (base: database, accesso, media su R2, backup) secondo
-   [docs/CMS.md](docs/CMS.md). I bucket R2 ci sono già (10-12-2026,
-   account Cloudflare di Redergo); restano i token, da creare all'inizio
-   della fase, e l'account Mux.
+6. Mini CMS: token R2 per lo staging (bucket `uppervision-media-dev`), poi
+   la fase 2 (lavori, anteprima, svuotamento della cache) secondo
+   [docs/CMS.md](docs/CMS.md). Per la fase 4 l'account Mux.
 
 Da sapere: la zona `redergo.net` su Cloudflare antepone un `robots.txt` gestito
 con `Allow: /`. Lo staging resta chiuso grazie a `X-Robots-Tag` e al meta
@@ -150,6 +157,17 @@ chiuso ai motori. Nessun `.env` committato, mai: il `.gitignore` lo blocca.
 | `RESEND_API_KEY` | runtime: consegna per email delle richieste di preventivo (Resend). Senza, il modulo ripiega su un'email già compilata |
 | `PREVENTIVI_A` | runtime: a chi arrivano le richieste (più indirizzi separati da virgola) |
 | `PREVENTIVI_DA` | runtime, facoltativa: mittente, su un dominio verificato in Resend |
+| `DATABASE_URL` | runtime: il database del pannello. Senza, `/admin/` risponde 503 e il sito gira lo stesso |
+| `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB` | deploy: il container Postgres (`deploy/database.sh`) |
+| `SESSION_SECRET` | runtime: almeno 32 caratteri, sale degli IP offuscati |
+| `ADMIN_EMAIL`, `ADMIN_PASSWORD` | runtime: creano l'unico account al primo accesso, a tabella vuota. Poi si cambia dal pannello |
+| `BACKUP_KEY` | runtime: 32 byte, cifra i backup. **Va tenuta anche fuori da Envergo**: senza, i backup non si aprono |
+| `BACKUP_AUTOMATICO` | runtime: `1` accende il backup quotidiano; lo mette `deploy/database.sh` |
+| `R2_ENDPOINT`, `R2_BUCKET`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` | runtime: foto e backup su R2. Senza tutte e quattro, su disco (`MEDIA_DIR`) |
+
+I valori di prova per il pannello in locale stanno in `.env.example` (solo
+locale, mai usati su un server). Password dimenticata sul server:
+`docker exec uppervision-website node scripts/db/reimposta-password.mjs`.
 
 ## Staging e deploy
 
@@ -215,10 +233,13 @@ pnpm check          # astro check, deve stare a zero errori
 pnpm build          # dist/client statico + dist/server/entry.mjs
 pnpm start          # serve la build come in produzione
 node .claude/skills/awwwards/scripts/serve.mjs prove --port 4410   # il lab
+pnpm db:locale      # Postgres in Docker sulla porta 54329, per il pannello
+node --env-file=.env.example scripts/db/migra.mjs   # migrazioni in locale
+pnpm db:genera      # nuova migrazione dopo aver cambiato lo schema
 ```
 
-Le stesse tre cose (lab su 4410, dev su 4321, build su 4322) sono in
-`.claude/launch.json` per l'anteprima di Claude Code.
+Le stesse cose (lab su 4410, dev su 4321, build su 4322, pannello su 4323
+con `.env.example`) sono in `.claude/launch.json` per l'anteprima di Claude Code.
 
 ## Lavorare da un altro computer
 

@@ -1,0 +1,61 @@
+---
+/**
+ * Il layout del pannello del CMS (docs/CMS.md). Stessa carta, stesso
+ * carattere e stesso ciano del sito, nessun movimento: qui si lavora. Niente
+ * router né script del sito; gli script delle singole pagine sono file
+ * esterni (CSP `script-src 'self'`).
+ */
+import '@fontsource-variable/host-grotesk';
+import '../styles/pannello.css';
+import { marchioSVG } from '../lib/marchio';
+import Icona from '../components/Icona.astro';
+
+interface Props {
+  titolo: string;
+  /** La voce del menu da segnare come corrente. */
+  sezione?: 'riepilogo' | 'foto' | 'backup' | 'registro' | 'account';
+}
+const { titolo, sezione } = Astro.props;
+const dentro = Boolean(Astro.locals.sessione);
+const voci = [
+  { id: 'riepilogo', href: '/admin/', testo: 'Riepilogo' },
+  { id: 'foto', href: '/admin/foto/', testo: 'Foto' },
+  { id: 'backup', href: '/admin/backup/', testo: 'Backup' },
+  { id: 'registro', href: '/admin/registro/', testo: 'Registro' },
+  { id: 'account', href: '/admin/account/', testo: 'Account' },
+] as const;
+---
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>{titolo} · Pannello Uppervision</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+</head>
+<body class:list={['pannello', { fuori: !dentro }]}>
+  <a class="salta" href="#contenuto">Vai al contenuto</a>
+  {dentro && (
+    <header class="barra">
+      <a class="nome" href="/admin/"><Fragment set:html={marchioSVG({ classe: 'segno' })} /><span>Pannello</span></a>
+      <nav aria-label="Pannello">
+        <ul>
+          {voci.map((v) => (
+            <li><a href={v.href} aria-current={sezione === v.id ? 'page' : undefined}>{v.testo}</a></li>
+          ))}
+        </ul>
+      </nav>
+      <div class="azioni">
+        <a class="sito" href="/">Vedi il sito</a>
+        <form method="post" action="/admin/esci/">
+          <button class="esci" type="submit"><Icona nome="esci" class="ic" /><span>Esci</span></button>
+        </form>
+      </div>
+    </header>
+  )}
+  <main id="contenuto" tabindex="-1">
+    <slot />
+  </main>
+</body>
+</html>

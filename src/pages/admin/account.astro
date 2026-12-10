@@ -1,0 +1,83 @@
+---
+/**
+ * L'unico account del pannello: cambiare email e password. Ogni cambio chiede
+ * la password attuale e chiude le altre sessioni aperte.
+ */
+export const prerender = false;
+
+import { z } from 'zod';
+import Pannello from '../../layouts/Pannello.astro';
+import { cambiaEmail, cambiaPassword, confermaPassword } from '../../lib/server/auth/accesso';
+import { chiudiAltreSessioni } from '../../lib/server/auth/sessioni';
+import { registra } from '../../lib/server/registro';
+import { ipDi, testo } from '../../lib/server/richiesta';
+
+const sessione = Astro.locals.sessione;
+if (!sessione) return Astro.redirect('/admin/accedi/', 302);
+
+let errore: string | null = null;
+
+if (Astro.request.method === 'POST') {
+  const modulo = await Astro.request.formData();
+  const azione = testo(modulo, 'azione');
+  const attuale = modulo.get('attuale');
+  const ipHash = ipDi(Astro);
+  if (typeof attuale !== 'string' || !(await confermaPassword(sessione.accountId, attuale))) {
+    errore = 'La password attuale non è corretta.';
+  } else if (azione === 'email') {
+    const email = z.email().safeParse(testo(modulo, 'email', 320));
+    if (!email.success) errore = 'Questa email non è valida.';
+    else {
+      await cambiaEmail(sessione.accountId, email.data);
+      await chiudiAltreSessioni(sessione.accountId, sessione.id);
+      await registra({ azione: 'account.email', entita: 'account', entitaId: sessione.accountId, ipHash });
+      return Astro.redirect('/admin/account/?email=1', 303);
+    }
+  } else if (azione === 'password') {
+    const nuova = modulo.get('nuova');
+    const ripeti = modulo.get('ripeti');
+    if (typeof nuova !== 'string' || nuova.length < 12) errore = 'La nuova password deve avere almeno 12 caratteri.';
+    else if (nuova !== ripeti) errore = 'Le due password nuove non coincidono.';
+    else {
+      await cambiaPassword(sessione.accountId, nuova);
+      await chiudiAltreSessioni(sessione.accountId, sessione.id);
+      await registra({ azione: 'account.password', entita: 'account', entitaId: sessione.accountId, ipHash });
+      return Astro.redirect('/admin/account/?password=1', 303);
+    }
+  }
+}
+
+const fatto = Astro.url.searchParams.has('email') ? 'Email cambiata.' : Astro.url.searchParams.has('password') ? 'Password cambiata.' : null;
+---
+<Pannello titolo="Account" sezione="account">
+  <div class="testa-pagina">
+    <div>
+      <h1>Account</h1>
+      <p>Un accesso solo per lo studio: chi ha email e password entra. Accedi come {sessione.email}.</p>
+    </div>
+  </div>
+  {fatto && <p class="avviso ok" role="status">{fatto} Le altre sessioni aperte sono state chiuse.</p>}
+  {errore && <p class="avviso errore" role="alert">{errore}</p>}
+
+  <section class="riquadro" aria-labelledby="t-password">
+    <h2 id="t-password">Cambia la password</h2>
+    <form class="modulo" method="post">
+      <input type="hidden" name="azione" value="password" />
+      <input type="text" name="username" value={sessione.email} autocomplete="username" hidden />
+      <div class="campo"><label for="p-attuale">Password attuale</label><input id="p-attuale" name="attuale" type="password" autocomplete="current-password" required /></div>
+      <div class="campo"><label for="p-nuova">Nuova password</label><input id="p-nuova" name="nuova" type="password" autocomplete="new-password" minlength="12" required /><small>Almeno 12 caratteri. Una frase di quattro parole va benissimo.</small></div>
+      <div class="campo"><label for="p-ripeti">Ripeti la nuova password</label><input id="p-ripeti" name="ripeti" type="password" autocomplete="new-password" minlength="12" required /></div>
+      <div class="riga-bottoni"><button class="bottone" type="submit">Cambia la password</button></div>
+    </form>
+  </section>
+
+  <section class="riquadro" aria-labelledby="t-email">
+    <h2 id="t-email">Cambia l'email</h2>
+    <form class="modulo" method="post">
+      <input type="hidden" name="azione" value="email" />
+      <div class="campo"><label for="e-nuova">Nuova email</label><input id="e-nuova" name="email" type="email" autocomplete="email" value={sessione.email} required /></div>
+      <div class="campo"><label for="e-attuale">Password attuale</label><input id="e-attuale" name="attuale" type="password" autocomplete="current-password" required /></div>
+      <div class="riga-bottoni"><button class="bottone" type="submit">Cambia l'email</button></div>
+    </form>
+  </section>
+</Pannello>

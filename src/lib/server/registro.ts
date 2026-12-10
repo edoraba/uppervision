@@ -1,0 +1,43 @@
+import { randomBytes } from 'node:crypto';
+import { desc } from 'drizzle-orm';
+import { db, schema, type Esecutore } from './db/client';
+
+/**
+ * Il registro delle azioni del pannello: ogni modifica passa da qui. Con un
+ * account solo non dice "chi", dice cosa, quando e da quale provenienza
+ * (offuscata).
+ */
+export async function registra(
+  voce: { azione: string; entita: string; entitaId?: string | null; dettagli?: unknown; ipHash?: string | null },
+  esecutore: Esecutore = db()
+): Promise<void> {
+  await esecutore.insert(schema.registro).values({
+    id: randomBytes(12).toString('base64url'),
+    azione: voce.azione,
+    entita: voce.entita,
+    entitaId: voce.entitaId ?? null,
+    dettagli: voce.dettagli ?? null,
+    ipHash: voce.ipHash ?? null,
+  });
+}
+
+export async function ultimeAzioni(limite = 100) {
+  return db().select().from(schema.registro).orderBy(desc(schema.registro.creatoIl)).limit(limite);
+}
+
+/** Come si legge un'azione nel pannello. */
+export const NOMI_AZIONI: Record<string, string> = {
+  'accesso.riuscito': 'Accesso',
+  'accesso.rifiutato': 'Accesso rifiutato',
+  'accesso.bloccato': 'Accesso bloccato',
+  'account.creato': 'Account creato',
+  'account.email': 'Email cambiata',
+  'account.password': 'Password cambiata',
+  'media.caricato': 'Foto caricata',
+  'media.modificato': 'Foto modificata',
+  'media.eliminato': 'Foto eliminata',
+  'backup.manuale': 'Backup a mano',
+  'backup.scaricato': 'Backup scaricato',
+  'backup.ripristinato': 'Backup ripristinato',
+  'backup.eliminato': 'Backup eliminato',
+};

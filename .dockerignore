@@ -13,3 +13,4 @@ docs
 app.env
 # il lab non entra nell'immagine: la home vera è in src/pages
 prove
+.media

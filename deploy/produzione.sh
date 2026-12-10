@@ -38,6 +38,10 @@ DOCKER_BUILDKIT=1 docker build --secret id=appenv,src="$SITE_PATH/app.env" \
 docker rm -f "$CONTAINER" 2>/dev/null || true
 sleep 1
 
+# il database del pannello, se app.env lo prevede (deploy/database.sh)
+AMBIENTE=prod
+. "$SITE_PATH/deploy/database.sh"
+
 # Stessa CSP dello staging (deploy/staging.sh). Foto ancora dal CDN di Wix
 # finche' non arriva la pipeline immagini del CMS (docs/CMS.md).
 CSP="default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://static.wixstatic.com; font-src 'self'; connect-src 'self'; worker-src 'self' blob:; form-action 'self'"
@@ -52,10 +56,12 @@ fi
 
 # Router Traefik web + websecure -> unico service, porta interna 4321. Nessuna
 # porta pubblicata sull'host. HSTS solo qui, mai sullo staging.
-docker run -d --name "$CONTAINER" --restart unless-stopped \
+# create, poi la rete interna, poi start: le migrazioni all'avvio trovano gia' il database
+docker create --name "$CONTAINER" --restart unless-stopped \
   --network web \
   --env-file "$SITE_PATH/app.env" \
   -e NODE_ENV=production -e HOST=0.0.0.0 -e PORT=4321 \
+  ${CMS_ARGS[@]+"${CMS_ARGS[@]}"} \
   -l "traefik.enable=true" \
   -l "traefik.docker.network=web" \
   -l "traefik.http.middlewares.uppervision-prod-compress.compress=true" \
@@ -81,7 +87,9 @@ docker run -d --name "$CONTAINER" --restart unless-stopped \
   -l "traefik.http.routers.uppervision-prod-web-tls.middlewares=$MW" \
   -l "traefik.http.routers.uppervision-prod-web-tls.service=uppervision-prod-web" \
   -l "traefik.http.services.uppervision-prod-web.loadbalancer.server.port=4321" \
-  "$IMAGE:latest"
+  "$IMAGE:latest" >/dev/null
+if [ -n "$CMS_RETE" ]; then docker network connect "$CMS_RETE" "$CONTAINER"; fi
+docker start "$CONTAINER" >/dev/null
 
 # Salute via Traefik (header Host). Node standalone parte in fretta.
 ok=""
@@ -118,6 +126,12 @@ done
 if [ -n "$APEX" ]; then
   c=$(curl -s -o /dev/null -w "%{http_code} %{redirect_url}" -H "Host: $APEX" "http://127.0.0.1/")
   case "$c" in 301*"https://$DOMAIN_NAME/"*|308*"https://$DOMAIN_NAME/"*) ;; *) echo "il dominio nudo non rimanda al canonico: $c"; fail=1;; esac
+fi
+# Con il CMS acceso il pannello deve rispondere: la pagina di accesso tocca il
+# database (assicuraAccount), quindi un 200 dice che rete e migrazioni ci sono.
+if [ -n "$CMS_RETE" ]; then
+  c=$(curl -s -o /dev/null -w "%{http_code}" -H "Host: $DOMAIN_NAME" "http://127.0.0.1/admin/accedi/")
+  [ "$c" = "200" ] || { echo "pannello: /admin/accedi/ risponde $c"; docker logs --tail 60 "$CONTAINER"; fail=1; }
 fi
 if [ -n "$fail" ]; then exit 1; fi
 

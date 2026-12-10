@@ -1,0 +1,126 @@
+---
+/**
+ * La scheda di una foto: testo alternativo, didascalia, punto di fuoco.
+ * Il punto di fuoco si sceglie con un clic sulla foto (o con i due cursori,
+ * che funzionano anche senza JavaScript) e le tre prove di taglio mostrano
+ * come la foto riempie cornici diverse, come nel sito.
+ */
+export const prerender = false;
+
+import Pannello from '../../../layouts/Pannello.astro';
+import Icona from '../../../components/Icona.astro';
+import { peso, quando } from '../../../lib/server/formato';
+import { aggiornaFoto, eliminaFoto, srcset, trovaFoto } from '../../../lib/server/media/deposito';
+import { ipDi, testo } from '../../../lib/server/richiesta';
+
+const foto = await trovaFoto(Astro.params.id ?? '');
+if (!foto) return new Response('Foto non trovata', { status: 404 });
+
+let errore: string | null = null;
+let salvata = false;
+
+if (Astro.request.method === 'POST') {
+  const modulo = await Astro.request.formData();
+  const ipHash = ipDi(Astro);
+  if (testo(modulo, 'azione') === 'elimina') {
+    if (testo(modulo, 'conferma') !== 'si') {
+      errore = 'Per eliminare la foto spunta la conferma.';
+    } else {
+      await eliminaFoto(foto.id, ipHash);
+      return Astro.redirect('/admin/foto/', 303);
+    }
+  } else {
+    const fuoco = (nome: string) => Math.min(100, Math.max(0, Math.round(Number(testo(modulo, nome)) || 50)));
+    const alt = testo(modulo, 'alt', 300);
+    const didascalia = testo(modulo, 'didascalia', 500);
+    await aggiornaFoto(foto.id, { testoAlternativo: alt || null, didascalia: didascalia || null, fuocoX: fuoco('fuocoX'), fuocoY: fuoco('fuocoY') }, ipHash);
+    return Astro.redirect(`/admin/foto/${foto.id}/?salvata=1`, 303);
+  }
+}
+
+salvata = Astro.url.searchParams.has('salvata');
+const nuova = Astro.url.searchParams.has('nuova');
+const gia = Astro.url.searchParams.has('gia');
+const posizione = `${String(foto.fuocoX)}% ${String(foto.fuocoY)}%`;
+const avif = srcset(foto, 'avif');
+const webp = srcset(foto, 'webp');
+const media = webp.split(', ').at(-1)?.split(' ')[0] ?? `/file/${foto.chiave}`;
+const varianti = foto.varianti.length;
+---
+<Pannello titolo={foto.testoAlternativo ?? foto.nomeOriginale} sezione="foto">
+  <div class="testa-pagina">
+    <div>
+      <p><a href="/admin/foto/">Foto</a></p>
+      <h1>{foto.testoAlternativo ?? foto.nomeOriginale}</h1>
+    </div>
+  </div>
+
+  {nuova && <p class="avviso ok" role="status">Foto caricata. Scrivi il testo alternativo e scegli il punto di fuoco.</p>}
+  {gia && <p class="avviso info" role="status">Questa foto c'era già: è la stessa, non è stata caricata due volte.</p>}
+  {salvata && <p class="avviso ok" role="status">Modifiche salvate.</p>}
+  {errore && <p class="avviso errore" role="alert">{errore}</p>}
+
+  <div class="foto-scheda">
+    <div>
+      <div class="fuoco" data-fuoco>
+        <picture>
+          <source type="image/avif" srcset={avif} sizes="(max-width: 760px) 100vw, 640px" />
+          <img src={media} srcset={webp} sizes="(max-width: 760px) 100vw, 640px" alt={foto.testoAlternativo ?? ''} width={foto.larghezza} height={foto.altezza} />
+        </picture>
+        <span class="punto" data-punto style={`left: ${String(foto.fuocoX)}%; top: ${String(foto.fuocoY)}%`}></span>
+      </div>
+      <p class="nota" style="margin-top: 8px">Fai clic sulla parte della foto che non va mai tagliata.</p>
+      <div class="prove-taglio" aria-hidden="true">
+        {[['Schermo largo', '16 / 9'], ['Telefono', '9 / 16'], ['Quadrato', '1 / 1']].map(([nome, rapporto]) => (
+          <figure style="margin: 0">
+            <img src={media} alt="" data-prova style={`aspect-ratio: ${rapporto}; height: auto; object-position: ${posizione}`} />
+            <figcaption>{nome}</figcaption>
+          </figure>
+        ))}
+      </div>
+    </div>
+
+    <div>
+      <form class="modulo" method="post">
+        <input type="hidden" name="azione" value="salva" />
+        <div class="campo">
+          <label for="alt">Testo alternativo</label>
+          <textarea id="alt" name="alt" maxlength="300" required>{foto.testoAlternativo ?? ''}</textarea>
+          <small>Cosa si vede, in una frase, per chi non vede la foto e per i motori di ricerca. Esempio: "Villa in collina ripresa dall'alto al tramonto".</small>
+        </div>
+        <div class="campo">
+          <label for="didascalia">Didascalia <span class="nota">(facoltativa)</span></label>
+          <input id="didascalia" name="didascalia" type="text" maxlength="500" value={foto.didascalia ?? ''} />
+        </div>
+        <div class="campo">
+          <label for="fuocoX">Punto di fuoco, da sinistra: <output data-valore="fuocoX">{foto.fuocoX}</output>%</label>
+          <input id="fuocoX" name="fuocoX" type="range" min="0" max="100" value={foto.fuocoX} />
+          <label for="fuocoY">Punto di fuoco, dall'alto: <output data-valore="fuocoY">{foto.fuocoY}</output>%</label>
+          <input id="fuocoY" name="fuocoY" type="range" min="0" max="100" value={foto.fuocoY} />
+        </div>
+        <div class="riga-bottoni"><button class="bottone" type="submit">Salva</button></div>
+      </form>
+
+      <dl class="dati-file" style="margin-top: 28px">
+        <dt>File</dt><dd>{foto.nomeOriginale}</dd>
+        <dt>Misure</dt><dd>{foto.larghezza} × {foto.altezza} px</dd>
+        <dt>Peso</dt><dd>{peso(foto.byte)}, con {varianti} varianti</dd>
+        <dt>Caricata</dt><dd>{quando(foto.creatoIl)}</dd>
+        <dt>Originale</dt><dd><a href={`/file/${foto.chiave}`}>Apri</a></dd>
+      </dl>
+
+      <details class="pericoloso">
+        <summary>Elimina la foto</summary>
+        <form class="modulo" method="post">
+          <input type="hidden" name="azione" value="elimina" />
+          <label class="spunta"><input type="checkbox" name="conferma" value="si" required /> Confermo: la foto e le sue varianti si cancellano dall'archivio e non si recuperano, se non da un backup.</label>
+          <div class="riga-bottoni"><button class="bottone pericolo" type="submit"><Icona nome="cestino" /> Elimina</button></div>
+        </form>
+      </details>
+    </div>
+  </div>
+</Pannello>
+
+<script>
+  import '../../../scripts/pannello/fuoco';
+</script>

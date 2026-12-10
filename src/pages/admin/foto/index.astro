@@ -1,0 +1,110 @@
+---
+/**
+ * Le foto del sito: caricare e trovare. Ogni foto si apre nella sua scheda per
+ * il testo alternativo e il punto di fuoco.
+ */
+export const prerender = false;
+
+import Pannello from '../../../layouts/Pannello.astro';
+import Icona from '../../../components/Icona.astro';
+import { peso } from '../../../lib/server/formato';
+import { caricaFoto, elencoFoto, ErroreMedia, miniatura, SOGLIA_AVVISO_BYTE, spazioUsato } from '../../../lib/server/media/deposito';
+import { ipDi } from '../../../lib/server/richiesta';
+
+const PER_VOLTA = 5;
+const errori: string[] = [];
+
+if (Astro.request.method === 'POST') {
+  const modulo = await Astro.request.formData();
+  const file = modulo.getAll('foto').filter((f): f is File => f instanceof File && f.size > 0);
+  if (file.length === 0) errori.push('Scegli almeno una foto.');
+  if (file.length > PER_VOLTA) errori.push(`Al massimo ${String(PER_VOLTA)} foto per volta.`);
+  if (errori.length === 0) {
+    const ipHash = ipDi(Astro);
+    let nuove = 0;
+    let riusate = 0;
+    let ultima = '';
+    for (const f of file) {
+      try {
+        const esito = await caricaFoto(f, ipHash);
+        ultima = esito.media.id;
+        if (esito.riusata) riusate++;
+        else nuove++;
+      } catch (e) {
+        errori.push(`${f.name}: ${e instanceof ErroreMedia ? e.message : 'non è stato possibile caricarla.'}`);
+        if (!(e instanceof ErroreMedia)) console.error('Caricamento foto:', e);
+      }
+    }
+    if (errori.length === 0) {
+      // una foto sola: si va dritti alla scheda, dove serve il testo alternativo
+      if (file.length === 1) return Astro.redirect(`/admin/foto/${ultima}/?${riusate ? 'gia=1' : 'nuova=1'}`, 303);
+      return Astro.redirect(`/admin/foto/?caricate=${String(nuove)}&gia=${String(riusate)}`, 303);
+    }
+  }
+}
+
+const foto = await elencoFoto();
+const spazio = await spazioUsato();
+const caricate = Number(Astro.url.searchParams.get('caricate') ?? 0);
+const gia = Number(Astro.url.searchParams.get('gia') ?? 0);
+const senzaAlt = foto.filter((f) => !f.testoAlternativo).length;
+---
+<Pannello titolo="Foto" sezione="foto">
+  <div class="testa-pagina">
+    <div>
+      <h1>Foto</h1>
+      <p>{foto.length} foto, {peso(spazio)}{senzaAlt > 0 && `, ${String(senzaAlt)} senza testo alternativo`}.</p>
+    </div>
+  </div>
+
+  {errori.length > 0 && (
+    <div class="avviso errore" role="alert">{errori.map((e) => <p>{e}</p>)}</div>
+  )}
+  {caricate + gia > 0 && (
+    <p class="avviso ok" role="status">
+      {caricate > 0 && `${String(caricate)} ${caricate === 1 ? 'foto caricata' : 'foto caricate'}. `}
+      {gia > 0 && `${String(gia)} ${gia === 1 ? 'c\'era già' : 'c\'erano già'}. `}
+      Apri ogni foto per scrivere il testo alternativo.
+    </p>
+  )}
+  {spazio > SOGLIA_AVVISO_BYTE && <p class="avviso errore">Oltre gli 8 GB previsti: elimina le foto che non servono più.</p>}
+
+  <section class="riquadro" aria-labelledby="carica">
+    <h2 id="carica">Carica</h2>
+    <form class="modulo" method="post" enctype="multipart/form-data" data-carica>
+      <div class="campo">
+        <label for="foto">Foto, fino a {PER_VOLTA} per volta</label>
+        <input id="foto" name="foto" type="file" accept="image/jpeg,image/png,image/webp,image/avif" multiple required />
+        <small>JPEG, PNG, WebP o AVIF, al massimo 20 MB l'una. Le foto si riducono a 3200 px sul lato lungo e perdono i dati EXIF, posizione GPS compresa.</small>
+      </div>
+      <div class="riga-bottoni">
+        <button class="bottone" type="submit"><Icona nome="carica" /> <span data-etichetta>Carica</span></button>
+      </div>
+    </form>
+  </section>
+
+  <section aria-labelledby="tutte" style="margin-top: 36px">
+    <h2 id="tutte" style="margin-bottom: 16px">Tutte le foto</h2>
+    {foto.length === 0 ? (
+      <p class="vuoto">Ancora nessuna foto.</p>
+    ) : (
+      <ul class="foto-griglia">
+        {foto.map((f) => (
+          <li>
+            <a href={`/admin/foto/${f.id}/`}>
+              <img src={miniatura(f)} alt="" width="480" height="360" loading="lazy" decoding="async" style={`object-position: ${String(f.fuocoX)}% ${String(f.fuocoY)}%`} />
+              <span class="didascalia">
+                <span>{f.testoAlternativo ?? f.nomeOriginale}</span>
+                {f.testoAlternativo ? <span class="nota">{f.larghezza} × {f.altezza}</span> : <span class="manca">Manca il testo alternativo</span>}
+              </span>
+            </a>
+          </li>
+        ))}
+      </ul>
+    )}
+  </section>
+</Pannello>
+
+<script>
+  import '../../../scripts/pannello/carica';
+</script>

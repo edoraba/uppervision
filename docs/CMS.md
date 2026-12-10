@@ -276,3 +276,36 @@ Resta da fare, all'inizio della fase 1:
   per lo staging sulla zona `redergo.net`; per la produzione quando il
   dominio sarà su Cloudflare (oggi `uppervision.it` non c'è).
 - Verificare su mux.com i limiti del piano gratuito e creare l'account Mux.
+
+## Stato della fase 1 (10-12-2026)
+
+Fatta e provata in locale, anche nell'immagine Docker (26 prove in
+`.jury/pannello.mjs`, fuori dalla repo): accesso, foto, backup e ripristino,
+account, protezioni.
+
+- **Codice**: `src/lib/server/` (env, db, auth, media, backup, registro),
+  pagine in `src/pages/admin/`, foto da `src/pages/file/`, schema in
+  `src/lib/server/db/schema.ts`, migrazioni in `drizzle/`.
+- **Pannello**: Riepilogo, Foto (fino a 5 per volta, scheda con testo
+  alternativo, didascalia, punto di fuoco con un clic e tre prove di
+  taglio), Backup (a mano, scarica, ripristina con la password), Registro,
+  Account.
+- **Scelte diverse dal progetto, e perché**:
+  - AVIF a sforzo 2 e non 4: cinque volte più veloce per il 5% di peso in
+    più, per stare lontani dai 100 secondi di Cloudflare;
+  - `/file/` ha una rotta per formato (`[...chiave].avif.ts` e sorelle):
+    con `trailingSlash: 'always'` una rotta unica rispondeva 404 a ogni foto;
+  - l'IP per il blocco si legge da `CF-Connecting-IP` e `X-Forwarded-For`:
+    dietro Traefik la connessione arriva da Traefik per tutti;
+  - il controllo d'origine di Astro è spento, lo fa il middleware (come in
+    ecole): dietro Traefik Astro vede http e il browser dice https.
+- **Staging**: `deploy/database.sh` avvia Postgres 17 su una rete interna
+  quando `app.env` ha `DATABASE_URL`. I segreti (database, sessione, backup,
+  account) sono in Envergo `staging` e nell'environment GitHub `staging`,
+  generati senza passare dalla chat. L'email dell'account di staging è
+  `pannello@uppervision.redergo.net`, la password si legge con
+  `envergo pull --project uppervision --env staging`.
+- **Manca**: i token R2 (finché non ci sono, foto e backup stanno sul volume
+  del server) e, dalla fase 2, l'uso delle foto nei contenuti con il
+  controllo "questa foto è ancora usata?" prima di eliminarla.
+

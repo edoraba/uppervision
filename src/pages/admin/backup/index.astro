@@ -1,0 +1,151 @@
+---
+/**
+ * Backup del database: a mano, il diario, lo scaricamento e il ripristino.
+ * Il backup automatico gira da solo sul server (src/lib/server/backup/).
+ * Il ripristino chiede di riscrivere la password: sostituisce tutto.
+ */
+export const prerender = false;
+
+import Pannello from '../../../layouts/Pannello.astro';
+import Icona from '../../../components/Icona.astro';
+import { confermaPassword } from '../../../lib/server/auth/accesso';
+import { backupConfigurato, elencaBackup, eliminaBackup, eseguiBackup, leggiFileBackup } from '../../../lib/server/backup/esportazione';
+import { ripristinaDaBackup } from '../../../lib/server/backup/ripristino';
+import { peso, quando } from '../../../lib/server/formato';
+import { registra } from '../../../lib/server/registro';
+import { ipDi, testo } from '../../../lib/server/richiesta';
+
+let errore: string | null = null;
+let fatto: string | null = null;
+
+if (Astro.request.method === 'POST') {
+  const modulo = await Astro.request.formData();
+  const azione = testo(modulo, 'azione');
+  const ipHash = ipDi(Astro);
+
+  if (azione === 'esegui') {
+    const esito = await eseguiBackup({ origine: 'pannello' });
+    await registra({ azione: 'backup.manuale', entita: 'backup', entitaId: esito.chiave ?? null, dettagli: { ok: esito.ok }, ipHash });
+    if (esito.ok) return Astro.redirect('/admin/backup/?fatto=1', 303);
+    errore = `Backup non riuscito: ${esito.messaggio ?? 'motivo sconosciuto'}`;
+  } else if (azione === 'elimina') {
+    const id = testo(modulo, 'id', 40);
+    const ok = await eliminaBackup(id);
+    await registra({ azione: 'backup.eliminato', entita: 'backup', entitaId: id, ipHash });
+    if (ok) return Astro.redirect('/admin/backup/?eliminato=1', 303);
+    errore = 'Il file di quel backup non è raggiungibile da questo server.';
+  } else if (azione === 'ripristina') {
+    const sessione = Astro.locals.sessione;
+    const password = modulo.get('password');
+    if (!sessione || typeof password !== 'string' || !(await confermaPassword(sessione.accountId, password))) {
+      errore = 'La password non è corretta: il ripristino non è partito.';
+    } else if (testo(modulo, 'conferma') !== 'si') {
+      errore = 'Per ripristinare spunta la conferma.';
+    } else {
+      const caricato = modulo.get('file');
+      const chiave = testo(modulo, 'chiave', 200);
+      let file: Buffer | null = null;
+      if (caricato instanceof File && caricato.size > 0) file = Buffer.from(await caricato.arrayBuffer());
+      else if (chiave) file = await leggiFileBackup(chiave);
+      if (!file) {
+        errore = 'Scegli un backup dall\'elenco o carica un file di backup.';
+      } else {
+        const esito = await ripristinaDaBackup(file);
+        if (esito.ok) {
+          // le sessioni cadono con il ripristino: si rientra con la password del backup
+          await registra({ azione: 'backup.ripristinato', entita: 'backup', entitaId: chiave || 'file', dettagli: esito.conteggi, ipHash });
+          return Astro.redirect('/admin/accedi/', 303);
+        }
+        errore = `Ripristino non riuscito, il database è rimasto com'era: ${esito.messaggio ?? ''}`;
+      }
+    }
+  }
+}
+
+if (Astro.url.searchParams.has('fatto')) fatto = 'Backup fatto.';
+if (Astro.url.searchParams.has('eliminato')) fatto = 'File del backup eliminato.';
+const configurato = backupConfigurato();
+const diario = await elencaBackup(40);
+const conFile = diario.filter((v) => v.esito === 'riuscito' && v.chiave);
+---
+<Pannello titolo="Backup" sezione="backup">
+  <div class="testa-pagina">
+    <div>
+      <h1>Backup</h1>
+      <p>Database cifrato: account, foto (i loro dati, non i file) e registro. Se ne tengono gli ultimi 30.</p>
+    </div>
+    {configurato && (
+      <form method="post">
+        <input type="hidden" name="azione" value="esegui" />
+        <button class="bottone" type="submit">Fai un backup adesso</button>
+      </form>
+    )}
+  </div>
+
+  {!configurato && <p class="avviso errore">Il backup è spento: manca BACKUP_KEY sul server.</p>}
+  {fatto && <p class="avviso ok" role="status">{fatto}</p>}
+  {errore && <p class="avviso errore" role="alert">{errore}</p>}
+
+  {diario.length === 0 ? (
+    <p class="vuoto">Ancora nessun backup.</p>
+  ) : (
+    <div class="scorre">
+      <table class="tabella">
+        <thead><tr><th>Quando</th><th>Esito</th><th>Peso</th><th>Dove</th><th>Origine</th><th><span class="nota">Azioni</span></th></tr></thead>
+        <tbody>
+          {diario.map((v) => (
+            <tr>
+              <td>{quando(v.creatoIl)}</td>
+              <td class:list={{ fallito: v.esito === 'fallito' }}>{v.esito === 'riuscito' ? `Riuscito, ${String(v.righe ?? 0)} righe` : `Fallito: ${v.messaggio ?? ''}`}</td>
+              <td>{v.byte ? peso(v.byte) : ''}</td>
+              <td>{v.archivio === 'r2' ? 'R2' : v.archivio === 'disco' ? 'Disco del server' : ''}</td>
+              <td>{v.origine === 'pannello' ? 'A mano' : 'Automatico'}</td>
+              <td>
+                {v.chiave && (
+                  <div class="riga-bottoni">
+                    <a href={`/admin/backup/scarica/?chiave=${encodeURIComponent(v.chiave)}`}><Icona nome="scarica" /> Scarica</a>
+                    <form method="post">
+                      <input type="hidden" name="azione" value="elimina" />
+                      <input type="hidden" name="id" value={v.id} />
+                      <button class="link" type="submit">Elimina il file</button>
+                    </form>
+                  </div>
+                )}
+                {!v.chiave && v.esito === 'riuscito' && <span class="nota">{v.messaggio ?? 'File non più conservato'}</span>}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  )}
+
+  {configurato && (
+    <details class="pericoloso riquadro">
+      <summary>Ripristina un backup</summary>
+      <form class="modulo" method="post" enctype="multipart/form-data">
+        <input type="hidden" name="azione" value="ripristina" />
+        <p class="nota">Il database torna com'era al momento del backup: tutto quello fatto dopo si perde. Si esce dal pannello e si rientra con la password che c'era allora. I file delle foto non si toccano.</p>
+        {conFile.length > 0 && (
+          <div class="campo">
+            <label for="chiave">Dall'elenco</label>
+            <select id="chiave" name="chiave">
+              <option value="">Nessuno, carico un file</option>
+              {conFile.map((v) => <option value={v.chiave ?? ''}>{quando(v.creatoIl)}, {v.byte ? peso(v.byte) : ''}</option>)}
+            </select>
+          </div>
+        )}
+        <div class="campo">
+          <label for="file">Oppure da un file scaricato prima</label>
+          <input id="file" name="file" type="file" accept=".uppbk" />
+        </div>
+        <div class="campo">
+          <label for="password">La tua password</label>
+          <input id="password" name="password" type="password" autocomplete="current-password" required />
+        </div>
+        <label class="spunta"><input type="checkbox" name="conferma" value="si" required /> Confermo: sostituisco il database con il backup scelto.</label>
+        <div class="riga-bottoni"><button class="bottone pericolo" type="submit">Ripristina</button></div>
+      </form>
+    </details>
+  )}
+</Pannello>

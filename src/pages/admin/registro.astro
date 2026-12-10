@@ -1,0 +1,44 @@
+---
+/** Le ultime azioni fatte nel pannello, dalla più recente. */
+export const prerender = false;
+
+import Pannello from '../../layouts/Pannello.astro';
+import { quando } from '../../lib/server/formato';
+import { NOMI_AZIONI, ultimeAzioni } from '../../lib/server/registro';
+
+const voci = await ultimeAzioni(150);
+const dettaglio = (d: unknown): string => {
+  if (!d || typeof d !== 'object') return '';
+  const o = d as Record<string, unknown>;
+  if (typeof o.nome === 'string') return o.nome;
+  if (typeof o.testoAlternativo === 'string') return o.testoAlternativo;
+  return '';
+};
+---
+<Pannello titolo="Registro" sezione="registro">
+  <div class="testa-pagina">
+    <div>
+      <h1>Registro</h1>
+      <p>Le ultime 150 azioni. Gli indirizzi di provenienza sono offuscati e cambiano ogni giorno.</p>
+    </div>
+  </div>
+  {voci.length === 0 ? (
+    <p class="vuoto">Nessuna azione registrata.</p>
+  ) : (
+    <div class="scorre">
+      <table class="tabella">
+        <thead><tr><th>Quando</th><th>Azione</th><th>Su cosa</th><th>Provenienza</th></tr></thead>
+        <tbody>
+          {voci.map((v) => (
+            <tr>
+              <td>{quando(v.creatoIl)}</td>
+              <td class:list={{ fallito: v.azione.endsWith('rifiutato') || v.azione.endsWith('bloccato') }}>{NOMI_AZIONI[v.azione] ?? v.azione}</td>
+              <td>{dettaglio(v.dettagli)}</td>
+              <td class="nota">{v.ipHash ? v.ipHash.slice(0, 6) : ''}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  )}
+</Pannello>
