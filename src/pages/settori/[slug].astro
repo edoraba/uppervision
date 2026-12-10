@@ -10,21 +10,22 @@ import Capo from '../../components/pagine/Capo.astro';
 import Collegati from '../../components/pagine/Collegati.astro';
 import Richiesta from '../../components/pagine/Richiesta.astro';
 import { sorgenti, misure } from '../../dati/foto';
-import { lavoriDelSettore, nomeServizio, paginaSettore, percorso, servizio, settori, type Settore } from '../../lib/contenuti';
+import { cachePubblica, lavoriDelSettore, nomeServizio, paginaSettore, percorso, servizio, settori, type Settore } from '../../lib/contenuti';
 import '../../styles/lavoro.css';
 import '../../styles/pagine.css';
 import Icona from '../../components/Icona.astro';
 
-export function getStaticPaths() {
-  return settori().map((s) => ({ params: { slug: s.slug }, props: { s } }));
-}
-const { s } = Astro.props as { s: Settore };
+export const prerender = false;
+const trovato = settori().find((x) => x.slug === Astro.params.slug);
+if (!trovato) return new Response(null, { status: 404 });
+const s: Settore = trovato;
+cachePubblica(Astro.response.headers);
 const p = paginaSettore(s.slug);
 const tutti = settori();
 const k = tutti.findIndex((x) => x.slug === s.slug);
 const dopo = tutti[(k + 1) % tutti.length]!;
 const tecniche = p.servizi.map((x) => ({ ...x, s: servizio(x.slug) })).filter((x) => x.s !== undefined);
-const suoi = lavoriDelSettore(s.slug);
+const suoi = await lavoriDelSettore(s.slug);
 
 const sito = Astro.site ?? new URL('http://localhost:4321');
 const assoluto = (path: string) => new URL(path, sito).href;

@@ -1,0 +1,141 @@
+/**
+ * La forma di un lavoro nel CMS (docs/CMS.md, "Lavori"). Un lavoro ha due
+ * copie degli stessi dati: la **bozza**, che il pannello modifica, e la
+ * **pubblicata**, che il sito mostra. Pubblicare copia la bozza nella
+ * pubblicata; finché non si pubblica, il sito non cambia.
+ *
+ * Due livelli di controllo:
+ * - per **salvare** basta che i dati abbiano la forma giusta (`schemaDati`):
+ *   una bozza può essere incompleta;
+ * - per **pubblicare** servono anche titolo, luogo, copertina e il testo
+ *   alternativo di ogni foto (`problemiPerPubblicare`).
+ */
+import { z } from 'zod';
+import { SERVIZI, SETTORI } from '../../../dati/catalogo';
+import { schemaDocumento, vuoto, type Documento } from '../../corpo/documento';
+
+const slugServizi = SERVIZI.map((s) => s.slug) as [string, ...string[]];
+const slugSettori = SETTORI.map((s) => s.slug) as [string, ...string[]];
+
+const breve = (max: number) =>
+  z
+    .string()
+    .trim()
+    .max(max)
+    .transform((s) => s || null)
+    .nullable();
+
+export const CAMPI_SCHEDA = [
+  { chiave: 'quota', titolo: 'Quota di volo', esempio: '120 m' },
+  { chiave: 'superficie', titolo: 'Superficie', esempio: '14 ettari' },
+  { chiave: 'punti', titolo: 'Punti rilevati', esempio: '38 milioni' },
+  { chiave: 'risoluzione', titolo: 'Risoluzione a terra', esempio: '1,2 cm/px' },
+  { chiave: 'strumenti', titolo: 'Strumenti', esempio: 'DJI Mavic 3 Enterprise, Leica BLK360' },
+  { chiave: 'formati', titolo: 'Formati consegnati', esempio: 'Ortofoto GeoTIFF, nuvola E57, DWG' },
+] as const;
+export type ChiaveScheda = (typeof CAMPI_SCHEDA)[number]['chiave'];
+
+export const schemaScheda = z.object(
+  Object.fromEntries(CAMPI_SCHEDA.map((c) => [c.chiave, breve(160).optional()])) as Record<ChiaveScheda, z.ZodOptional<ReturnType<typeof breve>>>
+);
+export type Scheda = Partial<Record<ChiaveScheda, string | null>>;
+
+export const schemaDati = z.object({
+  titolo: z.string().trim().min(1, 'Il titolo serve anche in bozza.').max(120),
+  servizio: z.enum(slugServizi),
+  settore: z.enum(slugSettori),
+  luogo: breve(80),
+  anno: z.number().int().min(2010).max(2100).nullable(),
+  cliente: breve(120),
+  /** Senza il sì scritto del cliente il nome non esce mai (docs/PAGINE.md). */
+  clienteCitabile: z.boolean(),
+  copertina: z.string().max(40).nullable(),
+  galleria: z.array(z.string().max(40)).max(40),
+  corpo: schemaDocumento.nullable(),
+  scheda: schemaScheda,
+  seoTitolo: breve(70),
+  seoDescrizione: breve(170),
+  /** Arrivato con l'importazione dei lavori di prova: il pannello lo segnala finché non si toglie. */
+  segnaposto: z.boolean(),
+});
+
+export interface DatiLavoro {
+  titolo: string;
+  servizio: string;
+  settore: string;
+  luogo: string | null;
+  anno: number | null;
+  cliente: string | null;
+  clienteCitabile: boolean;
+  copertina: string | null;
+  galleria: string[];
+  corpo: Documento | null;
+  scheda: Scheda;
+  seoTitolo: string | null;
+  seoDescrizione: string | null;
+  segnaposto: boolean;
+}
+
+export const datiVuoti = (titolo: string): DatiLavoro => ({
+  titolo,
+  servizio: SERVIZI[0]!.slug,
+  settore: SETTORI[0]!.slug,
+  luogo: null,
+  anno: null,
+  cliente: null,
+  clienteCitabile: false,
+  copertina: null,
+  galleria: [],
+  corpo: null,
+  scheda: {},
+  seoTitolo: null,
+  seoDescrizione: null,
+  segnaposto: false,
+});
+
+/** Lo slug che si propone dal titolo: minuscole, senza accenti, trattini. */
+export function slugDa(titolo: string): string {
+  return titolo
+    .normalize('NFD')
+    .replace(/[̀-ͯ]/g, '')
+    .toLowerCase()
+    .replace(/[’']/g, '-')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 80)
+    .replace(/-+$/, '');
+}
+
+export const schemaSlug = z
+  .string()
+  .trim()
+  .min(2, 'L’indirizzo è troppo corto.')
+  .max(80)
+  .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, 'Solo lettere minuscole, numeri e trattini, senza accenti.');
+
+/** Gli id dei media usati, ognuno con il suo ruolo (per la tabella degli usi). */
+export function usiDi(d: DatiLavoro, mediaNelTesto: string[]): { mediaId: string; ruolo: 'copertina' | 'galleria' | 'testo' }[] {
+  const usi = new Map<string, { mediaId: string; ruolo: 'copertina' | 'galleria' | 'testo' }>();
+  if (d.copertina) usi.set(`copertina:${d.copertina}`, { mediaId: d.copertina, ruolo: 'copertina' });
+  for (const id of d.galleria) usi.set(`galleria:${id}`, { mediaId: id, ruolo: 'galleria' });
+  for (const id of mediaNelTesto) usi.set(`testo:${id}`, { mediaId: id, ruolo: 'testo' });
+  return [...usi.values()];
+}
+
+/** Cosa manca per pubblicare: un elenco di frasi, vuoto se si può. */
+export function problemiPerPubblicare(d: DatiLavoro, senzaAlt: string[]): string[] {
+  const p: string[] = [];
+  if (!d.luogo) p.push('Manca il luogo: compare nelle didascalie e nel titolo della pagina.');
+  if (!d.copertina) p.push('Manca la copertina.');
+  if (senzaAlt.length) p.push(`${senzaAlt.length === 1 ? 'Una foto non ha' : `${senzaAlt.length} foto non hanno`} il testo alternativo: si scrive nella scheda della foto.`);
+  return p;
+}
+
+/** Cose da guardare prima di pubblicare, che però non lo impediscono. */
+export function avvisi(d: DatiLavoro): string[] {
+  const a: string[] = [];
+  if (vuoto(d.corpo)) a.push('Il testo "Il progetto" è vuoto: la pagina mostrerà solo le foto.');
+  if (d.cliente && !d.clienteCitabile) a.push('Il nome del cliente resta nel pannello: senza il permesso di citarlo non esce sul sito.');
+  if (d.segnaposto) a.push('È ancora segnato come lavoro di prova.');
+  return a;
+}

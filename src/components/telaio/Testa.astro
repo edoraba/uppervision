@@ -6,7 +6,7 @@
  * marchio e "Menu", che apre il menu a tende (Menu.astro).
  * Movimento in src/scripts/telaio.ts.
  */
-import { lavori, percorso } from '../../lib/contenuti';
+import { percorso } from '../../lib/contenuti';
 import Pannello from './Pannello.astro';
 import Icona from '../Icona.astro';
 
@@ -22,7 +22,7 @@ const corrente = (href: string) => (qui === href ? 'page' : attiva(href) ? 'true
 
     <nav class="voci" aria-label="Principale">
       <ul>
-        <li><a class="voce" href={percorso.lavori} aria-current={corrente(percorso.lavori)}><span class="rotola"><span>Lavori</span><span aria-hidden="true">Lavori</span></span><sup aria-hidden="true">{lavori().length}</sup></a></li>
+        <li><a class="voce" href={percorso.lavori} aria-current={corrente(percorso.lavori)}><span class="rotola"><span>Lavori</span><span aria-hidden="true">Lavori</span></span></a></li>
         <li>
           <button class="voce" type="button" data-apri-pannello="servizi" aria-expanded="false" aria-controls="pannello" data-attiva={attiva(percorso.servizi) || undefined}>
             <span class="rotola"><span>Servizi</span><span aria-hidden="true">Servizi</span></span><Icona nome="piu" class="segno" />

@@ -8,12 +8,16 @@ import Settori from '../components/home/Settori.astro';
 import Sfera from '../components/home/Sfera.astro';
 import Metodo from '../components/home/Metodo.astro';
 import Studio from '../components/home/Studio.astro';
-import { lavoriInCornice } from '../lib/contenuti';
+import { cachePubblica, lavoriInCornice } from '../lib/contenuti';
 import { sorgenti } from '../dati/foto';
 import '../styles/home.css';
 
+export const prerender = false;
+cachePubblica(Astro.response.headers);
+
 // la prima foto della sala è l'LCP: parte subito, prima di CSS e script
-const prima = sorgenti(lavoriInCornice()[0]!.foto);
+const primo = (await lavoriInCornice())[0];
+const prima = primo ? sorgenti(primo.foto) : null;
 ---
 <Base
   titolo={null}
@@ -21,7 +25,7 @@ const prima = sorgenti(lavoriInCornice()[0]!.foto);
   classe="home"
   datiStrutturati={[{ '@context': 'https://schema.org', '@type': 'WebSite', name: 'Uppervision', inLanguage: 'it-IT' }]}
 >
-  <link slot="head" rel="preload" as="image" href={prima.src} imagesrcset={prima.srcset} imagesizes="(min-width: 821px) 60vw, 100vw" fetchpriority="high" />
+  {prima && <link slot="head" rel="preload" as="image" href={prima.src} imagesrcset={prima.srcset} imagesizes="(min-width: 821px) 60vw, 100vw" fetchpriority="high" />}
   <Carica slot="apertura" />
   <Sala />
   <Lavori />

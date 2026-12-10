@@ -1,0 +1,121 @@
+---
+/**
+ * La pagina di un lavoro, la stessa per il sito (/lavori/<slug>/) e per
+ * l'anteprima del pannello: così quello che il cliente vede prima di
+ * pubblicare è davvero quello che uscirà. Si arriva con l'otturatore chiuso,
+ * che si riapre sul titolo (src/scripts/lavoro.ts).
+ *
+ * Ogni blocco c'è solo se il lavoro ha il suo contenuto: testo, scheda
+ * tecnica, galleria. I lavori di prova (segnaposto) tengono il testo e i
+ * tagli della copertina di prima, finché non arrivano quelli veri.
+ */
+import Base from '../../layouts/Base.astro';
+import { altDi, misure, sorgenti, stileFuoco } from '../../dati/foto';
+import { due, nomeServizio, percorso, servizio, settore, type Lavoro } from '../../lib/contenuti';
+import '../../styles/lavoro.css';
+
+interface Props {
+  lavoro: Lavoro;
+  /** posizione nell'indice, da 1 */
+  numero: number;
+  dopo: Lavoro | null;
+  /** l'anteprima del pannello: una fascia dice che non è pubblicato */
+  anteprima?: { indietro: string; stato: string } | null;
+}
+const { lavoro, numero, dopo, anteprima = null } = Astro.props;
+const s = servizio(lavoro.servizio)!;
+const se = settore(lavoro.settore);
+const foto = sorgenti(lavoro.foto);
+const galleria = lavoro.galleria ?? [];
+const scheda = lavoro.scheda ?? [];
+const breadcrumb = {
+  '@context': 'https://schema.org',
+  '@type': 'BreadcrumbList',
+  itemListElement: [
+    { '@type': 'ListItem', position: 1, name: 'Lavori', item: new URL(percorso.lavori, Astro.site ?? 'http://localhost:4321').href },
+    { '@type': 'ListItem', position: 2, name: lavoro.titolo },
+  ],
+};
+const titolo = lavoro.seoTitolo ?? `${lavoro.titolo}, ${lavoro.luogo}`;
+const descrizione =
+  lavoro.seoDescrizione ??
+  `${lavoro.titolo}, ${lavoro.luogo}: ${nomeServizio(s).toLowerCase()} di Uppervision. Il luogo, la quota scelta, la luce e che cosa abbiamo consegnato.`;
+// galleria: si alternano una foto larga e una stretta, come in un provino a contatto
+const forma = (k: number) => (k % 3 === 0 ? 'larga' : k % 3 === 1 ? 'stretta' : 'media');
+---
+<Base titolo={titolo} descrizione={descrizione} classe="pagina-lavoro" datiStrutturati={[breadcrumb]} noindex={Boolean(anteprima)} invito="Avete un luogo <em>simile</em> da guardare?">
+  {anteprima && (
+    <div class="l-anteprima" role="status">
+      <p><strong>Anteprima</strong> {anteprima.stato}</p>
+      <a href={anteprima.indietro}>Torna al pannello</a>
+    </div>
+  )}
+
+  <section class="l-capo griglia">
+    <p class="etichetta" data-l-entra><a class="servizio-link" href={percorso.lavori}>Lavori</a> / {due(numero)}</p>
+    <h1 data-l-titolo>{lavoro.titolo}</h1>
+    <dl class="l-dati">
+      <div data-l-entra><dt>Servizio</dt><dd><a class="servizio-link" href={percorso.servizio(s.slug)}>{nomeServizio(s)}</a></dd></div>
+      {se && <div data-l-entra><dt>Settore</dt><dd><a class="servizio-link" href={percorso.settore(se.slug)}>{se.titolo}</a></dd></div>}
+      {lavoro.luogo && <div data-l-entra><dt>Luogo</dt><dd>{lavoro.luogo}</dd></div>}
+      {lavoro.anno && <div data-l-entra><dt>Anno</dt><dd>{lavoro.anno}</dd></div>}
+      {lavoro.cliente && <div data-l-entra><dt>Cliente</dt><dd>{lavoro.cliente}</dd></div>}
+    </dl>
+  </section>
+
+  <figure class="l-foto" data-l-foto>
+    <img src={foto.src} srcset={foto.srcset} sizes="100vw" alt={altDi(lavoro.foto)} {...misure(lavoro.foto)} style={stileFuoco(lavoro.foto)} fetchpriority="high" decoding="async" />
+  </figure>
+
+  {lavoro.corpo ? (
+    <section class="l-testo griglia">
+      <p class="etichetta">Il progetto</p>
+      <div class="l-ricco" set:html={lavoro.corpo} />
+    </section>
+  ) : lavoro.segnaposto && (
+    <section class="l-testo griglia">
+      <p class="etichetta">Il progetto</p>
+      <p class="l-corpo" data-righe>{lavoro.titolo}, {lavoro.luogo}. Testo di prova: qui il cliente racconta il lavoro dal pannello, cioè il luogo, la quota scelta, la luce e che cosa abbiamo consegnato.</p>
+    </section>
+  )}
+
+  {scheda.length > 0 && (
+    <section class="l-scheda griglia" aria-labelledby="scheda-titolo">
+      <h2 class="etichetta" id="scheda-titolo">Scheda tecnica</h2>
+      <dl>
+        {scheda.map((v) => <div><dt>{v.titolo}</dt><dd>{v.valore}</dd></div>)}
+      </dl>
+    </section>
+  )}
+
+  {galleria.length > 0 ? (
+    <section class="l-galleria l-galleria-vera griglia" aria-label="Galleria">
+      {galleria.map((f, k) => {
+        const g = sorgenti(f, forma(k) === 'larga' ? 2400 : 1600);
+        return (
+          <figure class={`gv-${forma(k)}`}>
+            <img {...misure(f)} src={g.src} srcset={g.srcset} sizes={forma(k) === 'larga' ? '(min-width: 821px) 66vw, 100vw' : '(min-width: 821px) 40vw, 100vw'} alt={altDi(f)} style={stileFuoco(f)} loading="lazy" decoding="async" />
+          </figure>
+        );
+      })}
+    </section>
+  ) : lavoro.segnaposto && (
+    <section class="l-galleria griglia" aria-label="Galleria">
+      <figure class="g1"><img {...misure(lavoro.foto)} src={sorgenti(lavoro.foto, 1600).src} alt="" loading="lazy" decoding="async" /></figure>
+      <figure class="g2"><img {...misure(lavoro.foto)} src={sorgenti(lavoro.foto, 1200).src} alt="" loading="lazy" decoding="async" /></figure>
+      <p class="nota etichetta">Tagli della stessa foto, in attesa delle immagini vere del lavoro.</p>
+    </section>
+  )}
+
+  {dopo && (
+    <a class="l-prossimo griglia" href={percorso.lavoro(dopo.slug)}>
+      <span class="etichetta">Prossimo lavoro</span>
+      <span class="t">{dopo.titolo}</span>
+      <span class="f"><img {...misure(dopo.foto)} src={sorgenti(dopo.foto, 1200).src} style={stileFuoco(dopo.foto)} alt="" loading="lazy" decoding="async" /></span>
+    </a>
+  )}
+</Base>
+
+<script>
+  import '../../scripts/lavoro';
+</script>

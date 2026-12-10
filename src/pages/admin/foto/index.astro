@@ -10,6 +10,7 @@ import Icona from '../../../components/Icona.astro';
 import { peso } from '../../../lib/server/formato';
 import { caricaFoto, elencoFoto, ErroreMedia, miniatura, SOGLIA_AVVISO_BYTE, spazioUsato } from '../../../lib/server/media/deposito';
 import { ipDi } from '../../../lib/server/richiesta';
+import { mediaNonUsati } from '../../../lib/server/lavori/deposito';
 
 const PER_VOLTA = 5;
 const errori: string[] = [];
@@ -43,17 +44,20 @@ if (Astro.request.method === 'POST') {
   }
 }
 
-const foto = await elencoFoto();
+const tutte = await elencoFoto();
+const nonUsate = await mediaNonUsati();
+const filtro = Astro.url.searchParams.get('filtro');
+const foto = filtro === 'non-usate' ? tutte.filter((f) => nonUsate.has(f.id)) : filtro === 'senza-alt' ? tutte.filter((f) => !f.testoAlternativo) : tutte;
 const spazio = await spazioUsato();
 const caricate = Number(Astro.url.searchParams.get('caricate') ?? 0);
 const gia = Number(Astro.url.searchParams.get('gia') ?? 0);
-const senzaAlt = foto.filter((f) => !f.testoAlternativo).length;
+const senzaAlt = tutte.filter((f) => !f.testoAlternativo).length;
 ---
 <Pannello titolo="Foto" sezione="foto">
   <div class="testa-pagina">
     <div>
       <h1>Foto</h1>
-      <p>{foto.length} foto, {peso(spazio)}{senzaAlt > 0 && `, ${String(senzaAlt)} senza testo alternativo`}.</p>
+      <p>{tutte.length} foto, {peso(spazio)}{senzaAlt > 0 && `, ${String(senzaAlt)} senza testo alternativo`}.</p>
     </div>
   </div>
 
@@ -84,9 +88,16 @@ const senzaAlt = foto.filter((f) => !f.testoAlternativo).length;
   </section>
 
   <section aria-labelledby="tutte" style="margin-top: 36px">
-    <h2 id="tutte" style="margin-bottom: 16px">Tutte le foto</h2>
+    <div class="filtri">
+      <h2 id="tutte">Tutte le foto</h2>
+      <nav aria-label="Filtra le foto">
+        <a href="/admin/foto/" aria-current={!filtro ? 'page' : undefined}>Tutte</a>
+        <a href="/admin/foto/?filtro=non-usate" aria-current={filtro === 'non-usate' ? 'page' : undefined}>Non usate ({nonUsate.size})</a>
+        <a href="/admin/foto/?filtro=senza-alt" aria-current={filtro === 'senza-alt' ? 'page' : undefined}>Senza testo alternativo ({senzaAlt})</a>
+      </nav>
+    </div>
     {foto.length === 0 ? (
-      <p class="vuoto">Ancora nessuna foto.</p>
+      <p class="vuoto">{filtro ? 'Nessuna foto con questo filtro.' : 'Ancora nessuna foto.'}</p>
     ) : (
       <ul class="foto-griglia">
         {foto.map((f) => (

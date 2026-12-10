@@ -1,4 +1,4 @@
-import type { ChiaveFoto } from './foto';
+import type { ChiaveFoto, Foto } from './foto';
 
 /**
  * Servizi, settori e lavori. Servizi e settori sono STRUTTURA (indirizzo, posto
@@ -104,11 +104,23 @@ export interface Lavoro {
   servizio: string; // slug di SERVIZI
   settore: string; // slug di SETTORI
   luogo: string;
-  foto: ChiaveFoto;
+  /** La copertina. */
+  foto: Foto;
+  /** Le foto del lavoro, nell'ordine scelto nel pannello. */
+  galleria?: Foto[];
+  /** "Il progetto", già in HTML (src/lib/corpo/documento.ts). */
+  corpo?: string | null;
+  anno?: number | null;
+  /** Solo se il cliente ha dato il permesso di citarlo. */
+  cliente?: string | null;
+  /** La scheda tecnica, solo le voci compilate. */
+  scheda?: { titolo: string; valore: string }[];
+  seoTitolo?: string | null;
+  seoDescrizione?: string | null;
   /** Ordine nella cornice della home (al massimo tre, mai la vela per prima). */
   cornice?: number;
   /** Lavoro di prova: titolo e luogo sono esempi da sostituire con quelli veri. */
-  segnaposto: true;
+  segnaposto?: boolean;
 }
 
 export const LAVORI: Lavoro[] = [

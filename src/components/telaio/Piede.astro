@@ -6,8 +6,8 @@
  * tassonomie, i recapiti e la riga legale. Scelto il 10-12-2026 dal lab
  * (prove/piede-a.html), movimento in src/scripts/telaio.ts.
  */
-import { FAMIGLIE, STUDIO, lavoro, percorso, serviziPerFamiglia, servizio, settori, nomeServizio, type Famiglia } from '../../lib/contenuti';
-import { FOTO, sorgenti } from '../../dati/foto';
+import { FAMIGLIE, STUDIO, scattoDelPiede, percorso, serviziPerFamiglia, servizio, settori, nomeServizio, type Famiglia } from '../../lib/contenuti';
+import { sorgenti, altDi, misure } from '../../dati/foto';
 import Icona from '../Icona.astro';
 
 interface Props {
@@ -18,14 +18,14 @@ const { invito = 'Raccontateci <em>il luogo</em> da guardare.' } = Astro.props;
 const anno = new Date().getFullYear();
 const { sede } = STUDIO;
 // la foto è quella di un lavoro: la didascalia porta lì
-const scatto = lavoro('laguna')!;
+const scatto = scattoDelPiede();
 const fatto = servizio(scatto.servizio)!;
 const foto = sorgenti(scatto.foto, 2400);
 ---
 <footer class="piede" data-piede>
   <div class="p-quadro" data-piede-quadro>
     <div class="p-scatto" data-piede-foto>
-      <img src={foto.src} srcset={foto.srcset} sizes="100vw" alt={FOTO[scatto.foto].alt} width={FOTO[scatto.foto].w} height={FOTO[scatto.foto].h} loading="lazy" decoding="async" data-piede-img />
+      <img src={foto.src} srcset={foto.srcset} sizes="100vw" alt={altDi(scatto.foto)} {...misure(scatto.foto)} loading="lazy" decoding="async" data-piede-img />
     </div>
     <div class="mirino" aria-hidden="true" data-piede-mirino><i></i><i></i><i></i><i></i></div>
     <p class="p-dida" data-piede-dida>

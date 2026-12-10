@@ -41,4 +41,13 @@ export const NOMI_AZIONI: Record<string, string> = {
   'backup.scaricato': 'Backup scaricato',
   'backup.ripristinato': 'Backup ripristinato',
   'backup.eliminato': 'Backup eliminato',
+  'lavoro.creato': 'Lavoro creato',
+  'lavoro.salvato': 'Lavoro salvato in bozza',
+  'lavoro.pubblicato': 'Lavoro pubblicato',
+  'lavoro.archiviato': 'Lavoro archiviato',
+  'lavoro.ripreso': 'Lavoro ripreso dall’archivio',
+  'lavoro.eliminato': 'Lavoro eliminato',
+  'lavoro.revisione': 'Versione di un lavoro ripresa',
+  'lavori.ordinati': 'Ordine dei lavori cambiato',
+  'lavori.importati': 'Lavori di prova importati',
 };

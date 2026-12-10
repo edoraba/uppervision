@@ -1,8 +1,12 @@
 ---
 import Base from '../../layouts/Base.astro';
+import { cachePubblica } from '../../lib/contenuti';
 import Lavori from '../../components/home/Lavori.astro';
 import '../../styles/home.css';
 import '../../styles/lavoro.css';
+
+export const prerender = false;
+cachePubblica(Astro.response.headers);
 ---
 <Base
   titolo="Lavori"

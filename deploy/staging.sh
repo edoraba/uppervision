@@ -18,9 +18,9 @@ cd "$SITE_PATH"
 test -f app.env || { echo "manca app.env in $SITE_PATH"; exit 1; }
 echo "DEPLOY_TARGET_HOST=$(hostname) CONTAINER=$CONTAINER"
 
-# VETRINA=home: lo staging mostra al cliente solo la home, le altre pagine non
-# esistono nell'immagine (src/integrazioni/vetrina.ts). Vuota: sito completo.
-VETRINA="home"
+# VETRINA=lavori: lo staging mostra al cliente solo la home e i lavori, le
+# altre pagine rispondono 404 (src/lib/vetrina.ts). Vuota: sito completo.
+VETRINA="lavori"
 # APPENV_SHA: un cambio dei secret in Envergo ricostruisce anche con lo stesso codice.
 # Niente PUBLIC_ENV: senza, la build resta in modalita' staging e si chiude ai motori.
 DOCKER_BUILDKIT=1 docker build --secret id=appenv,src="$SITE_PATH/app.env" \
@@ -101,15 +101,17 @@ grep -qiE '<meta name="robots" content="[^"]*noindex' <<<"$home" \
   || { echo "manca meta robots noindex: build partita con PUBLIC_ENV=prod?"; fail=1; }
 grep -qx 'Disallow: /' <<<"$robots" \
   || { echo "robots.txt non chiude lo staging"; fail=1; }
-# In vetrina ogni pagina che non sia la home deve rispondere 404.
-if [ "$VETRINA" = "home" ]; then
-  for u in /lavori/ /servizi/ /settori/ /studio/ /contatti/ /privacy/ /cookie/ /llms.txt /lab/sfera-home.html /servizi/fotografia/ /lavori/laguna/ /api/preventivo/; do
+# In vetrina home e indice dei lavori rispondono, ogni altra pagina 404; nella
+# home i soli link interni sono verso la home e i lavori.
+if [ "$VETRINA" = "lavori" ]; then
+  c=$(curl -s -o /dev/null -w "%{http_code}" -H "Host: $DOMAIN_NAME" "http://127.0.0.1/lavori/")
+  [ "$c" = "200" ] || { echo "vetrina: /lavori/ risponde $c invece di 200"; fail=1; }
+  for u in /servizi/ /settori/ /studio/ /contatti/ /privacy/ /cookie/ /llms.txt /lab/sfera-home.html /servizi/fotografia/ /settori/yachting/ /api/preventivo/ /lavori/non-esiste/; do
     c=$(curl -s -o /dev/null -w "%{http_code}" -H "Host: $DOMAIN_NAME" "http://127.0.0.1$u")
     [ "$c" = "404" ] || { echo "vetrina: $u risponde $c invece di 404"; fail=1; }
   done
-  if grep -qE 'href="/[a-z0-9][a-z0-9/-]*/(#[^"]*)?"' <<<"$home"; then echo "vetrina: link interno nella home"; fail=1; fi
+  if grep -oE 'href="/[a-z0-9][a-z0-9/-]*/(#[^"]*)?"' <<<"$home" | grep -qvE '^href="/lavori/([a-z0-9-]+/)?"$'; then echo "vetrina: link a una pagina chiusa nella home"; fail=1; fi
   if grep -oE 'href="#[^"]*"' <<<"$home" | grep -qv 'href="#contenuto"'; then echo "vetrina: ancora nella home"; fail=1; fi
-  if grep -q 'href="/"' <<<"$home"; then echo "vetrina: link alla home nella home"; fail=1; fi
 fi
 # Con il CMS acceso il pannello deve rispondere: la pagina di accesso tocca il
 # database (assicuraAccount), quindi un 200 dice che rete e migrazioni ci sono.

@@ -1,0 +1,40 @@
+---
+/**
+ * L'anteprima di un lavoro: la bozza salvata, con l'impaginato vero del sito
+ * (src/components/lavoro/Pagina.astro). Sta sotto /admin/, quindi serve
+ * l'accesso, non va in cache e non si indicizza (middleware).
+ */
+import Pagina from '../../../../components/lavoro/Pagina.astro';
+import { lavori } from '../../../../lib/contenuti';
+import { bozzaComeLavoro } from '../../../../lib/server/lavori/lettura';
+import { trovaLavoro } from '../../../../lib/server/lavori/deposito';
+
+export const prerender = false;
+
+const id = Astro.params.id ?? '';
+const bozza = await bozzaComeLavoro(id);
+const riga = await trovaLavoro(id);
+if (!bozza || !riga) return new Response('Lavoro non trovato', { status: 404 });
+if (!bozza.lavoro) {
+  return new Response('Per l’anteprima serve almeno la copertina: sceglila nella scheda del lavoro e salva.', {
+    status: 409,
+    headers: { 'content-type': 'text/plain; charset=utf-8' },
+  });
+}
+const pubblicati = await lavori();
+const k = pubblicati.findIndex((l) => l.slug === bozza.slug);
+const altri = pubblicati.filter((l) => l.slug !== bozza.slug);
+const dopo = k >= 0 ? (pubblicati[(k + 1) % pubblicati.length] ?? null) : (altri[0] ?? null);
+const stato =
+  riga.stato === 'pubblicato'
+    ? 'della bozza: il sito mostra ancora la versione pubblicata.'
+    : riga.stato === 'archiviato'
+      ? 'di un lavoro archiviato: sul sito non c’è.'
+      : 'di una bozza: sul sito non c’è ancora.';
+---
+<Pagina
+  lavoro={bozza.lavoro}
+  numero={k >= 0 ? k + 1 : pubblicati.length + 1}
+  dopo={dopo && dopo.slug !== bozza.slug ? dopo : null}
+  anteprima={{ indietro: `/admin/lavori/${id}/`, stato }}
+/>

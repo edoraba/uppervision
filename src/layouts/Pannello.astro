@@ -13,12 +13,15 @@ import Icona from '../components/Icona.astro';
 interface Props {
   titolo: string;
   /** La voce del menu da segnare come corrente. */
-  sezione?: 'riepilogo' | 'foto' | 'backup' | 'registro' | 'account';
+  sezione?: 'riepilogo' | 'lavori' | 'foto' | 'backup' | 'registro' | 'account';
+  /** Ricarica la pagina ogni tanti secondi (un lavoro in sottofondo che finisce). */
+  aggiorna?: number | undefined;
 }
-const { titolo, sezione } = Astro.props;
+const { titolo, sezione, aggiorna } = Astro.props;
 const dentro = Boolean(Astro.locals.sessione);
 const voci = [
   { id: 'riepilogo', href: '/admin/', testo: 'Riepilogo' },
+  { id: 'lavori', href: '/admin/lavori/', testo: 'Lavori' },
   { id: 'foto', href: '/admin/foto/', testo: 'Foto' },
   { id: 'backup', href: '/admin/backup/', testo: 'Backup' },
   { id: 'registro', href: '/admin/registro/', testo: 'Registro' },
@@ -33,6 +36,8 @@ const voci = [
   <meta name="robots" content="noindex, nofollow" />
   <title>{titolo} · Pannello Uppervision</title>
   <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  {aggiorna && <meta http-equiv="refresh" content={String(aggiorna)} />}
+  <slot name="head" />
 </head>
 <body class:list={['pannello', { fuori: !dentro }]}>
   <a class="salta" href="#contenuto">Vai al contenuto</a>

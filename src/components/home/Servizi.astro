@@ -9,7 +9,7 @@
  * con le foto, con il movimento diventa la didascalia del servizio di turno.
  * Binari e foto della lente sono decorazione, nascosta ai lettori di schermo.
  */
-import { FOTO, sorgenti, misure } from '../../dati/foto';
+import { sorgenti, misure, altDi } from '../../dati/foto';
 import { FAMIGLIE, due, percorso, servizi, titoloServizio } from '../../lib/contenuti';
 
 const tutti = servizi();
@@ -36,7 +36,7 @@ const nomi = tutti.map((s) => titoloServizio(s));
     <ol class="mirino-servizi" data-voci>
       {tutti.map((s, k) => (
         <li class="voce-servizio griglia" data-voce>
-          <div class="voce-foto"><img {...misure(s.foto)} src={sorgenti(s.foto, 1600).src} srcset={sorgenti(s.foto, 1600).srcset} sizes="(min-width: 821px) 50vw, 100vw" alt={FOTO[s.foto].alt} loading="lazy" decoding="async" /></div>
+          <div class="voce-foto"><img {...misure(s.foto)} src={sorgenti(s.foto, 1600).src} srcset={sorgenti(s.foto, 1600).srcset} sizes="(min-width: 821px) 50vw, 100vw" alt={altDi(s.foto)} loading="lazy" decoding="async" /></div>
           <div class="voce-segno">
             <p class="cambia"><span class="voce-num"><b>{due(k + 1)}</b> / {due(N)}</span></p>
             <p class="cambia"><span class="voce-famiglia">{FAMIGLIE[s.famiglia].titolo}</span></p>

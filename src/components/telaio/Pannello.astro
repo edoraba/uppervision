@@ -5,7 +5,7 @@
  * cornice sola che cambia foto sulla voce puntata. Niente un'immagine per
  * voce: la foto sta nella cornice, le voci passano.
  */
-import { FOTO, sorgenti, misure } from '../../dati/foto';
+import { sorgenti, misure, altDi } from '../../dati/foto';
 import { FAMIGLIE, percorso, serviziPerFamiglia, settori, titoloServizio, type Famiglia } from '../../lib/contenuti';
 
 const famiglie = (['rilievo', 'immagine'] as Famiglia[]).map((f) => ({ ...FAMIGLIE[f], chiave: f, voci: serviziPerFamiglia(f) }));
@@ -32,7 +32,7 @@ const qui = Astro.url.pathname;
               const { src } = sorgenti(s.foto, 800);
               return (
                 <li>
-                  <a class="p-voce" href={percorso.servizio(s.slug)} data-foto={src} data-alt={FOTO[s.foto].alt} data-dida={s.breve} aria-current={qui === percorso.servizio(s.slug) ? 'page' : undefined}>
+                  <a class="p-voce" href={percorso.servizio(s.slug)} data-foto={src} data-alt={altDi(s.foto)} data-dida={s.breve} aria-current={qui === percorso.servizio(s.slug) ? 'page' : undefined}>
                     <span set:html={titoloServizio(s)} />
                   </a>
                 </li>
@@ -48,7 +48,7 @@ const qui = Astro.url.pathname;
       <ul>
         {elencoSettori.map((s) => (
           <li>
-            <a class="p-voce" href={percorso.settore(s.slug)} data-foto={sorgenti(s.foto, 800).src} data-alt={FOTO[s.foto].alt} data-dida={s.breve} aria-current={qui === percorso.settore(s.slug) ? 'page' : undefined}>
+            <a class="p-voce" href={percorso.settore(s.slug)} data-foto={sorgenti(s.foto, 800).src} data-alt={altDi(s.foto)} data-dida={s.breve} aria-current={qui === percorso.settore(s.slug) ? 'page' : undefined}>
               <span>{s.titolo}</span>
             </a>
           </li>

@@ -20,8 +20,8 @@ import { schema, type Esecutore } from '../db/client';
  * allineato di versione con il server, e un secondo modo di firmare le richieste S3.
  *
  * L'ORDINE È QUELLO DELLE DIPENDENZE: chi è riferito prima di chi riferisce.
- * Nella fase 1 nessuna tabella ne riferisce un'altra; con i contenuti (fase 2)
- * l'ordine tornerà a contare.
+ * `usi_media` riferisce `media` (con restrict), quindi viene dopo; il
+ * ripristino svuota all'incontrario.
  *
  * COSA RESTA FUORI, e perché:
  *
@@ -30,6 +30,8 @@ import { schema, type Esecutore } from '../db/client';
  *   si entra di nuovo, ed è giusto così.
  * - `backup_eseguiti`: il diario dei backup. Non è lavoro dello studio, e un
  *   backup che contiene l'elenco dei backup è solo un modo di confondersi.
+ * - `svuotamenti`: indirizzi da far svuotare a Cloudflare, stato di un momento
+ *   e non lavoro dello studio. Dopo un ripristino si svuota comunque tutto.
  *
  * `registro` invece **entra**: è la traccia di cosa è stato fatto, e un
  * archivio storico che si perde al primo ripristino non è un archivio storico.
@@ -93,5 +95,8 @@ export function tabelleDaSalvare(): TabellaDaSalvare[] {
     voce('account', schema.account, schema.account.id),
     voce('media', schema.media, schema.media.id),
     voce('registro', schema.registro, schema.registro.id),
+    voce('lavori', schema.lavori, schema.lavori.id),
+    voce('usi_media', schema.usiMedia, schema.usiMedia.mediaId),
+    voce('revisioni', schema.revisioni, schema.revisioni.id),
   ];
 }

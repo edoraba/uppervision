@@ -15,6 +15,13 @@
       "when": 1796924427861,
       "tag": "0001_conferme_sessione",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796926131892,
+      "tag": "0002_lavori",
+      "breakpoints": true
     }
   ]
 }

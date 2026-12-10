@@ -7,13 +7,16 @@ import Base from '../../layouts/Base.astro';
 import Capo from '../../components/pagine/Capo.astro';
 import Elenco from '../../components/Elenco.astro';
 import Richiesta from '../../components/pagine/Richiesta.astro';
-import { FAMIGLIE, lavoriDelServizio, percorso, serviziPerFamiglia, titoloServizio, type Famiglia } from '../../lib/contenuti';
+import { FAMIGLIE, cachePubblica, lavori, percorso, serviziPerFamiglia, titoloServizio, type Famiglia } from '../../lib/contenuti';
 import '../../styles/lavoro.css';
 import '../../styles/pagine.css';
 
+export const prerender = false;
+cachePubblica(Astro.response.headers);
 const famiglie: Famiglia[] = ['rilievo', 'immagine'];
+const tutti = await lavori();
 const voci = (f: Famiglia) => serviziPerFamiglia(f).map((s) => {
-  const n = lavoriDelServizio(s.slug).length;
+  const n = tutti.filter((l) => l.servizio === s.slug).length;
   return { titolo: titoloServizio(s), href: percorso.servizio(s.slug), foto: s.foto, breve: s.breve, nota: `${n} ${n === 1 ? 'lavoro' : 'lavori'}` };
 });
 const sito = Astro.site ?? new URL('http://localhost:4321');

@@ -1,0 +1,150 @@
+---
+/**
+ * I lavori: l'elenco nell'ordine dell'indice del sito, con lo stato di ognuno
+ * e la posizione in apertura. L'ordine si cambia trascinando (o con i
+ * bottoni su e giù, che funzionano anche senza JavaScript). A tabella vuota
+ * si possono importare i 12 lavori di prova del sito.
+ */
+export const prerender = false;
+
+import Pannello from '../../../layouts/Pannello.astro';
+import Icona from '../../../components/Icona.astro';
+import { servizio, settore, nomeServizio } from '../../../lib/contenuti';
+import { inSospeso } from '../../../lib/server/cache';
+import { quando } from '../../../lib/server/formato';
+import { creaLavoro, elencoLavori, modificheDaPubblicare, ordinaLavori } from '../../../lib/server/lavori/deposito';
+import { avviaImportazione, siPuoImportare, statoImportazione } from '../../../lib/server/lavori/importa';
+import { miniatura, trovaFoto } from '../../../lib/server/media/deposito';
+import { ipDi, testo } from '../../../lib/server/richiesta';
+
+let errore: string | null = null;
+
+if (Astro.request.method === 'POST') {
+  const modulo = await Astro.request.formData();
+  // i bottoni su e giù portano verso e id nel loro valore ("su:<id>")
+  const [verso, idSposta] = testo(modulo, 'sposta', 60).split(':');
+  const azione = verso === 'su' || verso === 'giu' ? verso : testo(modulo, 'azione');
+  const ipHash = ipDi(Astro);
+  if (azione === 'nuovo') {
+    const id = await creaLavoro(testo(modulo, 'titolo', 120), ipHash);
+    return Astro.redirect(`/admin/lavori/${id}/?nuovo=1`, 303);
+  }
+  if (azione === 'importa') {
+    if (await avviaImportazione(ipHash)) return Astro.redirect('/admin/lavori/?importa=1', 303);
+    errore = 'L’importazione si fa una volta sola, con l’elenco vuoto.';
+  }
+  if (azione === 'ordina' || azione === 'su' || azione === 'giu') {
+    const attuali = (await elencoLavori()).map((l) => l.id);
+    let ids = azione === 'ordina' ? testo(modulo, 'ordine', 4000).split(',').filter(Boolean) : attuali;
+    if (azione !== 'ordina') {
+      const k = attuali.indexOf(idSposta ?? '');
+      const j = azione === 'su' ? k - 1 : k + 1;
+      if (k >= 0 && j >= 0 && j < attuali.length) [ids[k], ids[j]] = [ids[j]!, ids[k]!];
+    }
+    // si accetta solo una permutazione degli id che ci sono
+    if (ids.length === attuali.length && new Set(ids).size === ids.length && ids.every((i) => attuali.includes(i))) {
+      await ordinaLavori(ids, ipHash);
+      return Astro.redirect('/admin/lavori/?ordinati=1', 303);
+    }
+    errore = 'L’elenco è cambiato nel frattempo: ricarica la pagina e riprova.';
+  }
+}
+
+const lavori = await elencoLavori();
+const copertine = new Map(
+  await Promise.all(
+    lavori.map(async (l) => {
+      const id = l.bozza.copertina;
+      const m = id ? await trovaFoto(id) : undefined;
+      return [l.id, m ? miniatura(m) : null] as const;
+    })
+  )
+);
+const importazione = statoImportazione();
+const importabile = await siPuoImportare();
+const sospesi = await inSospeso();
+const conta = { pubblicato: 0, bozza: 0, archiviato: 0 };
+for (const l of lavori) conta[l.stato]++;
+const nomi = { pubblicato: 'Pubblicato', bozza: 'Bozza', archiviato: 'Archiviato' } as const;
+---
+<Pannello titolo="Lavori" sezione="lavori" aggiorna={importazione.inCorso ? 4 : undefined}>
+  <div class="testa-pagina">
+    <div>
+      <h1>Lavori</h1>
+      <p>{conta.pubblicato} pubblicati{conta.bozza > 0 && `, ${conta.bozza} in bozza`}{conta.archiviato > 0 && `, ${conta.archiviato} archiviati`}. L’ordine è quello dell’indice del sito.</p>
+    </div>
+    <form method="post" class="nuovo-lavoro">
+      <input type="hidden" name="azione" value="nuovo" />
+      <label class="nascosto" for="titolo-nuovo">Titolo del nuovo lavoro</label>
+      <input id="titolo-nuovo" name="titolo" placeholder="Titolo del nuovo lavoro" maxlength="120" required />
+      <button class="bottone" type="submit"><Icona nome="piu" class="ic" /> Nuovo lavoro</button>
+    </form>
+  </div>
+
+  {errore && <p class="avviso errore" role="alert">{errore}</p>}
+  {Astro.url.searchParams.has('ordinati') && <p class="avviso ok" role="status">Nuovo ordine salvato e pubblicato.</p>}
+  {Astro.url.searchParams.has('eliminato') && <p class="avviso ok" role="status">Lavoro eliminato.</p>}
+  {sospesi.n > 0 && <p class="avviso errore">Cloudflare non ha ancora svuotato {sospesi.n} indirizzi: si riprova da solo ogni cinque minuti. Ultimo errore: {sospesi.errore}</p>}
+  {importazione.inCorso && (
+    <p class="avviso info" role="status">Importo i lavori di prova: {importazione.fatte} di {importazione.totale}. La pagina si aggiorna da sola.</p>
+  )}
+  {!importazione.inCorso && importazione.errore && <p class="avviso errore" role="alert">L’importazione si è fermata: {importazione.errore}. Si può riprovare.</p>}
+  {!importazione.inCorso && importazione.finitaIl && !importazione.errore && Astro.url.searchParams.has('importa') && (
+    <p class="avviso ok" role="status">Importati {importazione.totale} lavori di prova, già pubblicati. Ognuno resta segnato "di prova" finché non lo correggi.</p>
+  )}
+
+  {lavori.length === 0 && !importazione.inCorso ? (
+    <section class="riquadro vuoto-lavori">
+      <h2>Ancora nessun lavoro</h2>
+      <p class="nota">Crea il primo con il titolo qui sopra{importabile && ', oppure parti dai 12 lavori di prova che il sito mostra oggi: arrivano con le loro foto, già pubblicati, e li correggi uno per uno'}.</p>
+      {importabile && (
+        <form method="post">
+          <input type="hidden" name="azione" value="importa" />
+          <button class="bottone secondo" type="submit">Importa i 12 lavori di prova</button>
+        </form>
+      )}
+    </section>
+  ) : lavori.length > 0 && (
+    <form method="post" class="elenco-lavori" data-ordina>
+      <input type="hidden" name="azione" value="ordina" />
+      <input type="hidden" name="ordine" value={lavori.map((l) => l.id).join(',')} data-ordine />
+      <ol>
+        {lavori.map((l, k) => {
+          const s = servizio(l.bozza.servizio);
+          const se = settore(l.bozza.settore);
+          const mini = copertine.get(l.id);
+          return (
+            <li draggable="true" data-id={l.id}>
+              <span class="maniglia" aria-hidden="true" title="Trascina per cambiare l’ordine"><Icona nome="maniglia" class="ic" /></span>
+              <span class="n">{String(k + 1).padStart(2, '0')}</span>
+              <span class="mini">{mini ? <img src={mini} alt="" loading="lazy" /> : <i></i>}</span>
+              <a class="titolo" href={`/admin/lavori/${l.id}/`}>
+                <strong>{l.bozza.titolo}</strong>
+                <small>{[s && nomeServizio(s), se?.titolo, l.bozza.luogo].filter(Boolean).join(' · ')}</small>
+              </a>
+              <span class="segni">
+                <span class:list={['stato', l.stato]}>{nomi[l.stato]}</span>
+                {modificheDaPubblicare(l) && <span class="stato modifiche">Modifiche da pubblicare</span>}
+                {l.cornice && <span class="stato cornice">In apertura {l.cornice}</span>}
+                {l.bozza.segnaposto && <span class="stato prova">Di prova</span>}
+              </span>
+              <small class="data">{quando(l.aggiornatoIl)}</small>
+              <span class="sposta">
+                <button class="link" type="submit" name="sposta" value={`su:${l.id}`} disabled={k === 0} aria-label={`Sposta su: ${l.bozza.titolo}`}><Icona nome="su" class="ic" /></button>
+                <button class="link" type="submit" name="sposta" value={`giu:${l.id}`} disabled={k === lavori.length - 1} aria-label={`Sposta giù: ${l.bozza.titolo}`}><Icona nome="giu" class="ic" /></button>
+              </span>
+            </li>
+          );
+        })}
+      </ol>
+      <div class="riga-bottoni salva-ordine" hidden data-salva-ordine>
+        <button class="bottone" type="submit">Salva il nuovo ordine</button>
+        <span class="nota">Il sito cambia subito.</span>
+      </div>
+    </form>
+  )}
+</Pannello>
+
+<script>
+  import '../../../scripts/pannello/ordina';
+</script>

@@ -10,14 +10,14 @@
  * I NOMI DEI CLIENTI sono quelli dei lavori del sito attuale: da confermare
  * con il cliente prima del go-live (docs/PAGINE.md, "solo con il permesso").
  */
-import { FOTO, sorgenti, type ChiaveFoto, misure } from '../../dati/foto';
+import { sorgenti, type ChiaveFoto, misure, altDi } from '../../dati/foto';
 import { STUDIO, clienti, lavori, percorso } from '../../lib/contenuti';
 import { marchioMaschera } from '../../lib/marchio';
 
 const CLIENTI = clienti();
 
 // provini sparsi su cinque righe da quattro, come fogli di un contatto
-const foto = lavori().map((l) => l.foto);
+const foto = (await lavori()).map((l) => l.foto);
 const SCHEMA = [
   [0, 1, 0, 1],
   [1, 0, 0, 0],
@@ -49,7 +49,7 @@ const lente = sorgenti(LENTE);
       ))}
     </div>
     <div class="faro-lente" data-faro-lente style={`--maschera: ${marchioMaschera()}`}>
-      <img {...misure(LENTE)} src={lente.src} srcset={lente.srcset} sizes="100vw" alt={FOTO[LENTE].alt} loading="lazy" decoding="async" data-faro-foto />
+      <img {...misure(LENTE)} src={lente.src} srcset={lente.srcset} sizes="100vw" alt={altDi(LENTE)} loading="lazy" decoding="async" data-faro-foto />
       <div class="faro-velo" aria-hidden="true"></div>
       <p class="manifesto" data-faro-parole>Uppervision nasce a Torino nel {STUDIO.fondazione} dallo studio di un architetto. Oggi siamo architetti e piloti di droni: guardiamo edifici, cantieri e paesaggi dall’alto <em>con la stessa attenzione</em> con cui li progetteremmo. La luce giusta, la quota giusta, la misura esatta.</p>
     </div>

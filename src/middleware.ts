@@ -2,17 +2,20 @@ import { defineMiddleware } from 'astro:middleware';
 import { verificaOrigine } from './lib/server/auth/origine';
 import { leggiSessione } from './lib/server/auth/sessioni';
 import { avviaPianificatoreBackup } from './lib/server/backup/pianificatore';
+import { avviaRitentativi } from './lib/server/cache';
 import { chiusuraOrdinata } from './lib/server/db/client';
 import { cmsConfigurato } from './lib/server/env';
+import { VETRINA, aperta, spegni } from './lib/vetrina';
 
 /**
  * Middleware unico, in questo ordine:
  *
- * 1. **Vetrina** (PUBLIC_VETRINA=home, src/integrazioni/vetrina.ts): le route on
- *    demand del sito restano spente, così anche il preventivo non risponde
- *    mentre lo staging mostra solo la home. Restano accesi il controllo di
- *    salute, il pannello e le sue foto: il pannello è chiuso da password e ai
- *    motori, e lo staging serve proprio a provarlo.
+ * 1. **Vetrina** (PUBLIC_VETRINA=lavori, src/lib/vetrina.ts): lo staging
+ *    mostra solo home e lavori. Le altre route on demand rispondono 404 (anche
+ *    il preventivo), e nell'HTML di quelle aperte i link verso pagine chiuse
+ *    si spengono. Restano accesi il controllo di salute, il pannello e le sue
+ *    foto: il pannello è chiuso da password e ai motori, e lo staging serve
+ *    proprio a provarlo.
  * 2. **Provenienza**: ogni richiesta che modifica qualcosa deve nascere dal sito
  *    stesso (Sec-Fetch-Site, poi Origin). Qui e non rotta per rotta, così un
  *    modulo nuovo è protetto perché esiste.
@@ -22,14 +25,16 @@ import { cmsConfigurato } from './lib/server/env';
  *
  * Le pagine prerenderizzate passano dritte: in build non c'è database.
  */
-const VETRINA = import.meta.env.PUBLIC_VETRINA === 'home';
+const IN_VETRINA = import.meta.env.PUBLIC_VETRINA === VETRINA;
 const MODIFICANO = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
 const APERTE = new Set(['/admin/accedi/']);
 
 // all'avvio del server, una volta: il backup automatico (solo con
-// BACKUP_AUTOMATICO=1) e la chiusura ordinata del database su SIGTERM
+// BACKUP_AUTOMATICO=1), i ritentativi degli svuotamenti di cache non riusciti
+// e la chiusura ordinata del database su SIGTERM
 if (import.meta.env.PROD && process.env.DATABASE_URL) {
   avviaPianificatoreBackup();
+  avviaRitentativi();
   chiusuraOrdinata();
 }
 
@@ -42,7 +47,8 @@ export const onRequest = defineMiddleware(async (ctx, next) => {
   const percorso = ctx.url.pathname;
   const pannello = percorso === '/admin/' || percorso.startsWith('/admin/');
 
-  if (VETRINA && !pannello && percorso !== '/api/salute/' && !percorso.startsWith('/file/')) {
+  const filtrata = IN_VETRINA && !pannello && percorso !== '/api/salute/' && !percorso.startsWith('/file/');
+  if (filtrata && !aperta(percorso)) {
     return testo('Pagina non trovata', 404);
   }
 
@@ -67,6 +73,13 @@ export const onRequest = defineMiddleware(async (ctx, next) => {
   }
 
   const risposta = await next();
+  if (filtrata && risposta.headers.get('content-type')?.startsWith('text/html')) {
+    // le pagine aperte della vetrina: i link verso quelle chiuse si spengono
+    const html = spegni(await risposta.text());
+    const intestazioni = new Headers(risposta.headers);
+    intestazioni.delete('content-length');
+    return new Response(html, { status: risposta.status, statusText: risposta.statusText, headers: intestazioni });
+  }
   if (pannello) {
     risposta.headers.set('X-Robots-Tag', 'noindex, nofollow, noarchive');
     risposta.headers.set('Cache-Control', 'no-store');

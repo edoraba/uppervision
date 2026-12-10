@@ -1,10 +1,10 @@
 import { sql } from 'drizzle-orm';
-import { index, integer, jsonb, pgEnum, pgTable, text, timestamp, uniqueIndex } from 'drizzle-orm/pg-core';
+import { check, index, integer, jsonb, pgEnum, pgTable, primaryKey, text, timestamp, uniqueIndex } from 'drizzle-orm/pg-core';
+import type { DatiLavoro } from '../lavori/dati';
 
 /**
- * Schema del mini CMS, fase 1 (docs/CMS.md): accesso, media, registro, backup.
- * I contenuti (lavori, testi, squadra) arrivano con la fase 2, in una
- * migrazione loro.
+ * Schema del mini CMS (docs/CMS.md). Fase 1: accesso, media, registro,
+ * backup. Fase 2: lavori, usi dei media, revisioni, svuotamenti della cache.
  *
  * Convenzioni portate da ecole-universitaire: identificatori testuali generati
  * dall'applicazione, timestamp con fuso, nomi in italiano.
@@ -116,6 +116,89 @@ export const media = pgTable(
   },
   (t) => [uniqueIndex('media_chiave_unica').on(t.chiave), uniqueIndex('media_sha256_unico').on(t.sha256), index('media_data').on(t.creatoIl)]
 );
+
+// ── Lavori ───────────────────────────────────────────────────────────────
+
+export const statoLavoro = pgEnum('stato_lavoro', ['bozza', 'pubblicato', 'archiviato']);
+
+/**
+ * I lavori. `bozza` è la copia che il pannello modifica, `pubblicato` quella
+ * che il sito mostra (src/lib/server/lavori/dati.ts): pubblicare copia l'una
+ * nell'altra. Lo slug sta fuori dai dati perché è l'indirizzo: dopo la prima
+ * pubblicazione non cambia più, per non rompere i link.
+ *
+ * `cornice` è la posizione nella cornice della home (1, 2 o 3). L'indice
+ * unico e il controllo sui valori fanno sì che i lavori in apertura siano al
+ * massimo tre anche con due salvataggi insieme: la regola sta nel database,
+ * non solo nel modulo.
+ */
+export const lavori = pgTable(
+  'lavori',
+  {
+    id: text('id').primaryKey(),
+    slug: text('slug').notNull(),
+    stato: statoLavoro('stato').notNull().default('bozza'),
+    bozza: jsonb('bozza').$type<DatiLavoro>().notNull(),
+    pubblicato: jsonb('pubblicato').$type<DatiLavoro>(),
+    ordine: integer('ordine').notNull().default(0),
+    cornice: integer('cornice'),
+    pubblicatoIl: timestamp('pubblicato_il', { withTimezone: true }),
+    creatoIl: timestamp('creato_il', { withTimezone: true }).notNull().defaultNow(),
+    aggiornatoIl: timestamp('aggiornato_il', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex('lavori_slug_unico').on(t.slug),
+    uniqueIndex('lavori_cornice_unica').on(t.cornice),
+    check('lavori_cornice_da_1_a_3', sql`${t.cornice} is null or ${t.cornice} between 1 and 3`),
+    index('lavori_ordine').on(t.ordine),
+  ]
+);
+
+/**
+ * Chi usa quale media, ricalcolato a ogni salvataggio nella stessa
+ * transazione. Serve a due cose: dire "questa foto è usata da..." e impedire
+ * di cancellarla. Il vincolo `restrict` è l'ultima difesa: anche un errore
+ * del pannello non può lasciare un lavoro con una foto che non c'è più.
+ */
+export const usiMedia = pgTable(
+  'usi_media',
+  {
+    mediaId: text('media_id')
+      .notNull()
+      .references(() => media.id, { onDelete: 'restrict' }),
+    entita: text('entita').notNull(),
+    entitaId: text('entita_id').notNull(),
+    /** copertina, galleria, testo */
+    ruolo: text('ruolo').notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.mediaId, t.entita, t.entitaId, t.ruolo] }), index('usi_media_entita').on(t.entita, t.entitaId)]
+);
+
+/** Le ultime versioni salvate di ogni contenuto (ne restano 12), per tornare indietro. */
+export const revisioni = pgTable(
+  'revisioni',
+  {
+    id: text('id').primaryKey(),
+    entita: text('entita').notNull(),
+    entitaId: text('entita_id').notNull(),
+    dati: jsonb('dati').notNull(),
+    /** salvato, pubblicato, ripristinato */
+    motivo: text('motivo').notNull(),
+    creataIl: timestamp('creata_il', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index('revisioni_entita').on(t.entita, t.entitaId, t.creataIl)]
+);
+
+/**
+ * Indirizzi da far svuotare a Cloudflare quando la prima chiamata è fallita:
+ * si riprovano finché riesce (src/lib/server/cache.ts).
+ */
+export const svuotamenti = pgTable('svuotamenti', {
+  url: text('url').primaryKey(),
+  tentativi: integer('tentativi').notNull().default(0),
+  ultimoErrore: text('ultimo_errore'),
+  creatoIl: timestamp('creato_il', { withTimezone: true }).notNull().defaultNow(),
+});
 
 // ── Backup ───────────────────────────────────────────────────────────────
 

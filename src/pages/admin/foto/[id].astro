@@ -12,6 +12,7 @@ import Icona from '../../../components/Icona.astro';
 import { peso, quando } from '../../../lib/server/formato';
 import { aggiornaFoto, eliminaFoto, srcset, trovaFoto } from '../../../lib/server/media/deposito';
 import { ipDi, testo } from '../../../lib/server/richiesta';
+import { usiDelMedia } from '../../../lib/server/lavori/deposito';
 
 const foto = await trovaFoto(Astro.params.id ?? '');
 if (!foto) return new Response('Foto non trovata', { status: 404 });
@@ -19,11 +20,17 @@ if (!foto) return new Response('Foto non trovata', { status: 404 });
 let errore: string | null = null;
 let salvata = false;
 
+// dove è usata: finché lo è, non si elimina (anche il database lo impedisce)
+const usi = await usiDelMedia(foto.id);
+const nomiRuolo: Record<string, string> = { copertina: 'copertina', galleria: 'galleria', testo: 'nel testo' };
+
 if (Astro.request.method === 'POST') {
   const modulo = await Astro.request.formData();
   const ipHash = ipDi(Astro);
   if (testo(modulo, 'azione') === 'elimina') {
-    if (testo(modulo, 'conferma') !== 'si') {
+    if (usi.length > 0) {
+      errore = 'La foto è usata in un lavoro: toglila da lì prima di eliminarla.';
+    } else if (testo(modulo, 'conferma') !== 'si') {
       errore = 'Per eliminare la foto spunta la conferma.';
     } else {
       await eliminaFoto(foto.id, ipHash);
@@ -109,6 +116,18 @@ const varianti = foto.varianti.length;
         <dt>Originale</dt><dd><a href={`/file/${foto.chiave}`}>Apri</a></dd>
       </dl>
 
+      <section class="usi" aria-labelledby="usi-titolo">
+        <h2 id="usi-titolo">Dove è usata</h2>
+        {usi.length === 0 ? (
+          <p class="nota">In nessun lavoro.</p>
+        ) : (
+          <ul>{usi.map((u) => <li><a href={`/admin/lavori/${u.id}/`}>{u.titolo}</a> <span class="nota">({nomiRuolo[u.ruolo] ?? u.ruolo})</span></li>)}</ul>
+        )}
+      </section>
+
+      {usi.length > 0 ? (
+        <p class="nota" style="margin-top: 20px">Una foto usata non si elimina: prima va tolta dai lavori qui sopra.</p>
+      ) : (
       <details class="pericoloso">
         <summary>Elimina la foto</summary>
         <form class="modulo" method="post">
@@ -117,6 +136,7 @@ const varianti = foto.varianti.length;
           <div class="riga-bottoni"><button class="bottone pericolo" type="submit"><Icona nome="cestino" /> Elimina</button></div>
         </form>
       </details>
+      )}
     </div>
   </div>
 </Pannello>

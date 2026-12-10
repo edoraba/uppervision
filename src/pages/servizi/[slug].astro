@@ -12,16 +12,17 @@ import Domande from '../../components/pagine/Domande.astro';
 import Richiesta from '../../components/pagine/Richiesta.astro';
 import { sorgenti, misure } from '../../dati/foto';
 import {
-  FAMIGLIE, due, lavoriDelServizio, nomeServizio, paginaServizio, percorso, servizi, settore, titoloServizio, type Servizio,
+  FAMIGLIE, cachePubblica, due, lavoriDelServizio, nomeServizio, paginaServizio, percorso, servizi, settore, titoloServizio, type Servizio,
 } from '../../lib/contenuti';
 import '../../styles/lavoro.css';
 import '../../styles/pagine.css';
 import Icona from '../../components/Icona.astro';
 
-export function getStaticPaths() {
-  return servizi().map((s) => ({ params: { slug: s.slug }, props: { s } }));
-}
-const { s } = Astro.props as { s: Servizio };
+export const prerender = false;
+const trovato = servizi().find((x) => x.slug === Astro.params.slug);
+if (!trovato) return new Response(null, { status: 404 });
+const s: Servizio = trovato;
+cachePubblica(Astro.response.headers);
 const p = paginaServizio(s.slug);
 const tutti = servizi();
 const k = tutti.findIndex((x) => x.slug === s.slug);
@@ -101,7 +102,7 @@ const dati = [
     </ol>
   </section>
 
-  <Collegati lavori={lavoriDelServizio(s.slug)} titolo="Lavori" />
+  <Collegati lavori={await lavoriDelServizio(s.slug)} titolo="Lavori" />
 
   {doveSiUsa.length > 0 && (
     <section class="p-blocco griglia" aria-labelledby="settori-titolo">

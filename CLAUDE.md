@@ -56,15 +56,16 @@ da un **mini CMS** (testi, foto, video, lavori): il CMS si progetta dopo, ma la 
 - **Staging online dal 09-12-2026** su https://uppervision.redergo.net (hetzner3,
   chiuso ai motori), sul modello di `piana`. La produzione non è ancora in
   piedi.
-- **Dal 10-12-2026 lo staging è in vetrina: solo la home**, per presentarla
-  al cliente. `VETRINA="home"` in [deploy/staging.sh](deploy/staging.sh)
-  passa `PUBLIC_VETRINA=home` alla build: `src/integrazioni/vetrina.ts`
-  cancella le altre pagine dall'immagine e spegne i link interni, anche le
-  ancore verso le sezioni (resta solo il salto al contenuto), `src/middleware.ts`
-  spegne le route on demand tranne `/api/salute/`. Build e deploy falliscono
-  se resta una pagina o un link interno. **Per tornare al sito completo**:
-  `VETRINA=""` in staging.sh. In locale si prova con
-  `PUBLIC_VETRINA=home pnpm build`.
+- **Lo staging è in vetrina: home e lavori** (prima solo la home, aperta ai
+  lavori con la fase 2 del CMS, 10-12-2026). `VETRINA="lavori"` in
+  [deploy/staging.sh](deploy/staging.sh) passa `PUBLIC_VETRINA=lavori` alla
+  build. Le regole stanno in `src/lib/vetrina.ts`: `src/integrazioni/vetrina.ts`
+  cancella le pagine statiche tranne 404 e 500, `src/middleware.ts` risponde
+  404 alle route on demand chiuse (resta `/api/salute/`, il pannello e
+  `/file/`) e spegne nell'HTML i link verso pagine chiuse e le ancore (resta
+  il salto al contenuto). Build e deploy falliscono se resta una pagina o un
+  link chiuso. **Per tornare al sito completo**: `VETRINA=""` in
+  staging.sh. In locale si prova con `PUBLIC_VETRINA=lavori pnpm build`.
 - Alberatura in [docs/ALBERATURA.md](docs/ALBERATURA.md): **approvata il
   09-12-2026**. Inventario di pagine, template e regime in
   [docs/PAGINE.md](docs/PAGINE.md), **approvato il 09-12-2026**.
@@ -88,6 +89,14 @@ da un **mini CMS** (testi, foto, video, lavori): il CMS si progetta dopo, ma la 
   `deploy/database.sh` solo se `app.env` ha `DATABASE_URL`. Foto e backup
   stanno su R2 (staging su `uppervision-media-dev`, produzione su
   `uppervision-media`, un token per bucket, 10-12-2026).
+- **Mini CMS, fase 2 fatta il 10-12-2026** (stato in fondo a
+  [docs/CMS.md](docs/CMS.md)): lavori in bozza e pubblicati con anteprima,
+  versioni e archivio, editor nostro su Tiptap (`src/scripts/pannello/editor/`,
+  testo salvato come documento JSON e reso in HTML da
+  `src/lib/corpo/documento.ts`), importazione dei 12 lavori di prova. Home,
+  lavori, servizi, settori e sitemap sono **on demand** e leggono da
+  `src/lib/contenuti` (dati di prova senza `DATABASE_URL`). La pagina di un
+  lavoro è `src/components/lavoro/Pagina.astro`, la stessa dell'anteprima.
 
 ## Prossimi passi (ripresa dopo il 10-12-2026)
 
@@ -104,8 +113,10 @@ da un **mini CMS** (testi, foto, video, lavori): il CMS si progetta dopo, ma la 
 4. Le foto arrivano ancora dal CDN di Wix: servono gli originali dal cliente
    (domanda 4 di [docs/ALBERATURA.md](docs/ALBERATURA.md)).
 5. Secondo giro di QA con `jury` quando ci sono contenuti veri.
-6. Mini CMS: la fase 2 (lavori, anteprima, svuotamento della cache) secondo
-   [docs/CMS.md](docs/CMS.md). Per la fase 4 l'account Mux.
+6. Mini CMS: la fase 2 si chiude quando il cliente pubblica un lavoro vero
+   dallo staging. Poi la fase 3 (testi, impostazioni, squadra) secondo
+   [docs/CMS.md](docs/CMS.md). Con la produzione: token "Cache Purge" e
+   regola di cache per l'HTML. Per la fase 4 l'account Mux.
 
 Da sapere: la zona `redergo.net` su Cloudflare antepone un `robots.txt` gestito
 con `Allow: /`. Lo staging resta chiuso grazie a `X-Robots-Tag` e al meta
@@ -164,6 +175,7 @@ chiuso ai motori. Nessun `.env` committato, mai: il `.gitignore` lo blocca.
 | `BACKUP_KEY` | runtime: 32 byte, cifra i backup. **Va tenuta anche fuori da Envergo**: senza, i backup non si aprono |
 | `BACKUP_AUTOMATICO` | runtime: `1` accende il backup quotidiano; lo mette `deploy/database.sh` |
 | `R2_ENDPOINT`, `R2_BUCKET`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` | runtime: foto e backup su R2. Senza tutte e quattro, su disco (`MEDIA_DIR`) |
+| `CF_ZONE_ID`, `CF_API_TOKEN` | runtime, facoltative: svuotano la cache di Cloudflare dopo una pubblicazione (token con il solo "Cache Purge"). Servono in produzione |
 
 I valori di prova per il pannello in locale stanno in `.env.example` (solo
 locale, mai usati su un server). Password dimenticata sul server:

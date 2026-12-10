@@ -77,9 +77,9 @@ Oggi `LAVORI` in `catalogo.ts`, tutti segnaposto.
 | Copertina | media | con punto di fuoco (sotto) |
 | Galleria | lista di media | ordinabile |
 | Video | video dal provider | facoltativo, con anteprima in loop |
-| Il progetto | testo lungo | grassetti e link, niente titoli né colori |
+| Il progetto | testo lungo | editor nostro su Tiptap (fase 2): titoletti, rilievo e accento, link, elenchi, citazione con fonte, separatore, foto dalla libreria, numeri in evidenza |
 | Scheda tecnica | campi facoltativi | quota di volo, superficie, punti rilevati, risoluzione a terra, strumenti, formati consegnati |
-| In apertura | posizione 1, 2 o 3 | il pannello rifiuta un quarto lavoro (regola della cornice: al massimo tre) |
+| In apertura | posizione 1, 2 o 3 | una posizione per lavoro; quelle libere le prendono i primi dell'indice (regola della cornice: al massimo tre) |
 | Stato | bozza, pubblicato, archiviato | archiviato esce dal sito ma resta nel pannello |
 
 L'ordine dell'indice si decide trascinando, oppure resta per anno.
@@ -195,8 +195,8 @@ di Mux (stream, immagini, statistiche), e solo a quelli.
 2. Pubblica: il deposito scrive tutto in una transazione.
 3. Il server calcola **quali indirizzi cambiano** e chiede a Cloudflare di
    svuotare solo quelli. Esempio: un lavoro tocca la sua pagina, l'indice
-   lavori, la home se è in apertura, la pagina del suo servizio e del suo
-   settore, la sitemap e `llms.txt`.
+   lavori, la home, gli indici e le pagine del suo servizio e del suo
+   settore, la sitemap.
 4. In pochi secondi la modifica è online, senza build.
 
 Le pagine nel CMS diventano `prerender = false` con
@@ -312,6 +312,57 @@ account, protezioni.
   stanno in Envergo `staging` e `prod`. Lo staging gira su R2 e le prove del
   pannello passano lì: un caricamento costa circa 8 secondi, contro i 3 su
   disco, per gli 11 file spediti al bucket.
-- **Manca**: dalla fase 2, l'uso delle foto nei contenuti con il
-  controllo "questa foto è ancora usata?" prima di eliminarla.
+- L'uso delle foto nei contenuti, con il controllo "questa foto è ancora
+  usata?" prima di eliminarla, è arrivato con la fase 2.
 
+## Stato della fase 2 (10-12-2026)
+
+Fatta e provata in locale (35 prove in `.jury/lavori.mjs`, fuori dalla
+repo): importazione, ordine, editor, selettore delle foto, anteprima,
+pubblicazione, archivio, versioni, eliminazione con la password.
+
+- **Dati**: tabella `lavori` con `bozza` e `pubblicato` (JSON validato da
+  `src/lib/server/lavori/dati.ts`), stato, ordine, posizione in apertura
+  (unica, da 1 a 3, vincolo nel database), slug fissato alla prima
+  pubblicazione. `usi_media` dice dove è usata ogni foto (chiave esterna
+  che impedisce di cancellarla), `revisioni` tiene le ultime 12 versioni,
+  `svuotamenti` gli indirizzi che Cloudflare non ha ancora svuotato.
+  Migrazione `drizzle/0002_lavori.sql`.
+- **Il sito**: home, lavori, servizi, settori e sitemap sono su richiesta e
+  leggono i lavori pubblicati da `src/lib/contenuti` (dal database se c'è
+  `DATABASE_URL`, altrimenti dai dati di prova, così la build gira senza).
+  La pagina di un lavoro sta in `src/components/lavoro/Pagina.astro`, la
+  stessa dell'anteprima: testo ricco, scheda tecnica, galleria. La sitemap
+  è una rotta (`src/pages/sitemap-index.xml.ts`) perché `@astrojs/sitemap`
+  vedeva solo le pagine della build; il pacchetto è stato tolto.
+- **Pannello**: Lavori (elenco con stato, trascinamento e bottoni su e giù,
+  nuovo lavoro, importazione dei 12 di prova a tabella vuota), scheda del
+  lavoro (tutti i campi, copertina e galleria dalla libreria con
+  caricamento nel selettore, editor, anteprima, pubblica, archivia,
+  versioni, elimina), Foto con "dove è usata" e il filtro "non usate".
+- **Editor** (`src/scripts/pannello/editor/`): Tiptap senza framework, barra
+  nostra navigabile con le frecce, scorciatoie (Ctrl+B, Ctrl+I, Ctrl+K,
+  Ctrl+Alt+2/3), blocchi nostri per citazione, foto e numeri.
+- **Scelte diverse dal progetto, e perché**:
+  - il testo si salva come documento JSON e non come "HTML pulito": le foto
+    nel testo sono riferimenti ai media (si contano negli usi e prendono
+    sempre varianti e punto di fuoco di oggi) e l'HTML lo scrive solo il
+    server (`src/lib/corpo/documento.ts`), da uno schema chiuso;
+  - "Rilievo" e "Accento" al posto di grassetto e corsivo: sul sito sono
+    toni del testo, mai peso o inclinazione (regole in DESIGN.md);
+  - il conteggio dei lavori accanto a "Lavori" nella testata è stato tolto e
+    la frase del pannello di navigazione è fissa: avrebbero reso dinamica
+    ogni pagina del sito;
+  - la foto del piede resta quella dei dati di prova finché la fase 3 non la
+    porta nelle impostazioni: il piede sta anche sulle pagine statiche;
+- **Staging in vetrina, aperto ai lavori**: `PUBLIC_VETRINA=lavori` mostra
+  home, indice e pagine dei lavori; il resto risponde 404 e i link verso le
+  pagine chiuse sono spenti anche nell'HTML generato a ogni richiesta
+  (`src/lib/vetrina.ts`, usato dalla build e dal middleware).
+- **Svuotamento della cache**: il codice c'è (`src/lib/server/cache.ts`) ma
+  non è acceso: sullo staging Cloudflare non tiene in cache l'HTML, quindi
+  non c'è niente da svuotare. Il token (permesso "Cache Purge" sulla sola
+  zona) e `CF_ZONE_ID` servono con la produzione, insieme alla regola di
+  cache per l'HTML.
+- **Manca**: che il cliente pubblichi un lavoro vero, la condizione per
+  dire chiusa la fase.

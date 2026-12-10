@@ -1,0 +1,408 @@
+---
+/**
+ * La scheda di un lavoro: tutto quello che il sito mostra, più stato,
+ * revisioni e anteprima. Si salva in bozza (il sito non cambia) e si
+ * pubblica quando è pronto (docs/CMS.md, "Pubblicare").
+ *
+ * Il testo "Il progetto" si scrive con l'editor (src/scripts/pannello/editor/),
+ * che mette il documento in un campo nascosto; le foto si scelgono dalla
+ * libreria con lo stesso selettore per copertina, galleria e testo.
+ */
+export const prerender = false;
+
+import Pannello from '../../../layouts/Pannello.astro';
+import Icona from '../../../components/Icona.astro';
+import { FAMIGLIE, SERVIZI, SETTORI } from '../../../dati/catalogo';
+import { nomeServizio, percorso } from '../../../lib/contenuti';
+import { confermaPassword } from '../../../lib/server/auth/accesso';
+import { chiudiSessione } from '../../../lib/server/auth/sessioni';
+import { quando } from '../../../lib/server/formato';
+import { CAMPI_SCHEDA, avvisi, problemiPerPubblicare, type DatiLavoro } from '../../../lib/server/lavori/dati';
+import {
+  ErroreLavori, archiviaLavoro, eliminaLavoro, fotoSenzaAlt, modificheDaPubblicare, pubblicaLavoro, revisioniDi, riprendiLavoro,
+  ripristinaRevisione, salvaLavoro, trovaLavoro,
+} from '../../../lib/server/lavori/deposito';
+import type { EsitoSvuotamento } from '../../../lib/server/cache';
+import { elencoFoto, miniatura } from '../../../lib/server/media/deposito';
+import { ipDi, testo } from '../../../lib/server/richiesta';
+
+const id = Astro.params.id ?? '';
+let riga = await trovaLavoro(id);
+if (!riga) return new Response('Lavoro non trovato', { status: 404 });
+
+let errore: string | null = null;
+// quello che è stato inviato, per rimostrarlo dopo un errore
+let inviati = null as ReturnType<typeof leggiModulo> | null;
+
+/** Il modulo in dati del lavoro. Il corpo arriva come JSON dall'editor. */
+function leggiModulo(m: FormData) {
+  const t = (n: string, max = 500) => testo(m, n, max);
+  let corpo: unknown = null;
+  const grezzo = t('corpo', 400_000);
+  if (grezzo) {
+    try {
+      corpo = JSON.parse(grezzo);
+    } catch {
+      throw new ErroreLavori('Il testo "Il progetto" non si è salvato bene: ricarica la pagina e riprova.');
+    }
+  }
+  const anno = Number(t('anno', 4));
+  const dati = {
+    titolo: t('titolo', 120),
+    servizio: t('servizio', 60),
+    settore: t('settore', 60),
+    luogo: t('luogo', 80),
+    anno: Number.isInteger(anno) && anno > 0 ? anno : null,
+    cliente: t('cliente', 120),
+    clienteCitabile: m.get('clienteCitabile') === 'si',
+    copertina: t('copertina', 40) || null,
+    galleria: t('galleria', 2000).split(',').filter(Boolean),
+    corpo,
+    scheda: Object.fromEntries(CAMPI_SCHEDA.map((c) => [c.chiave, t(`scheda_${c.chiave}`, 160)])),
+    seoTitolo: t('seoTitolo', 70),
+    seoDescrizione: t('seoDescrizione', 170),
+    segnaposto: m.get('segnaposto') === 'si',
+  };
+  const c = Number(t('cornice', 1));
+  return { dati, slug: t('slug', 80), cornice: c >= 1 && c <= 3 ? c : null };
+}
+
+const messaggioCache = (e: EsitoSvuotamento | null) =>
+  !e || e.spento || e.ok ? '' : '&cache=errore';
+
+if (Astro.request.method === 'POST') {
+  const modulo = await Astro.request.formData();
+  const azione = testo(modulo, 'azione');
+  const ipHash = ipDi(Astro);
+  const sessione = Astro.locals.sessione!;
+  try {
+    if (azione === 'salva' || azione === 'pubblica' || azione === 'anteprima') {
+      const letto = leggiModulo(modulo);
+      inviati = letto;
+      const { svuotamento } = await salvaLavoro(id, { dati: letto.dati, slug: letto.slug, cornice: letto.cornice }, ipHash);
+      if (azione === 'anteprima') return Astro.redirect(`/admin/anteprima/lavori/${id}/`, 303);
+      if (azione === 'pubblica') {
+        const e = await pubblicaLavoro(id, ipHash);
+        return Astro.redirect(`/admin/lavori/${id}/?pubblicato=1${messaggioCache(e)}`, 303);
+      }
+      return Astro.redirect(`/admin/lavori/${id}/?salvato=1${messaggioCache(svuotamento)}`, 303);
+    }
+    if (azione === 'archivia') {
+      const e = await archiviaLavoro(id, ipHash);
+      return Astro.redirect(`/admin/lavori/${id}/?archiviato=1${messaggioCache(e)}`, 303);
+    }
+    if (azione === 'riprendi') {
+      const e = await riprendiLavoro(id, ipHash);
+      return Astro.redirect(`/admin/lavori/${id}/?ripreso=1${messaggioCache(e)}`, 303);
+    }
+    if (azione === 'revisione') {
+      await ripristinaRevisione(id, testo(modulo, 'revisione', 40), ipHash);
+      return Astro.redirect(`/admin/lavori/${id}/?revisione=1`, 303);
+    }
+    if (azione === 'elimina') {
+      const conferma = await confermaPassword(sessione, testo(modulo, 'password', 500), ipHash);
+      if (conferma === 'sessione-chiusa') {
+        await chiudiSessione(Astro.cookies);
+        return Astro.redirect('/admin/accedi/?uscito=conferma', 303);
+      }
+      if (conferma !== 'ok') errore = 'La password non è corretta: il lavoro non è stato eliminato.';
+      else if (testo(modulo, 'conferma') !== 'si') errore = 'Per eliminare spunta la conferma.';
+      else {
+        await eliminaLavoro(id, ipHash);
+        return Astro.redirect('/admin/lavori/?eliminato=1', 303);
+      }
+    }
+  } catch (e) {
+    if (!(e instanceof ErroreLavori)) throw e;
+    errore = e.message;
+  }
+  riga = (await trovaLavoro(id))!;
+}
+
+const l = riga;
+// dopo un errore si rimostra quello che era stato scritto, non la versione salvata
+const d: DatiLavoro = inviati ? (inviati.dati as DatiLavoro) : l.bozza;
+const slug = inviati?.slug ?? l.slug;
+const cornice = inviati ? inviati.cornice : l.cornice;
+const libreria = (await elencoFoto()).map((m) => ({ id: m.id, mini: miniatura(m), alt: m.testoAlternativo ?? '', nome: m.nomeOriginale, w: m.larghezza, h: m.altezza }));
+const perId = new Map(libreria.map((m) => [m.id, m]));
+const problemi = problemiPerPubblicare(l.bozza, await fotoSenzaAlt(l.bozza));
+const daGuardare = avvisi(l.bozza);
+const revisioni = await revisioniDi(id);
+const modifiche = modificheDaPubblicare(l);
+const q = Astro.url.searchParams;
+const nomiStato = { pubblicato: 'Pubblicato', bozza: 'Bozza', archiviato: 'Archiviato' } as const;
+const nomiMotivo: Record<string, string> = { creato: 'Creato', salvato: 'Salvato', pubblicato: 'Pubblicato', ripristinato: 'Versione ripresa' };
+// il JSON dentro <script type="application/json">: "<" diventa <, così un testo non chiude il tag
+const json = (v: unknown) => JSON.stringify(v).replace(/</g, '\\u003c');
+---
+<Pannello titolo={l.bozza.titolo} sezione="lavori">
+  <div class="testa-pagina">
+    <div>
+      <p><a href="/admin/lavori/">Lavori</a></p>
+      <h1>{l.bozza.titolo}</h1>
+      <p class="segni">
+        <span class:list={['stato', l.stato]}>{nomiStato[l.stato]}</span>
+        {modifiche && <span class="stato modifiche">Modifiche da pubblicare</span>}
+        {l.cornice && <span class="stato cornice">In apertura {l.cornice}</span>}
+        {l.bozza.segnaposto && <span class="stato prova">Di prova</span>}
+      </p>
+    </div>
+    <div class="riga-bottoni">
+      {l.stato === 'pubblicato' && <a class="bottone secondo" href={percorso.lavoro(l.slug)} target="_blank" rel="noopener">Vedi sul sito</a>}
+    </div>
+  </div>
+
+  {q.has('nuovo') && <p class="avviso ok" role="status">Lavoro creato in bozza. Scegli la copertina, scrivi il testo e pubblica quando è pronto.</p>}
+  {q.has('salvato') && <p class="avviso ok" role="status">Bozza salvata. {l.stato === 'pubblicato' ? 'Il sito mostra ancora la versione pubblicata: premi "Pubblica" per aggiornarlo.' : 'Il sito non cambia finché non pubblichi.'}</p>}
+  {q.has('pubblicato') && <p class="avviso ok" role="status">Pubblicato: il sito mostra questa versione.</p>}
+  {q.has('archiviato') && <p class="avviso ok" role="status">Archiviato: il lavoro è uscito dal sito, qui resta.</p>}
+  {q.has('ripreso') && <p class="avviso ok" role="status">Ripreso dall’archivio.</p>}
+  {q.has('revisione') && <p class="avviso ok" role="status">La versione scelta è tornata nella bozza. Controlla e pubblica se va bene.</p>}
+  {q.get('cache') === 'errore' && <p class="avviso errore" role="alert">Salvato, ma Cloudflare non ha svuotato la cache: si riprova da solo ogni cinque minuti, intanto il sito può mostrare la versione di prima.</p>}
+  {errore && <p class="avviso errore" role="alert">{errore}</p>}
+
+  <form class="lavoro-modulo" method="post" id="modulo-lavoro" data-modulo-lavoro>
+    <div class="lavoro-principale">
+      <div class="campo campo-titolo">
+        <label for="titolo">Titolo</label>
+        <input id="titolo" name="titolo" value={d.titolo} maxlength="120" required />
+      </div>
+
+      <section class="riquadro" aria-labelledby="progetto-titolo">
+        <h2 id="progetto-titolo">Il progetto</h2>
+        <p class="nota">Il primo paragrafo esce grande, come attacco. Il resto si legge come testo. Le foto nel testo arrivano dalla libreria.</p>
+        <div class="editor" data-editor>
+          <div class="editor-barra" role="toolbar" aria-label="Formattazione del testo" data-barra>
+            <div class="gruppo">
+              <button type="button" data-comando="annulla" aria-label="Annulla" title="Annulla (Ctrl+Z)"><Icona nome="annulla" class="ic" /></button>
+              <button type="button" data-comando="ripeti" aria-label="Ripeti" title="Ripeti (Ctrl+Y)"><Icona nome="ripeti" class="ic" /></button>
+            </div>
+            <div class="gruppo">
+              <button type="button" data-comando="paragrafo" aria-label="Paragrafo" title="Paragrafo (Ctrl+Alt+0)"><Icona nome="paragrafo" class="ic" /></button>
+              <button type="button" data-comando="titolo2" aria-label="Titoletto" title="Titoletto (Ctrl+Alt+2)"><Icona nome="titolo2" class="ic" /></button>
+              <button type="button" data-comando="titolo3" aria-label="Titoletto piccolo" title="Titoletto piccolo (Ctrl+Alt+3)"><Icona nome="titolo3" class="ic" /></button>
+            </div>
+            <div class="gruppo">
+              <button type="button" data-comando="grassetto" aria-label="Rilievo" title="Rilievo: tono pieno (Ctrl+B)"><Icona nome="grassetto" class="ic" /></button>
+              <button type="button" data-comando="accento" aria-label="Accento" title="Accento: tono più chiaro (Ctrl+I)"><Icona nome="accento" class="ic" /></button>
+              <button type="button" data-comando="link" aria-label="Link" title="Link (Ctrl+K)"><Icona nome="link" class="ic" /></button>
+              <button type="button" data-comando="scollega" aria-label="Togli il link" title="Togli il link"><Icona nome="scollega" class="ic" /></button>
+            </div>
+            <div class="gruppo">
+              <button type="button" data-comando="elenco" aria-label="Elenco puntato" title="Elenco puntato"><Icona nome="elenco" class="ic" /></button>
+              <button type="button" data-comando="elenco-numerato" aria-label="Elenco numerato" title="Elenco numerato"><Icona nome="elenco-numerato" class="ic" /></button>
+              <button type="button" data-comando="citazione" aria-label="Citazione" title="Citazione"><Icona nome="citazione" class="ic" /></button>
+              <button type="button" data-comando="separatore" aria-label="Separatore" title="Separatore"><Icona nome="separatore" class="ic" /></button>
+            </div>
+            <div class="gruppo">
+              <button type="button" data-comando="foto" aria-label="Foto nel testo" title="Foto nel testo"><Icona nome="foto" class="ic" /><span>Foto</span></button>
+              <button type="button" data-comando="dati" aria-label="Numeri in evidenza" title="Numeri in evidenza"><Icona nome="dati" class="ic" /><span>Numeri</span></button>
+            </div>
+            <span class="conta" data-conta aria-live="polite"></span>
+          </div>
+          <div class="editor-link" hidden data-pannello-link>
+            <label for="link-href">Indirizzo del link</label>
+            <input id="link-href" type="text" placeholder="https://… oppure /servizi/fotografia/" data-link-href />
+            <button type="button" class="bottone" data-link-ok>Applica</button>
+            <button type="button" class="link" data-link-annulla>Annulla</button>
+            <small data-link-errore class="errore-campo"></small>
+          </div>
+          <div class="editor-area" data-area></div>
+          <noscript><p class="avviso errore">L’editor ha bisogno di JavaScript.</p></noscript>
+          <input type="hidden" name="corpo" value={d.corpo ? JSON.stringify(d.corpo) : ''} data-corpo />
+        </div>
+      </section>
+
+      <section class="riquadro" aria-labelledby="galleria-titolo">
+        <h2 id="galleria-titolo">Galleria</h2>
+        <p class="nota">Le foto del lavoro dopo il testo, nell’ordine qui sotto: si alternano larga, stretta e media. Trascina per riordinare.</p>
+        <ol class="scelte scelte-galleria" data-scelte="galleria">
+          {d.galleria.map((g) => {
+            const m = perId.get(g);
+            return m ? <li data-id={m.id}><img src={m.mini} alt={m.alt} /></li> : null;
+          })}
+        </ol>
+        <input type="hidden" name="galleria" value={d.galleria.join(',')} data-valore="galleria" />
+        <div class="riga-bottoni">
+          <button type="button" class="bottone secondo" data-scegli-per="galleria"><Icona nome="galleria" class="ic" /> Scegli le foto</button>
+        </div>
+      </section>
+    </div>
+
+    <aside class="lavoro-lato">
+      <section class="riquadro pubblica">
+        <h2>Pubblicare</h2>
+        {problemi.length > 0 ? (
+          <div class="mancano"><p>Per pubblicare manca ancora:</p><ul>{problemi.map((p) => <li>{p}</li>)}</ul></div>
+        ) : (
+          <p class="nota">{l.stato === 'pubblicato' ? (modifiche ? 'Ci sono modifiche non ancora sul sito.' : 'Il sito mostra questa versione.') : 'Pronto per uscire.'}</p>
+        )}
+        {daGuardare.length > 0 && <ul class="da-guardare">{daGuardare.map((a) => <li>{a}</li>)}</ul>}
+        <p class="nota">I controlli si aggiornano dopo il salvataggio.</p>
+        <div class="riga-bottoni colonna">
+          <button class="bottone" type="submit" name="azione" value="pubblica">Salva e pubblica</button>
+          <button class="bottone secondo" type="submit" name="azione" value="salva">Salva la bozza</button>
+          <button class="bottone secondo" type="submit" name="azione" value="anteprima" formtarget="_blank" data-anteprima><Icona nome="occhio" class="ic" /> Anteprima</button>
+        </div>
+      </section>
+
+      <section class="riquadro">
+        <h2>Copertina</h2>
+        <div class="scelte scelte-copertina" data-scelte="copertina">
+          {d.copertina && perId.get(d.copertina) && <img src={perId.get(d.copertina)!.mini} alt={perId.get(d.copertina)!.alt} />}
+        </div>
+        <input type="hidden" name="copertina" value={d.copertina ?? ''} data-valore="copertina" />
+        <button type="button" class="bottone secondo" data-scegli-per="copertina"><Icona nome="foto" class="ic" /> {d.copertina ? 'Cambia' : 'Scegli'} la copertina</button>
+      </section>
+
+      <section class="riquadro">
+        <h2>Dati</h2>
+        <div class="campo">
+          <label for="servizio">Servizio</label>
+          <select id="servizio" name="servizio">
+            {(['rilievo', 'immagine'] as const).map((f) => (
+              <optgroup label={FAMIGLIE[f].titolo}>
+                {SERVIZI.filter((s) => s.famiglia === f).map((s) => <option value={s.slug} selected={s.slug === d.servizio}>{nomeServizio(s)}</option>)}
+              </optgroup>
+            ))}
+          </select>
+        </div>
+        <div class="campo">
+          <label for="settore">Settore</label>
+          <select id="settore" name="settore">
+            {SETTORI.map((s) => <option value={s.slug} selected={s.slug === d.settore}>{s.titolo}</option>)}
+          </select>
+        </div>
+        <div class="campo">
+          <label for="luogo">Luogo</label>
+          <input id="luogo" name="luogo" value={d.luogo ?? ''} maxlength="80" placeholder="Langhe" />
+        </div>
+        <div class="campo">
+          <label for="anno">Anno <small>(facoltativo)</small></label>
+          <input id="anno" name="anno" value={d.anno ?? ''} inputmode="numeric" pattern="[0-9]{4}" maxlength="4" placeholder={String(new Date().getFullYear())} />
+        </div>
+        <div class="campo">
+          <label for="cliente">Cliente <small>(facoltativo)</small></label>
+          <input id="cliente" name="cliente" value={d.cliente ?? ''} maxlength="120" />
+          <label class="spunta"><input type="checkbox" name="clienteCitabile" value="si" checked={d.clienteCitabile} /> Abbiamo il permesso scritto di citarlo</label>
+          <small>Senza il permesso il nome resta qui e non esce sul sito.</small>
+        </div>
+        <div class="campo">
+          <label for="cornice">In apertura nella home</label>
+          <select id="cornice" name="cornice">
+            <option value="" selected={!cornice}>No</option>
+            {[1, 2, 3].map((n) => <option value={String(n)} selected={cornice === n}>Posizione {n}</option>)}
+          </select>
+          <small>Tre posizioni. Quelle libere le prendono i primi lavori dell’indice. Cambia il sito subito, se il lavoro è pubblicato.</small>
+        </div>
+        <label class="spunta"><input type="checkbox" name="segnaposto" value="si" checked={d.segnaposto} /> È ancora un lavoro di prova</label>
+      </section>
+
+      <details class="riquadro">
+        <summary><h2>Scheda tecnica</h2></summary>
+        <p class="nota">Esce sotto il testo, solo con le voci compilate.</p>
+        {CAMPI_SCHEDA.map((c) => (
+          <div class="campo">
+            <label for={`scheda_${c.chiave}`}>{c.titolo}</label>
+            <input id={`scheda_${c.chiave}`} name={`scheda_${c.chiave}`} value={d.scheda[c.chiave] ?? ''} maxlength="160" placeholder={c.esempio} />
+          </div>
+        ))}
+      </details>
+
+      <details class="riquadro">
+        <summary><h2>Indirizzo e motori di ricerca</h2></summary>
+        <div class="campo">
+          <label for="slug">Indirizzo</label>
+          <div class="con-prefisso"><span>/lavori/</span><input id="slug" name="slug" value={slug} maxlength="80" readonly={Boolean(l.pubblicatoIl)} pattern="[a-z0-9]+(-[a-z0-9]+)*" /></div>
+          <small>{l.pubblicatoIl ? 'Fissato alla prima pubblicazione: i link già condivisi continuano a funzionare.' : 'Si può cambiare fino alla prima pubblicazione.'}</small>
+        </div>
+        <div class="campo">
+          <label for="seoTitolo">Titolo per i motori <small>(facoltativo)</small></label>
+          <input id="seoTitolo" name="seoTitolo" value={d.seoTitolo ?? ''} maxlength="70" placeholder={`${d.titolo}, ${d.luogo ?? 'luogo'}`} />
+        </div>
+        <div class="campo">
+          <label for="seoDescrizione">Descrizione per i motori <small>(facoltativa, 140-160 caratteri)</small></label>
+          <textarea id="seoDescrizione" name="seoDescrizione" maxlength="170" rows="3">{d.seoDescrizione ?? ''}</textarea>
+        </div>
+      </details>
+    </aside>
+  </form>
+
+  <section class="riquadro" aria-labelledby="versioni-titolo">
+    <h2 id="versioni-titolo">Versioni salvate</h2>
+    <p class="nota">Le ultime 12. Riprenderne una la rimette nella bozza, senza pubblicarla.</p>
+    {revisioni.length === 0 ? <p class="nota" style="margin-top: 8px">Ancora nessuna: la prima nasce al primo salvataggio.</p> : (
+    <table class="tabella">
+      <thead><tr><th>Quando</th><th>Cosa</th><th><span class="nascosto">Azione</span></th></tr></thead>
+      <tbody>
+        {revisioni.map((r, k) => (
+          <tr>
+            <td>{quando(r.creataIl)}</td>
+            <td>{nomiMotivo[r.motivo] ?? r.motivo}{k === 0 && ' (l’ultima)'}</td>
+            <td>{k > 0 && (
+              <form method="post"><input type="hidden" name="azione" value="revisione" /><input type="hidden" name="revisione" value={r.id} /><button class="link" type="submit">Riprendi questa</button></form>
+            )}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+    )}
+  </section>
+
+  <section class="riquadro zona-pericolo" aria-labelledby="pericolo-titolo">
+    <h2 id="pericolo-titolo">Togliere dal sito</h2>
+    {l.stato === 'archiviato' ? (
+      <form method="post" class="riga-bottoni">
+        <input type="hidden" name="azione" value="riprendi" />
+        <button class="bottone secondo" type="submit"><Icona nome="riprendi" class="ic" /> Riprendi dall’archivio</button>
+        <span class="nota">{l.pubblicato ? 'Torna sul sito com’era.' : 'Torna in bozza.'}</span>
+      </form>
+    ) : (
+      <form method="post" class="riga-bottoni">
+        <input type="hidden" name="azione" value="archivia" />
+        <button class="bottone secondo" type="submit"><Icona nome="archivia" class="ic" /> Archivia</button>
+        <span class="nota">Esce dal sito e dall’apertura, qui resta con le sue versioni.</span>
+      </form>
+    )}
+    {l.stato !== 'pubblicato' && (
+      <details class="pericoloso">
+        <summary>Elimina per sempre</summary>
+        <form method="post" class="modulo">
+          <input type="hidden" name="azione" value="elimina" />
+          <div class="campo">
+            <label for="password-elimina">La tua password</label>
+            <input id="password-elimina" name="password" type="password" autocomplete="current-password" required />
+          </div>
+          <label class="spunta"><input type="checkbox" name="conferma" value="si" required /> Confermo: il lavoro e le sue versioni si cancellano e non si recuperano, se non da un backup. Le foto restano nella libreria.</label>
+          <div class="riga-bottoni"><button class="bottone pericolo" type="submit"><Icona nome="cestino" class="ic" /> Elimina</button></div>
+        </form>
+      </details>
+    )}
+  </section>
+
+  <dialog class="scegli" data-selettore aria-labelledby="scegli-titolo">
+    <div class="scegli-testa">
+      <h2 id="scegli-titolo" data-scegli-titolo>Scegli le foto</h2>
+      <button type="button" class="link" data-scegli-chiudi aria-label="Chiudi"><Icona nome="chiudi" class="ic" /></button>
+    </div>
+    <div class="scegli-carica">
+      <label class="bottone secondo"><Icona nome="carica" class="ic" /> Carica nuove foto<input type="file" accept="image/jpeg,image/png,image/webp,image/avif" multiple hidden data-scegli-file /></label>
+      <input type="search" placeholder="Cerca per testo alternativo o nome del file" aria-label="Cerca tra le foto" data-scegli-cerca />
+      <span class="nota" data-scegli-stato aria-live="polite"></span>
+    </div>
+    <ul class="scegli-griglia" data-scegli-griglia></ul>
+    <div class="scegli-piede">
+      <span class="nota" data-scegli-conta></span>
+      <button type="button" class="bottone secondo" data-scegli-chiudi>Annulla</button>
+      <button type="button" class="bottone" data-scegli-ok>Usa</button>
+    </div>
+  </dialog>
+
+  <script type="application/json" id="libreria" set:html={json(libreria)} />
+  <template data-icona-togli><Icona nome="chiudi" class="ic" /></template>
+</Pannello>
+
+<script>
+  import '../../../scripts/pannello/lavoro';
+</script>

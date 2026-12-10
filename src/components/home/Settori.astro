@@ -7,10 +7,10 @@
 import Elenco from '../Elenco.astro';
 import { lavoriDelSettore, percorso, settori } from '../../lib/contenuti';
 
-const voci = settori().map((s) => {
-  const n = lavoriDelSettore(s.slug).length;
+const voci = await Promise.all(settori().map(async (s) => {
+  const n = (await lavoriDelSettore(s.slug)).length;
   return { titolo: s.titolo, href: percorso.settore(s.slug), foto: s.foto, breve: s.breve, nota: `${n} ${n === 1 ? 'lavoro' : 'lavori'}` };
-});
+}));
 ---
 <section class="settori" id="settori" aria-labelledby="settori-titolo">
   <div class="apri griglia">

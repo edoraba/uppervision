@@ -20,7 +20,6 @@
 .testa .voci { grid-column: 5 / 10; }
 .testa .voci ul { display: flex; gap: clamp(20px, 2.4vw, 38px); }
 .testa .voce { position: relative; display: inline-flex; align-items: center; gap: 6px; padding: 8px 0; }
-.testa .voce sup { font-size: 10px; line-height: 0; color: var(--grigio); font-variant-numeric: tabular-nums; translate: 0 -0.35em; }
 /* la pagina dove sei: un filo sotto la voce */
 .testa .voce::after {
   content: ''; position: absolute; left: 0; right: 0; bottom: 2px; height: 1px; background: currentColor;

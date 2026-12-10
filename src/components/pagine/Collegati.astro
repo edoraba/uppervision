@@ -4,7 +4,7 @@
  * dall'archivio. Provini 4:3 con titolo e luogo; se non ce ne sono, il blocco
  * non c'è (niente segnaposto vuoti).
  */
-import { FOTO, sorgenti, misure } from '../../dati/foto';
+import { sorgenti, misure, altDi } from '../../dati/foto';
 import { percorso, type Lavoro } from '../../lib/contenuti';
 
 interface Props {
@@ -21,7 +21,7 @@ const mostrati = lavori.slice(0, 3);
       {mostrati.map((l) => (
         <li>
           <a class="p-provino" href={percorso.lavoro(l.slug)}>
-            <span class="f" data-scopri><img {...misure(l.foto)} src={sorgenti(l.foto, 1200).src} srcset={sorgenti(l.foto, 1200).srcset} sizes="(min-width: 821px) 30vw, 100vw" alt={FOTO[l.foto].alt} loading="lazy" decoding="async" /></span>
+            <span class="f" data-scopri><img {...misure(l.foto)} src={sorgenti(l.foto, 1200).src} srcset={sorgenti(l.foto, 1200).srcset} sizes="(min-width: 821px) 30vw, 100vw" alt={altDi(l.foto)} loading="lazy" decoding="async" /></span>
             <span class="t">{l.titolo}</span>
             <span class="d">{l.luogo}</span>
           </a>

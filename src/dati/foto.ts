@@ -82,17 +82,69 @@ export function wix(chiave: ChiaveFoto, w = 1600) {
   return `https://static.wixstatic.com/media/${file}/v1/fit/w_${w},h_${w},q_85,enc_auto/${file}`;
 }
 
+/**
+ * Una foto dell'archivio del pannello (docs/CMS.md, "Media"): varianti WebP
+ * servite da /file/, con il punto di fuoco. È la forma in cui il CMS passa
+ * le foto alle pagine; le chiavi Wix qui sopra restano per ciò che non è
+ * ancora nel CMS (servizi, settori, metodo, piede: fase 3).
+ */
+export interface Immagine {
+  id: string;
+  /** chiave dell'originale ridotto, per quando mancano le varianti */
+  chiave: string;
+  larghezza: number;
+  altezza: number;
+  alt: string;
+  fuocoX: number;
+  fuocoY: number;
+  varianti: { chiave: string; formato: 'avif' | 'webp'; larghezza: number }[];
+}
+
+/** Una foto, da Wix (chiave) o dall'archivio (immagine). */
+export type Foto = ChiaveFoto | Immagine;
+
+const daArchivio = (f: Foto): f is Immagine => typeof f !== 'string';
+
 /** Larghezza e altezza vere della foto, per riservare lo spazio prima che arrivi. */
-export const misure = (chiave: ChiaveFoto) => ({ width: FOTO[chiave].w, height: FOTO[chiave].h });
+export const misure = (f: Foto) =>
+  daArchivio(f) ? { width: f.larghezza, height: f.altezza } : { width: FOTO[f].w, height: FOTO[f].h };
+
+/** Il testo alternativo: descrive quello che si vede. */
+export const altDi = (f: Foto) => (daArchivio(f) ? f.alt : FOTO[f].alt);
+
+/**
+ * Il punto di fuoco come `object-position`, da mettere nello style di un
+ * img che riempie una cornice (`object-fit: cover`). Le foto Wix non lo
+ * hanno: si tagliano al centro come prima.
+ */
+export const fuocoDi = (f: Foto): string | undefined =>
+  daArchivio(f) && (f.fuocoX !== 50 || f.fuocoY !== 50) ? `${f.fuocoX}% ${f.fuocoY}%` : undefined;
+
+/** `style` pronto per l'img, o niente. */
+export const stileFuoco = (f: Foto) => {
+  const p = fuocoDi(f);
+  return p ? `object-position: ${p}` : undefined;
+};
 
 const MISURE = [480, 800, 1200, 1600, 2400] as const;
 
 /** `src` e `srcset` per un'immagine, fino a `max` px di lato lungo. */
-export function sorgenti(chiave: ChiaveFoto, max = 2400) {
+export function sorgenti(f: Foto, max = 2400) {
+  if (daArchivio(f)) {
+    // WebP e non AVIF: un solo srcset senza <picture>, e WebP lo leggono tutti
+    const webp = f.varianti.filter((v) => v.formato === 'webp').sort((a, b) => a.larghezza - b.larghezza);
+    const dentro = webp.filter((v) => v.larghezza <= max);
+    const usate = dentro.length ? dentro : webp.slice(0, 1);
+    if (!usate.length) return { src: `/file/${f.chiave}`, srcset: '' };
+    return {
+      src: `/file/${usate.at(-1)!.chiave}`,
+      srcset: usate.map((v) => `/file/${v.chiave} ${v.larghezza}w`).join(', '),
+    };
+  }
   const misure = MISURE.filter((m) => m <= max);
   return {
-    src: wix(chiave, misure.at(-1) ?? max),
-    srcset: misure.map((m) => `${wix(chiave, m)} ${m}w`).join(', '),
+    src: wix(f, misure.at(-1) ?? max),
+    srcset: misure.map((m) => `${wix(f, m)} ${m}w`).join(', '),
   };
 }
 

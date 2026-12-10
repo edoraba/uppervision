@@ -4,7 +4,7 @@
  * griglia che si riordina con Flip, il provino porta alla pagina del lavoro.
  * Lo stesso blocco serve alla home e all'indice /lavori/.
  */
-import { FOTO, sorgenti } from '../../dati/foto';
+import { sorgenti, altDi, misure } from '../../dati/foto';
 import { FAMIGLIE, due, lavori, nomeServizio, percorso, servizio, type Famiglia } from '../../lib/contenuti';
 
 interface Props {
@@ -13,7 +13,7 @@ interface Props {
 }
 const { inHome = true } = Astro.props;
 const Titolo = inHome ? 'h2' : 'h1';
-const elenco = lavori().map((l, k) => {
+const elenco = (await lavori()).map((l, k) => {
   const s = servizio(l.servizio)!;
   return { ...l, n: due(k + 1), famiglia: s.famiglia, nomeServizio: nomeServizio(s) };
 });
@@ -46,7 +46,7 @@ const filtri = [
         <li data-famiglia={l.famiglia}>
           <a class="provino" href={percorso.lavoro(l.slug)} data-slug={l.slug}>
             <div class="foto" data-flip-id={`p-${l.slug}`}>
-              <img src={sorgenti(l.foto, 800).src} srcset={sorgenti(l.foto, 1200).srcset} sizes="(min-width: 821px) 25vw, 50vw" alt={FOTO[l.foto].alt} width={FOTO[l.foto].w} height={FOTO[l.foto].h} loading="lazy" decoding="async" />
+              <img src={sorgenti(l.foto, 800).src} srcset={sorgenti(l.foto, 1200).srcset} sizes="(min-width: 821px) 25vw, 50vw" alt={altDi(l.foto)} {...misure(l.foto)} loading="lazy" decoding="async" />
             </div>
             <p class="t">{l.titolo}<span>{l.n}</span></p>
             <p class="s">{l.nomeServizio}, {l.luogo}</p>
