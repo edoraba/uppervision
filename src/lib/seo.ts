@@ -37,5 +37,5 @@ export function organizzazione(base: URL) {
 
 /** Titolo completo: la pagina prima, il marchio dopo. La home passa `null`. */
 export function titoloCompleto(titolo: string | null) {
-  return titolo ? `${titolo} | ${STUDIO.nome}` : `${STUDIO.nome} | Riprese aeree, fotogrammetria e rilievi con drone a Torino`;
+  return titolo ? `${titolo} | ${STUDIO.nome}` : `${STUDIO.nome} | Riprese aeree, fotogrammetria, rilievi con drone, Torino`;
 }

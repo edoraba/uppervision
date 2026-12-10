@@ -5,7 +5,7 @@
  * centro dello schermo: la cornice resta, i luoghi ci passano dentro. Su
  * telefono la foto sta accanto a ogni voce. Movimento in src/scripts/elenco.ts.
  */
-import { sorgenti, type ChiaveFoto } from '../dati/foto';
+import { sorgenti, type ChiaveFoto, misure } from '../dati/foto';
 import '../styles/elenco.css';
 
 export interface VoceElenco {
@@ -28,7 +28,7 @@ const prima = voci[0]!;
     {voci.map((v) => (
       <li>
         <a class="voce-elenco" href={v.href} data-foto={sorgenti(v.foto, 1200).src} data-dida={v.breve}>
-          <span class="miniatura-elenco" aria-hidden="true"><img src={sorgenti(v.foto, 480).src} alt="" loading="lazy" decoding="async" /></span>
+          <span class="miniatura-elenco" aria-hidden="true"><img {...misure(v.foto)} src={sorgenti(v.foto, 480).src} alt="" loading="lazy" decoding="async" /></span>
           <span class="nome" set:html={v.titolo} />
           <span class="breve">{v.breve}</span>
           {v.nota && <span class="quanti">{v.nota}</span>}
@@ -39,7 +39,7 @@ const prima = voci[0]!;
   <figure class="cornice-elenco" aria-hidden="true">
     <div class="dentro">
       <div class="foto-elenco" data-foto-elenco>
-        <img src={sorgenti(prima.foto, 1200).src} alt="" loading="lazy" decoding="async" />
+        <img {...misure(prima.foto)} src={sorgenti(prima.foto, 1200).src} alt="" loading="lazy" decoding="async" />
       </div>
       <div class="mirino"><i></i><i></i><i></i><i></i></div>
     </div>

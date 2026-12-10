@@ -1,0 +1,90 @@
+name: Deploy Uppervision (produzione)
+
+# SPENTO (10-12-2026): sta in deploy/ e non in .github/workflows/ perche' il
+# dominio di produzione non e' ancora deciso (CLAUDE.md: niente deploy-prod.yml
+# finche' non c'e'). Per accenderlo:
+#
+#   1. decidere il dominio: DOMAIN_NAME qui sotto (canonico, es. www.uppervision.it)
+#      e APEX (il dominio nudo da rimandare al canonico, vuoto se non serve);
+#   2. creare l'environment GitHub "production" nel repo, con "Deployment
+#      branches" limitato a main, e i secret:
+#        APP_ENV   contenuto di app.env, KEY=VALUE per riga (SITE_URL,
+#                  RESEND_API_KEY, PREVENTIVI_A, PREVENTIVI_DA...)
+#        SSH_KEY   chiave dedicata a questo repo, solo per il deploy
+#        SSH_HOST, SSH_USER, SSH_PORT  del server di produzione
+#      Repo pubblico: host, utente e porta restano secret, mai nel codice.
+#   3. DNS: record A/AAAA del dominio verso il server, proxy Cloudflare attivo;
+#   4. copiare questo file in .github/workflows/deploy-prod.yml e aggiornare
+#      CLAUDE.md (tabella "Staging e deploy");
+#   5. da quel momento su main si arriva solo con una PR da dev.
+#
+# Build, container e controlli stanno in deploy/produzione.sh, che FALLISCE se
+# il sito risulta chiuso ai motori (il contrario di deploy/staging.sh).
+on:
+  push:
+    branches: [main]
+  workflow_dispatch: {}
+
+concurrency:
+  group: deploy-uppervision-prod
+  cancel-in-progress: false
+
+env:
+  PROJECT_NAME: uppervision
+  ENVIRONMENT: prod
+  DOMAIN_NAME: DA-DECIDERE
+  APEX: ''
+
+jobs:
+  deploy:
+    timeout-minutes: 40
+    runs-on: ubuntu-latest
+    environment: production
+    permissions:
+      contents: read
+    env:
+      SSH_HOST: ${{ secrets.SSH_HOST }}
+      SSH_USER: ${{ secrets.SSH_USER }}
+      SSH_PORT: ${{ secrets.SSH_PORT }}
+    steps:
+      - name: Dominio deciso?
+        run: |
+          case "$DOMAIN_NAME" in DA-DECIDERE|'') echo "::error::DOMAIN_NAME non e' ancora deciso"; exit 1;; esac
+
+      - uses: actions/checkout@v4
+
+      - name: Sync source + app.env
+        env:
+          SSH_KEY: ${{ secrets.SSH_KEY }}
+          APP_ENV: ${{ secrets.APP_ENV }}
+        run: |
+          set -euo pipefail
+          mkdir -p ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          ssh-keyscan -p "$SSH_PORT" "$SSH_HOST" >> ~/.ssh/known_hosts 2>/dev/null
+          SITE_PATH="/home/$SSH_USER/sites/$PROJECT_NAME/$ENVIRONMENT"
+          ssh -i ~/.ssh/deploy_key -p "$SSH_PORT" "$SSH_USER@$SSH_HOST" "mkdir -p $SITE_PATH"
+          # il lab (prove/) e i documenti non servono alla build
+          rsync -az --delete \
+            --exclude='.git' --exclude='node_modules' --exclude='dist' --exclude='prove' \
+            --exclude='.astro' --exclude='.claude' --exclude='.jury' --exclude='.shots' --exclude='docs' --exclude='*.log' \
+            --exclude='.env' --exclude='.env.*' --exclude='app.env' \
+            -e "ssh -i ~/.ssh/deploy_key -p $SSH_PORT" \
+            ./ "$SSH_USER@$SSH_HOST:$SITE_PATH/"
+          umask 077
+          printf '%s\n' "$APP_ENV" > /tmp/app.env
+          grep -qxF "SITE_URL=https://$DOMAIN_NAME" /tmp/app.env \
+            || echo "::warning::SITE_URL in APP_ENV non combacia con $DOMAIN_NAME: la build usa comunque il build-arg"
+          scp -i ~/.ssh/deploy_key -P "$SSH_PORT" /tmp/app.env "$SSH_USER@$SSH_HOST:$SITE_PATH/app.env"
+          rm -f /tmp/app.env
+
+      - name: Build image, run, health check
+        run: |
+          set -euo pipefail
+          ssh -i ~/.ssh/deploy_key -p "$SSH_PORT" -o ServerAliveInterval=30 "$SSH_USER@$SSH_HOST" \
+            "DOMAIN_NAME='$DOMAIN_NAME' APEX='$APEX' bash /home/$SSH_USER/sites/$PROJECT_NAME/$ENVIRONMENT/deploy/produzione.sh"
+
+      - name: Remove key
+        if: always()
+        run: rm -f ~/.ssh/deploy_key

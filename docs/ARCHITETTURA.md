@@ -5,6 +5,8 @@ accanto: cambiarla si può, ignorarla no.
 
 **Stato (09-12-2026):** la base tecnica è decisa e costruita. Il mini CMS è
 **da decidere**: qui sotto le strade possibili e quella consigliata.
+**10-12-2026:** il progetto del CMS sulla strada A, con i pezzi da portare da
+ecole-universitaire e le decisioni ancora aperte, è in [CMS.md](CMS.md).
 
 ## Il principio
 

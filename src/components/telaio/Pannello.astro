@@ -5,7 +5,7 @@
  * cornice sola che cambia foto sulla voce puntata. Niente un'immagine per
  * voce: la foto sta nella cornice, le voci passano.
  */
-import { FOTO, sorgenti } from '../../dati/foto';
+import { FOTO, sorgenti, misure } from '../../dati/foto';
 import { FAMIGLIE, percorso, serviziPerFamiglia, settori, titoloServizio, type Famiglia } from '../../lib/contenuti';
 
 const famiglie = (['rilievo', 'immagine'] as Famiglia[]).map((f) => ({ ...FAMIGLIE[f], chiave: f, voci: serviziPerFamiglia(f) }));
@@ -58,7 +58,7 @@ const qui = Astro.url.pathname;
 
     <figure class="p-cornice" aria-hidden="true">
       <div class="p-foto" data-p-foto>
-        <img src={sorgenti(primo.foto, 800).src} alt="" decoding="async" loading="lazy" />
+        <img {...misure(primo.foto)} src={sorgenti(primo.foto, 800).src} alt="" decoding="async" loading="lazy" />
       </div>
       <div class="mirino"><i></i><i></i><i></i><i></i></div>
       <figcaption class="etichetta" data-p-dida>{primo.breve}</figcaption>

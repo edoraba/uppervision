@@ -70,7 +70,7 @@ button { all: unset; cursor: pointer; box-sizing: border-box; }
 p, h1, h2, h3, h4, ul, ol, dl, dd, figure, blockquote { margin: 0; }
 ul, ol { padding: 0; list-style: none; }
 /* l'accento: stessa famiglia e stesso peso, un tono più chiaro (resta AA sul fondo) */
-em { font-style: normal; color: color-mix(in srgb, currentColor 58%, transparent); }
+em { font-style: normal; color: color-mix(in srgb, currentColor 60%, transparent); }
 :focus-visible { outline: 1px solid currentColor; outline-offset: 4px; }
 main:focus { outline: none; }
 

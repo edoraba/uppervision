@@ -62,7 +62,7 @@
 .ruota { display: inline-grid; overflow: hidden; }
 .ruota > b { grid-area: 1 / 1; font-weight: inherit; }
 .dida .meta { grid-column: 1; margin-top: 8px; color: var(--grigio); }
-.dida .vedi { grid-column: 2; justify-self: end; margin-top: 8px; }
+.dida .vedi { grid-column: 2; justify-self: end; margin-top: 7px; padding-top: 2px; } /* almeno 24px: bersaglio minimo su telefono */
 .frase { position: absolute; inset: 0; z-index: 3; display: flex; align-items: flex-end; padding: 0 calc(var(--m) + 28px) calc(var(--sotto) + 28px); color: #fff; pointer-events: none; }
 .frase h1 { max-width: 15ch; font-weight: 300; font-size: clamp(34px, 5.2vw, 92px); line-height: 1.02; letter-spacing: -0.04em; }
 .frase h1 [style*='clip'] { padding-bottom: 0.14em; margin-bottom: -0.14em; }

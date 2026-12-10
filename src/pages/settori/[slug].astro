@@ -9,7 +9,7 @@ import Base from '../../layouts/Base.astro';
 import Capo from '../../components/pagine/Capo.astro';
 import Collegati from '../../components/pagine/Collegati.astro';
 import Richiesta from '../../components/pagine/Richiesta.astro';
-import { sorgenti } from '../../dati/foto';
+import { sorgenti, misure } from '../../dati/foto';
 import { lavoriDelSettore, nomeServizio, paginaSettore, percorso, servizio, settori, type Settore } from '../../lib/contenuti';
 import '../../styles/lavoro.css';
 import '../../styles/pagine.css';
@@ -85,7 +85,7 @@ const dati = [
   <a class="l-prossimo griglia" href={percorso.settore(dopo.slug)}>
     <span class="etichetta">Prossimo settore</span>
     <span class="t">{dopo.titolo}</span>
-    <span class="f"><img src={sorgenti(dopo.foto, 1200).src} alt="" loading="lazy" decoding="async" /></span>
+    <span class="f"><img {...misure(dopo.foto)} src={sorgenti(dopo.foto, 1200).src} alt="" loading="lazy" decoding="async" /></span>
   </a>
 </Base>
 

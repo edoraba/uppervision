@@ -5,7 +5,7 @@
  * docs/PAGINE.md. Si arriva con l'otturatore chiuso, che si riapre sul titolo.
  */
 import Base from '../../layouts/Base.astro';
-import { FOTO, sorgenti } from '../../dati/foto';
+import { FOTO, sorgenti, misure } from '../../dati/foto';
 import { due, lavori, nomeServizio, percorso, servizio, settore, type Lavoro } from '../../lib/contenuti';
 import '../../styles/lavoro.css';
 
@@ -56,15 +56,15 @@ const breadcrumb = {
   </section>
 
   <section class="l-galleria griglia" aria-label="Galleria">
-    <figure class="g1"><img src={sorgenti(lavoro.foto, 1600).src} alt="" loading="lazy" decoding="async" /></figure>
-    <figure class="g2"><img src={sorgenti(lavoro.foto, 1200).src} alt="" loading="lazy" decoding="async" /></figure>
+    <figure class="g1"><img {...misure(lavoro.foto)} src={sorgenti(lavoro.foto, 1600).src} alt="" loading="lazy" decoding="async" /></figure>
+    <figure class="g2"><img {...misure(lavoro.foto)} src={sorgenti(lavoro.foto, 1200).src} alt="" loading="lazy" decoding="async" /></figure>
     <p class="nota etichetta">Tagli della stessa foto, in attesa delle immagini vere del lavoro.</p>
   </section>
 
   <a class="l-prossimo griglia" href={percorso.lavoro(dopo.slug)}>
     <span class="etichetta">Prossimo lavoro</span>
     <span class="t">{dopo.titolo}</span>
-    <span class="f"><img src={sorgenti(dopo.foto, 1200).src} alt="" loading="lazy" decoding="async" /></span>
+    <span class="f"><img {...misure(dopo.foto)} src={sorgenti(dopo.foto, 1200).src} alt="" loading="lazy" decoding="async" /></span>
   </a>
 </Base>
 

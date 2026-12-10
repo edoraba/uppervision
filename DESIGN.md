@@ -60,8 +60,9 @@ Il colore lo portano le foto: l'interfaccia resta in due toni.
   testo. Mai bold. Scelta il 10-12-2026 tra nove coppie solo sans serif
   (`prove/caratteri.html`): il serif corsivo di prima è stato tolto.
 - **L'accento** dentro un titolo, una o due parole (`<em>`), è la stessa
-  famiglia e lo stesso peso con un tono più chiaro (il 58% del colore del
-  testo, che sul fondo chiaro resta AA). Sul fondo scuro alcuni accenti
+  famiglia e lo stesso peso con un tono più chiaro (il 60% del colore del
+  testo: 4,66:1 sul fondo chiaro, AA anche nel testo piccolo; al 58% era
+  4,35:1 e non bastava sotto i 24px). Sul fondo scuro alcuni accenti
   passano al ghiaccio. Mai un titolo intero accentato.
 - Scala fluida in `globale.css`: `--t-ui` 13px per voci ed etichette,
   `--t-testo` 15-17px, poi `--t-m`, `--t-l`, `--t-xl`, `--t-xxl` fino a 136px.

@@ -32,7 +32,7 @@ const primo = righe[0]!;
                 height={FOTO[l.foto].h}
                 decoding="async"
                 loading={k === 0 ? 'eager' : 'lazy'}
-                fetchpriority={k === 0 ? 'high' : 'auto'}
+                fetchpriority={k === 0 ? 'high' : 'low'}
               />
             </div>
           );
@@ -46,7 +46,7 @@ const primo = righe[0]!;
     <div class={lato} data-lato={lato} aria-hidden="true">
       {righe.map((l, k) => (
         <button class="miniatura" type="button" tabindex="-1" data-vai={k} aria-label={l.titolo}>
-          <img src={sorgenti(l.foto, 480).src} alt="" decoding="async" loading="lazy" />
+          <img src={sorgenti(l.foto, 480).src} alt="" width="480" height="320" decoding="async" loading="lazy" fetchpriority="low" />
         </button>
       ))}
     </div>

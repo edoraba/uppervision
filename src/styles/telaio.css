@@ -133,7 +133,7 @@
 }
 .p-quadro > .mirino { color: var(--inchiostro); }
 .p-dida { position: absolute; top: 22px; left: 24px; right: 24px; display: flex; justify-content: space-between; gap: 20px; font-size: var(--t-ui); }
-.p-dida a { color: #fff; }
+.p-dida a { color: #fff; padding-block: 4px; margin-block: -4px; } /* bersaglio di 24px, stessa riga */
 @media (hover: hover) { .p-dida a:hover { color: var(--ghiaccio); } }
 .p-sopra { position: absolute; inset: auto 0 0; padding: 0 24px 26px; display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: var(--g); align-items: end; row-gap: 26px; }
 .p-sopra .etichetta { grid-column: 1 / -1; color: rgb(255 255 255 / 0.78); }

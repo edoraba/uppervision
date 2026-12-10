@@ -5,7 +5,7 @@
  * Settori si aprono sul posto con le loro voci. In fondo i recapiti diretti.
  * Idea dal push-over menu di CodegridPro (studiod), riscritta.
  */
-import { sorgenti } from '../../dati/foto';
+import { sorgenti, misure } from '../../dati/foto';
 import { FAMIGLIE, STUDIO, navigazione, percorso, serviziPerFamiglia, settori, titoloServizio, type Famiglia } from '../../lib/contenuti';
 import Icona from '../Icona.astro';
 
@@ -29,7 +29,7 @@ const tel = STUDIO.telefoni[0]!;
         return (
           <li class="menu-voce" data-voce={v.chiave}>
             <div class="riga griglia">
-              <span class="media"><img src={sorgenti(foto, 480).src} alt="" loading="lazy" decoding="async" /></span>
+              <span class="media"><img {...misure(foto)} src={sorgenti(foto, 480).src} alt="" loading="lazy" decoding="async" /></span>
               {figli ? (
                 <button class="copia" type="button" aria-expanded="false" aria-controls={`menu-${v.chiave}`} data-apri-sotto>
                   <small><span class="cala">{v.frase}</span></small>

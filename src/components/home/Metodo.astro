@@ -9,7 +9,7 @@
  * Movimento in src/scripts/home/home.ts.
  */
 import { METODO, due } from '../../lib/contenuti';
-import { sorgenti } from '../../dati/foto';
+import { sorgenti, misure } from '../../dati/foto';
 
 const { fasi: FASI, consegne: CONSEGNE } = METODO;
 ---
@@ -25,7 +25,7 @@ const { fasi: FASI, consegne: CONSEGNE } = METODO;
         <div class="quaderno-foto" data-metodo-foto>
           {FASI.map((f, k) => {
             const s = sorgenti(f.foto, 1600);
-            return <img src={s.src} srcset={s.srcset} sizes="(min-width: 821px) 40vw, 100vw" alt="" loading="lazy" decoding="async" class:list={[{ su: k === 0 }]} />;
+            return <img {...misure(f.foto)} src={s.src} srcset={s.srcset} sizes="(min-width: 821px) 40vw, 100vw" alt="" loading="lazy" decoding="async" class:list={[{ su: k === 0 }]} />;
           })}
         </div>
         <span class="mirino"><i></i><i></i><i></i><i></i></span>

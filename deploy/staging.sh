@@ -32,10 +32,10 @@ DOCKER_BUILDKIT=1 docker build --secret id=appenv,src="$SITE_PATH/app.env" \
 docker rm -f "$CONTAINER" 2>/dev/null || true
 sleep 1
 
-# CSP: script tutti nostri. Il carattere del sito (Host Grotesk) e' servito da noi;
-# Fontshare e Google Fonts restano solo per le prove in public/lab, da togliere
-# con loro. Foto ancora dal CDN di Wix finche' non arriva la pipeline immagini.
-CSP="default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://api.fontshare.com; img-src 'self' data: https://static.wixstatic.com; font-src 'self' https://fonts.gstatic.com https://cdn.fontshare.com; connect-src 'self'; worker-src 'self' blob:; form-action 'self'"
+# CSP: script e caratteri tutti nostri (Host Grotesk servito da noi; le prove
+# di public/lab, che usavano Fontshare e Google Fonts, sono state tolte il
+# 10-12-2026). Foto ancora dal CDN di Wix finche' non arriva la pipeline immagini.
+CSP="default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://static.wixstatic.com; font-src 'self'; connect-src 'self'; worker-src 'self' blob:; form-action 'self'"
 
 # Router Traefik web + websecure -> unico service, porta interna 4321.
 # Middleware: compress (brotli/gzip, mai sui video: perderebbero le richieste Range),

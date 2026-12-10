@@ -49,9 +49,10 @@ da un **mini CMS** (testi, foto, video, lavori): il CMS si progetta dopo, ma la 
   visore WebGL nostro con giroscopio (regole in DESIGN.md, "Panorama
   sferico"). Il panorama è un segnaposto CC0 da Wikimedia, in
   `src/dati/sfere.ts`: si sostituisce con gli sferici DJI del cliente. Le
-  prove del lab restano copiate in `public/lab/` (`/lab/sfera-*.html`) finché
-  serve la variante per le pagine servizio; **si tolgono prima della
-  produzione**.
+  prove del lab stanno solo in `prove/` (`sfera-home.html`,
+  `sfera-servizio.html`, anche la variante per le pagine servizio): la copia
+  in `public/lab/` è stata tolta il 10-12-2026, e con lei Fontshare e Google
+  Fonts dalla CSP.
 - **Staging online dal 09-12-2026** su https://uppervision.redergo.net (hetzner3,
   chiuso ai motori), sul modello di `piana`. La produzione non è ancora in
   piedi.
@@ -74,6 +75,7 @@ da un **mini CMS** (testi, foto, video, lavori): il CMS si progetta dopo, ma la 
 - **Solo italiano** (deciso il 09-12-2026): niente selettore di lingua, niente
   `hreflang`.
 - Statico e dinamico, CMS, video: [docs/ARCHITETTURA.md](docs/ARCHITETTURA.md).
+  **Progetto del mini CMS** (10-12-2026, da approvare): [docs/CMS.md](docs/CMS.md).
 
 ## Prossimi passi (ripresa dopo il 10-12-2026)
 
@@ -147,10 +149,17 @@ chiuso ai motori. Nessun `.env` committato, mai: il `.gitignore` lo blocca.
 | Ramo | A cosa serve | Secret della CI | Dominio |
 |---|---|---|---|
 | `dev` | staging, ogni push va online | environment GitHub `staging` | uppervision.redergo.net |
-| `main` | produzione | nessuno ancora | **da decidere**, niente `deploy-prod.yml` finché non c'è |
+| `main` | produzione | environment GitHub `production` (da creare) | **da decidere**: il deploy è pronto ma spento |
 
 Si lavora su `dev`. Finché la produzione non esiste, `main` segue `dev` in
 fast-forward; quando nasce, su `main` si arriva solo con una PR da `dev`.
+
+**Produzione pronta ma spenta** (10-12-2026): `deploy/produzione.sh` è lo
+specchio di `staging.sh` con i controlli rovesciati (fallisce se il sito è
+chiuso ai motori, se manca la sitemap o se il canonical non è il dominio), e
+`deploy/deploy-prod.yml.spento` è il workflow. Non sta in `.github/workflows/`
+finché il dominio non è deciso: i cinque passi per accenderlo sono in testa
+al file.
 
 Repo: [edoraba/uppervision](https://github.com/edoraba/uppervision), **pubblico**.
 

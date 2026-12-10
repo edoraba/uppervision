@@ -10,7 +10,7 @@
  * I NOMI DEI CLIENTI sono quelli dei lavori del sito attuale: da confermare
  * con il cliente prima del go-live (docs/PAGINE.md, "solo con il permesso").
  */
-import { FOTO, sorgenti, type ChiaveFoto } from '../../dati/foto';
+import { FOTO, sorgenti, type ChiaveFoto, misure } from '../../dati/foto';
 import { STUDIO, clienti, lavori, percorso } from '../../lib/contenuti';
 import { marchioMaschera } from '../../lib/marchio';
 
@@ -43,20 +43,20 @@ const lente = sorgenti(LENTE);
       {righe.map((r) => (
         <div class="faro-riga">
           {r.map((f) => (
-            <span class="faro-cella">{f && <img src={sorgenti(f, 480).src} alt="" loading="lazy" decoding="async" />}</span>
+            <span class="faro-cella">{f && <img {...misure(f)} src={sorgenti(f, 480).src} alt="" loading="lazy" decoding="async" />}</span>
           ))}
         </div>
       ))}
     </div>
     <div class="faro-lente" data-faro-lente style={`--maschera: ${marchioMaschera()}`}>
-      <img src={lente.src} srcset={lente.srcset} sizes="100vw" alt={FOTO[LENTE].alt} loading="lazy" decoding="async" data-faro-foto />
+      <img {...misure(LENTE)} src={lente.src} srcset={lente.srcset} sizes="100vw" alt={FOTO[LENTE].alt} loading="lazy" decoding="async" data-faro-foto />
       <div class="faro-velo" aria-hidden="true"></div>
       <p class="manifesto" data-faro-parole>Uppervision nasce a Torino nel {STUDIO.fondazione} dallo studio di un architetto. Oggi siamo architetti e piloti di droni: guardiamo edifici, cantieri e paesaggi dall’alto <em>con la stessa attenzione</em> con cui li progetteremmo. La luce giusta, la quota giusta, la misura esatta.</p>
     </div>
   </div>
   <div class="griglia studio-sotto">
     <p class="etichetta fatti-etichetta">Lo studio</p>
-    <p class="fatti" data-fatti>Dal <em>{STUDIO.fondazione}</em>, a {STUDIO.sede.citta} <span class="nella-riga" data-nella-riga><span><img src={f1} alt="" loading="lazy" decoding="async" /></span><span class="mirino" aria-hidden="true"><i></i><i></i><i></i><i></i></span></span> siamo <em>architetti e piloti</em> nella stessa squadra <span class="nella-riga" data-nella-riga><span><img src={f2} alt="" loading="lazy" decoding="async" /></span><span class="mirino" aria-hidden="true"><i></i><i></i><i></i><i></i></span></span> e misuriamo i luoghi con un laser scanner <em>Leica BLK360</em> <span class="nella-riga" data-nella-riga><span><img src={f3} alt="" loading="lazy" decoding="async" /></span><span class="mirino" aria-hidden="true"><i></i><i></i><i></i><i></i></span></span> per consegnarli a chi li progetta.</p>
+    <p class="fatti" data-fatti>Dal <em>{STUDIO.fondazione}</em>, a {STUDIO.sede.citta} <span class="nella-riga" data-nella-riga><span><img {...misure(NELLA_FRASE[0]!)} src={f1} alt="" loading="lazy" decoding="async" /></span><span class="mirino" aria-hidden="true"><i></i><i></i><i></i><i></i></span></span> siamo <em>architetti e piloti</em> nella stessa squadra <span class="nella-riga" data-nella-riga><span><img {...misure(NELLA_FRASE[1]!)} src={f2} alt="" loading="lazy" decoding="async" /></span><span class="mirino" aria-hidden="true"><i></i><i></i><i></i><i></i></span></span> e misuriamo i luoghi con un laser scanner <em>Leica BLK360</em> <span class="nella-riga" data-nella-riga><span><img {...misure(NELLA_FRASE[2]!)} src={f3} alt="" loading="lazy" decoding="async" /></span><span class="mirino" aria-hidden="true"><i></i><i></i><i></i><i></i></span></span> per consegnarli a chi li progetta.</p>
     <div class="clienti">
       <p class="etichetta">Hanno guardato un luogo con noi</p>
       <ul>{CLIENTI.map((c) => <li>{c}</li>)}</ul>

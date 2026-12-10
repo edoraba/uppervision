@@ -72,11 +72,18 @@ export const FOTO = {
 
 export type ChiaveFoto = keyof typeof FOTO;
 
-/** URL Wix ridimensionato: lato lungo massimo `w`. */
+/**
+ * URL Wix ridimensionato: lato lungo massimo `w`. `enc_auto` fa scegliere a
+ * Wix il formato dall'Accept del browser (AVIF, WebP, JPG): un terzo in meno
+ * a parità di qualità, misurato il 10-12-2026.
+ */
 export function wix(chiave: ChiaveFoto, w = 1600) {
   const { file } = FOTO[chiave];
-  return `https://static.wixstatic.com/media/${file}/v1/fit/w_${w},h_${w},q_85/${file}`;
+  return `https://static.wixstatic.com/media/${file}/v1/fit/w_${w},h_${w},q_85,enc_auto/${file}`;
 }
+
+/** Larghezza e altezza vere della foto, per riservare lo spazio prima che arrivi. */
+export const misure = (chiave: ChiaveFoto) => ({ width: FOTO[chiave].w, height: FOTO[chiave].h });
 
 const MISURE = [480, 800, 1200, 1600, 2400] as const;
 
