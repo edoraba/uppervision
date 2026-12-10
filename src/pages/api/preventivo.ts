@@ -11,7 +11,9 @@ import { SERVIZI, SETTORI } from '../../dati/catalogo';
  * non perde mai una richiesta e la build non ha bisogno di segreti.
  *
  * Difese: honeypot, limiti di lunghezza, controllo dei valori ammessi, un
- * tetto di richieste per IP (in memoria, basta per un solo container).
+ * tetto di richieste per IP e uno per tutto il sito (in memoria, basta per
+ * un solo container). L'IP viene da cf-connecting-ip: vale finché l'origine
+ * risponde solo a Cloudflare.
  */
 export const prerender = false;
 
@@ -20,17 +22,26 @@ const SLUG_SERVIZI = new Set(SERVIZI.map((s) => s.slug));
 const SLUG_SETTORI = new Set(SETTORI.map((s) => s.slug));
 const FINESTRA = 10 * 60 * 1000;
 const MASSIMO = 5;
+/** Tetto per tutto il sito: anche cambiando IP non si mandano più email di così. */
+const MASSIMO_TOTALE = 30;
 const visti = new Map<string, number[]>();
+let inviate: number[] = [];
 
 type Campi = Record<string, string | string[]>;
 
 function troppe(ip: string) {
   const ora = Date.now();
+  // si tolgono solo le voci scadute: un contatore attivo non si azzera mai
+  if (visti.size > 5000) {
+    for (const [k, t] of visti) if (t.every((x) => ora - x >= FINESTRA)) visti.delete(k);
+  }
   const tempi = (visti.get(ip) ?? []).filter((t) => ora - t < FINESTRA);
   tempi.push(ora);
   visti.set(ip, tempi);
-  if (visti.size > 5000) visti.clear();
-  return tempi.length > MASSIMO;
+  inviate = inviate.filter((t) => ora - t < FINESTRA);
+  if (tempi.length > MASSIMO || inviate.length >= MASSIMO_TOTALE) return true;
+  inviate.push(ora);
+  return false;
 }
 
 async function leggi(request: Request): Promise<{ campi: Campi; json: boolean }> {
