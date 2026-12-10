@@ -300,7 +300,7 @@ onPage(() => {
   // e finisce quando la foto sta tutta nello schermo
   const apri = gsap.timeline({
     // si ricalcola dopo le sezioni bloccate della pagina, che allungano tutto quello che sta sotto
-    scrollTrigger: { trigger: quadro, start: 'top bottom', end: 'bottom bottom', scrub: 1, invalidateOnRefresh: true, refreshPriority: -1 },
+    scrollTrigger: { trigger: quadro, start: 'top bottom', end: 'bottom bottom', scrub: 1, invalidateOnRefresh: true },
     defaults: { ease: 'power2.inOut' },
   });
   apri.fromTo($('[data-piede-foto]', piede), { clipPath: 'inset(16% 22% 16% 22%)' }, { clipPath: 'inset(0% 0% 0% 0%)' }, 0)
@@ -324,7 +324,7 @@ onPage(() => {
   gsap.set(azioni, { y: 16, autoAlpha: 0 });
   const testi = gsap.timeline({
     paused: true,
-    scrollTrigger: { trigger: quadro, start: 'bottom bottom+=2', toggleActions: 'play none none reverse', refreshPriority: -1 },
+    scrollTrigger: { trigger: quadro, start: 'bottom bottom+=2', toggleActions: 'play none none reverse' },
     defaults: { ease: 'expo.out' },
   });
   testi.to(split.lines, { yPercent: 0, duration: 1.3, stagger: 0.08 }, 0)
@@ -334,10 +334,10 @@ onPage(() => {
   gsap.set(colonne, { y: 20, autoAlpha: 0 });
   gsap.to(colonne, {
     y: 0, autoAlpha: 1, duration: 1.1, ease: 'expo.out', stagger: 0.06,
-    scrollTrigger: { trigger: $('[data-piede-mappa]', piede), start: 'top 92%', once: true, refreshPriority: -1 },
+    scrollTrigger: { trigger: $('[data-piede-mappa]', piede), start: 'top 92%', once: true },
   });
   return () => { fine(); split.revert(); };
-});
+}, { ultimo: true });
 
 // ---------------------------------------------------------------- titoli che salgono riga per riga
 onPage(() => {

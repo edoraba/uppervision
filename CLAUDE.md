@@ -238,4 +238,8 @@ Restano fuori dalla repo, e non servono per lavorare:
 - Un solo orologio per il movimento: Lenis sul ticker di GSAP, niente
   `requestAnimationFrame` né listener di scroll nostri. Con reduced motion niente
   scroll morbido e niente scrub.
+- **Mai `refreshPriority`** sui ScrollTrigger: ne basta uno e GSAP riordina
+  tutti i trigger per posizione, rompendo i pin della home (il 10-12-2026 il
+  globo ha smesso di disegnarsi). I trigger nascono nell'ordine della pagina;
+  ciò che sta in fondo si registra con `onPage(fn, { ultimo: true })`.
 - Nessuno script inline: la CSP è `script-src 'self'`.

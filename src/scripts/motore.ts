@@ -77,34 +77,70 @@ export function vai(meta: string | Element | number, subito = false) {
 
 // ---------------------------------------------------------------- pagine
 type Pulizia = void | (() => void);
-const moduli: ((pagina: Document) => Pulizia)[] = [];
+type Modulo = (pagina: Document) => Pulizia;
+const moduli: Modulo[] = [];
+const ultimi: Modulo[] = [];
 let pulizie: (() => void)[] = [];
+let pulizieUltimi: (() => void)[] = [];
+let inArrivo: Modulo[] = [];
 let viva = false;
 
-function esegui(fn: (pagina: Document) => Pulizia) {
+function esegui(fn: Modulo, dove = pulizie) {
   let p: Pulizia;
   const ctx = gsap.context(() => {
     try { p = fn(document); } catch (errore) { console.error(errore); } // un modulo rotto non ferma gli altri
   });
-  pulizie.push(() => { if (typeof p === 'function') p(); ctx.revert(); });
+  dove.push(() => { if (typeof p === 'function') p(); ctx.revert(); });
 }
 
-/** Registra un effetto di pagina: gira a ogni pagina, la pulizia prima dello scambio. */
-export function onPage(fn: (pagina: Document) => Pulizia) {
-  moduli.push(fn);
-  // un modulo di pagina caricato dopo lo scambio parte subito
-  if (viva) { esegui(fn); ScrollTrigger.refresh(); }
+const accendiUltimi = () => ultimi.forEach((fn) => esegui(fn, pulizieUltimi));
+function spegniUltimi() {
+  pulizieUltimi.reverse().forEach((f) => f());
+  pulizieUltimi = [];
+}
+
+/**
+ * Registra un effetto di pagina: gira a ogni pagina, la pulizia prima dello scambio.
+ *
+ * I ScrollTrigger si misurano nell'ordine in cui nascono, e ogni pin sposta
+ * solo quelli creati dopo di lui. Chi sta in fondo alla pagina (il piede) si
+ * registra con `{ ultimo: true }` e gira sempre dopo i moduli della pagina,
+ * così misura gli spazi dei loro pin. Mai `refreshPriority`: basta su un
+ * trigger solo e GSAP riordina tutti gli altri per posizione, e la home si
+ * rompe (10-12-2026, il globo smetteva di disegnarsi a tutto schermo).
+ */
+export function onPage(fn: Modulo, { ultimo = false } = {}) {
+  (ultimo ? ultimi : moduli).push(fn);
+  if (!viva) return;
+  // Al primo arrivo il layout accende la pagina prima che arrivino gli script
+  // della pagina stessa: i loro moduli si raccolgono e partono insieme, con
+  // gli ultimi smontati e rimontati in coda e un solo refresh.
+  if (!inArrivo.length) queueMicrotask(arrivano);
+  inArrivo.push(fn);
+}
+
+function arrivano() {
+  const nuovi = inArrivo.filter((fn) => !ultimi.includes(fn));
+  inArrivo = [];
+  if (!viva) return;
+  spegniUltimi();
+  nuovi.forEach((fn) => esegui(fn));
+  accendiUltimi();
+  ScrollTrigger.refresh();
 }
 
 function accendiPagina() {
   viva = true;
-  moduli.forEach(esegui);
+  moduli.forEach((fn) => esegui(fn));
+  accendiUltimi();
   ScrollTrigger.refresh();
 }
 
 function spegniPagina() {
   viva = false;
   entrata = false;
+  inArrivo = [];
+  spegniUltimi();
   pulizie.reverse().forEach((f) => f());
   pulizie = [];
   ScrollTrigger.getAll().forEach((t) => t.kill());
