@@ -22,8 +22,13 @@ const SLUG_SERVIZI = new Set(SERVIZI.map((s) => s.slug));
 const SLUG_SETTORI = new Set(SETTORI.map((s) => s.slug));
 const FINESTRA = 10 * 60 * 1000;
 const MASSIMO = 5;
-/** Tetto per tutto il sito: anche cambiando IP non si mandano più email di così. */
+/**
+ * Tetto per tutto il sito sulle email davvero spedite (contato solo dopo la
+ * validazione). Quando è pieno la route risponde 503 e il modulo propone
+ * l'email già compilata: lo spam non chiude la porta a chi scrive davvero.
+ */
 const MASSIMO_TOTALE = 30;
+const VOCI_MASSIME = 5000;
 const visti = new Map<string, number[]>();
 let inviate: number[] = [];
 
@@ -31,15 +36,25 @@ type Campi = Record<string, string | string[]>;
 
 function troppe(ip: string) {
   const ora = Date.now();
-  // si tolgono solo le voci scadute: un contatore attivo non si azzera mai
-  if (visti.size > 5000) {
+  if (visti.size >= VOCI_MASSIME) {
+    // prima le voci scadute, poi le più vecchie: la mappa non supera mai il tetto
     for (const [k, t] of visti) if (t.every((x) => ora - x >= FINESTRA)) visti.delete(k);
+    for (const k of visti.keys()) {
+      if (visti.size < VOCI_MASSIME) break;
+      visti.delete(k);
+    }
   }
   const tempi = (visti.get(ip) ?? []).filter((t) => ora - t < FINESTRA);
   tempi.push(ora);
+  visti.delete(ip);
   visti.set(ip, tempi);
+  return tempi.length > MASSIMO;
+}
+
+function sitoPieno() {
+  const ora = Date.now();
   inviate = inviate.filter((t) => ora - t < FINESTRA);
-  if (tempi.length > MASSIMO || inviate.length >= MASSIMO_TOTALE) return true;
+  if (inviate.length >= MASSIMO_TOTALE) return true;
   inviate.push(ora);
   return false;
 }
@@ -115,7 +130,7 @@ export const POST: APIRoute = async ({ request, clientAddress }) => {
 
   const chiave = process.env.RESEND_API_KEY;
   const a = process.env.PREVENTIVI_A;
-  if (!chiave || !a) return risposta(json, 503, 'non-disponibile');
+  if (!chiave || !a || sitoPieno()) return risposta(json, 503, 'non-disponibile');
 
   const nomiServizi = servizi.map((s) => (s === 'non-so' ? 'Non lo so ancora' : SERVIZI.find((x) => x.slug === s)?.titolo ?? s));
   const corpo = [
