@@ -176,3 +176,19 @@ GSAP, reduced motion con un percorso a parte, misure ricalcolate al resize.
 - **Servizi a mazzo**: carte `sticky`, quelle sotto si rimpiccioliscono, salgono
   e si spengono lasciando il bordo. Nessun pin.
 
+
+### Secondo giro di sorgenti (10-12-2026)
+
+Sei sorgenti chiesti al cliente dopo la ricerca su navigazione e piede,
+estratti in `../codegrid/` (fuori dalla repo, mai committati). Portati in
+Astro riscritti, non copiati: Lenis unico sul ticker, niente
+`requestAnimationFrame` nostri, reduced motion con un percorso a parte.
+
+| Sorgente | Dove è finito |
+|---|---|
+| `codegrid-lacrapulestudio-hover-animation` | `src/scripts/cornice.ts`: la foto entra in cornice aprendosi dal centro, curva `scatto`. Usata da pannello e settori |
+| `cg-push-over-overlay-menu` | menu su telefono: il foglio scende e spinge giù la pagina, righe che calano dietro la maschera. Sostituisce le tende |
+| `cg-karim-saab-scroll-animation` | Studio della home: provini che salgono davanti al titolo, poi la maschera si apre. La maschera è il marchio vero, non una forma qualsiasi |
+| `codegrid-3d-parallax-footer` | piede: parallasse più forte e marchio che segue il puntatore. Niente Three.js né modello 3D: il marchio in SVG basta |
+| `codegrid-sticky-cards-js` | mazzo dei servizi: le carte sotto si posano storte di 1.6 gradi. Niente pin: restano `sticky` in CSS |
+| `codegrid-jeskojets-scroll-animation` | sala: quando la cornice si apre, il mirino corre agli angoli dello schermo, come passare attraverso la finestra |

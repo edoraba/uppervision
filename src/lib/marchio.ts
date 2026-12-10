@@ -46,5 +46,21 @@ export function marchioSVG({ classe = '', tratto = '' }: { classe?: string; trat
   return `<svg class="${classe}" viewBox="-332 -332 664 664" aria-hidden="true" focusable="false">${pezzi}</svg>`;
 }
 
+/**
+ * Il marchio come maschera CSS: i sei pezzi più il foro pieno (la lente), in
+ * data URI. Il foro lascia la fessura attorno, come nel logo.
+ */
+export function marchioMaschera() {
+  const pezzi = PEZZI.map((p) => {
+    const { a, d } = Q[p.q];
+    return `<path transform="translate(${d[0] * MEZZA} ${d[1] * MEZZA})" d="${settore(R[p.anello], a)}"/>`;
+  }).join('');
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-332 -332 664 664">${pezzi}<circle r="${R.interno[0] - 2 * MEZZA}"/></svg>`;
+  return `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
+}
+
+/** Raggio del foro pieno della maschera, in frazione del lato del viewBox. */
+export const LENTE = (R.interno[0] - 2 * MEZZA) / 664;
+
 /** Raggio del foro centrale, in frazione del lato del viewBox. */
 export const FORO = R.interno[0] / 664;

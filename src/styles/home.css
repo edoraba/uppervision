@@ -164,11 +164,42 @@
 .gruppo-consegne .per { font-size: var(--t-m); }
 .gruppo-consegne ul { display: grid; gap: 4px; font-weight: 300; font-size: var(--t-m); line-height: 1.25; letter-spacing: -0.025em; }
 
-/* ------------------------------------------------ studio */
+/* ------------------------------------------------ studio: provini, poi il marchio come lente */
 .studio { padding: clamp(150px, 26vh, 280px) 0 clamp(150px, 24vh, 260px); }
-.studio .griglia { row-gap: clamp(60px, 10vh, 110px); }
+.faro { position: relative; }
+.faro-capo { align-items: end; row-gap: 22px; }
 .studio h2.etichetta { grid-column: 1 / 3; font-size: var(--t-ui); font-weight: 400; }
-.studio .manifesto { grid-column: 3 / 12; font-weight: 300; font-size: clamp(26px, 3.3vw, 56px); line-height: 1.1; letter-spacing: -0.04em; }
+.faro-titolo { grid-column: 3 / 13; font-weight: 300; font-size: var(--t-xxl); line-height: 0.98; letter-spacing: -0.055em; }
+.faro-provini { display: none; }
+/* senza movimento: la foto è un blocco e il manifesto ci sta sopra */
+.faro-lente { position: relative; margin-top: clamp(60px, 10vh, 110px); min-height: 100svh; display: flex; align-items: flex-end; overflow: hidden; background: var(--notte); }
+.faro-lente img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.faro-velo { position: absolute; inset: 0; background: linear-gradient(to top, rgb(20 20 19 / 0.78) 0%, rgb(20 20 19 / 0.35) 55%, rgb(20 20 19 / 0.15) 100%); }
+.faro-lente .manifesto {
+  position: relative; max-width: 26ch; margin: 0 var(--m) clamp(40px, 8vh, 90px); color: var(--notte-testo);
+  font-weight: 300; font-size: clamp(26px, 3.3vw, 56px); line-height: 1.1; letter-spacing: -0.04em;
+}
+.faro-lente .manifesto em { color: var(--ghiaccio); }
+
+/* con il movimento: palco fissato, i provini salgono, la lente si apre */
+@media (prefers-reduced-motion: no-preference) {
+  .js .studio { padding-top: clamp(100px, 16vh, 180px); }
+  .js .faro { height: 100svh; overflow: clip; }
+  .js .faro-capo { position: absolute; inset: 0; align-content: center; }
+  .js .faro-titolo { grid-column: 2 / 12; text-align: center; }
+  .js .studio h2.etichetta { position: absolute; top: calc(var(--testa) + 20px); left: var(--m); }
+  .js .faro-provini { display: grid; position: absolute; left: 0; right: 0; top: 0; z-index: 1; row-gap: clamp(16px, 4vh, 48px); padding: 0 var(--m); will-change: transform; }
+  .js .faro-riga { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); column-gap: clamp(16px, 4vw, 72px); }
+  .js .faro-cella { aspect-ratio: 4 / 5; overflow: hidden; }
+  .js .faro-cella img { width: 100%; height: 100%; object-fit: cover; }
+  .js .faro-lente {
+    position: absolute; inset: 0; z-index: 2; margin: 0; min-height: 0;
+    -webkit-mask: var(--maschera) center / 0px no-repeat; mask: var(--maschera) center / 0px no-repeat;
+  }
+  .js .faro-lente .manifesto { max-width: 24ch; }
+}
+
+.studio-sotto { row-gap: clamp(60px, 10vh, 110px); margin-top: clamp(90px, 14vh, 160px); }
 .fatti { grid-column: 3 / 13; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--g); }
 .fatti div { border-top: 1px solid var(--filo); padding-top: 16px; }
 .fatti dt { font-weight: 300; font-size: clamp(30px, 2.8vw, 46px); line-height: 1; letter-spacing: -0.04em; }
@@ -209,7 +240,9 @@
   .filo-metodo { display: none; }
   .fase { padding: 18px 0 0; border-top: 1px solid var(--filo); }
   .consegne > .etichetta, .gruppo-consegne { grid-column: 1 / -1; }
-  .studio h2.etichetta, .studio .manifesto, .fatti, .clienti, .verso-studio { grid-column: 1 / -1; }
+  .studio h2.etichetta, .faro-titolo, .fatti, .clienti, .verso-studio { grid-column: 1 / -1; }
+  .js .faro-titolo { grid-column: 1 / -1; }
+  .js .faro-riga { column-gap: 14px; }
   .fatti { grid-template-columns: 1fr; row-gap: 26px; }
   .verso-studio { margin-top: 0; }
 }

@@ -3,10 +3,10 @@
  * servizi, cornice dei settori, filo del metodo, manifesto dello studio.
  */
 import { gsap, ScrollTrigger, SplitText, Flip, $, $$, attesa, blocca, onPage, quandoEntra, ridotto, sblocca } from '../motore';
-import { FORO } from '../../lib/marchio';
+import { FORO, LENTE } from '../../lib/marchio';
 import { entrataSala } from './sala';
+import { inCornice } from '../cornice';
 
-const VERSI = [[-1, -1], [1, -1], [-1, 1], [1, 1]] as const;
 
 // ---------------------------------------------------------------- apertura: il marchio come obiettivo
 onPage(() => {
@@ -138,7 +138,8 @@ onPage(() => {
     const prof = carte.length - 1 - k;
     if (!prof) return;
     const st = { trigger: c, start: () => `top ${cima()}`, endTrigger: carte.at(-1)!, end: () => `top ${cima()}`, scrub: true, invalidateOnRefresh: true };
-    gsap.to(c, { scale: 1 - 0.06 * prof, y: -18 * prof, ease: 'none', scrollTrigger: { ...st } });
+    // le carte sotto si posano storte di poco, come stampe sul tavolo (idea dalle sticky cards di CodegridPro)
+    gsap.to(c, { scale: 1 - 0.06 * prof, y: -18 * prof, rotation: (k % 2 ? -1 : 1) * 1.6, ease: 'none', scrollTrigger: { ...st } });
     gsap.to($('.faccia', c), { opacity: 0, ease: 'none', scrollTrigger: { ...st } });
   });
 });
@@ -151,26 +152,15 @@ onPage(() => {
   const cornice = $('[data-foto-settore]', box)!;
   const dida = $('[data-dida-settore]', box)!;
   const tacche = $$('.mirino i', box);
-  const piano = ridotto();
   let attuale = 0;
 
   const metti = (k: number) => {
     if (k === attuale) return;
-    const verso = k > attuale ? 1 : -1;
     attuale = k;
     const a = voci[k]!;
     voci.forEach((v, j) => v.classList.toggle('su', j === k));
     dida.textContent = a.dataset.dida ?? '';
-    const im = new Image();
-    im.src = a.dataset.foto ?? '';
-    im.alt = '';
-    im.decoding = 'async';
-    const vecchie = $$('img', cornice);
-    cornice.append(im);
-    if (piano) { vecchie.forEach((x) => x.remove()); return; }
-    gsap.fromTo(im, { clipPath: verso > 0 ? 'inset(100% 0% 0% 0%)' : 'inset(0% 0% 100% 0%)', scale: 1.2 },
-      { clipPath: 'inset(0% 0% 0% 0%)', scale: 1, duration: 1.1, ease: 'expo.out', onComplete: () => vecchie.forEach((x) => x.remove()) });
-    gsap.fromTo(tacche, { x: (j) => VERSI[j]![0] * 14, y: (j) => VERSI[j]![1] * 14 }, { x: 0, y: 0, duration: 1.1, ease: 'expo.out', overwrite: 'auto' });
+    inCornice(cornice, a.dataset.foto ?? '', { tacche, largo: 14 });
   };
   voci[0]?.classList.add('su');
   const offs: (() => void)[] = [];
@@ -203,13 +193,42 @@ onPage(() => {
   gsap.from($$('.gruppo-consegne li', box), { opacity: 0, y: 10, duration: 1, ease: 'expo.out', stagger: 0.05, scrollTrigger: { trigger: $('.consegne', box), start: 'top 85%', once: true } });
 });
 
-// ---------------------------------------------------------------- studio: le parole si accendono mentre si legge
+// ---------------------------------------------------------------- studio: i provini passano, il marchio si apre come una lente
 onPage(() => {
-  const m = $('[data-scrub]');
-  if (!m || ridotto()) return;
-  const s = SplitText.create(m, { type: 'words' });
-  gsap.fromTo(s.words, { opacity: 0.14 }, { opacity: 1, stagger: 0.08, ease: 'none', scrollTrigger: { trigger: m, start: 'top 82%', end: 'bottom 50%', scrub: true } });
+  const faro = $('[data-faro]');
+  if (!faro || ridotto()) return;
+  const provini = $('[data-faro-provini]', faro)!;
+  const lente = $('[data-faro-lente]', faro)!;
+  const foto = $('[data-faro-foto]', faro)!;
+  const titolo = $('.faro-titolo', faro)!;
+  const parole = SplitText.create($('[data-faro-parole]', faro)!, { type: 'words' });
+  // la foto serve presto: il pin la porta in vista prima del suo lazy load
+  (foto as HTMLImageElement).loading = 'eager';
+
+  // la lente è piena quando il foro (la parte piena più interna) copre tutto lo schermo
+  const finale = () => (Math.hypot(faro.clientWidth, faro.clientHeight) / 2 / LENTE) * 1.05;
+  const maschera = (px: number) => {
+    lente.style.setProperty('-webkit-mask-size', `${px}px`);
+    lente.style.setProperty('mask-size', `${px}px`);
+  };
+  const stato = { lente: 0 };
+  maschera(0);
+
+  const tl = gsap.timeline({
+    defaults: { ease: 'none' },
+    scrollTrigger: { trigger: faro, start: 'top top', end: () => `+=${innerHeight * 3.4}`, pin: true, scrub: 1, invalidateOnRefresh: true },
+  })
+    // 1. i provini salgono davanti al titolo, dal basso fino a uscire in alto
+    .fromTo(provini, { y: () => faro.clientHeight * 1.05 }, { y: () => -provini.offsetHeight, duration: 0.55 }, 0)
+    .to(titolo, { opacity: 0.15, duration: 0.2 }, 0.3)
+    // 2. il marchio si apre come una lente fino a riempire lo schermo
+    .fromTo(stato, { lente: 0 }, { lente: () => finale(), duration: 0.45, ease: 'power2.in', onUpdate: () => maschera(stato.lente) }, 0.28)
+    .fromTo(foto, { scale: 1.5 }, { scale: 1, duration: 0.45, ease: 'power2.out' }, 0.28)
+    // 3. il manifesto si accende parola per parola
+    .fromTo(parole.words, { opacity: 0 }, { opacity: 1, duration: 0.08, stagger: 0.14 / parole.words.length }, 0.72)
+    .to({}, { duration: 0.06 });
+
   gsap.from('.fatti > div', { opacity: 0, y: 24, duration: 1.2, ease: 'expo.out', stagger: 0.1, scrollTrigger: { trigger: '.fatti', start: 'top 88%', once: true } });
   gsap.from('.clienti li', { opacity: 0, y: 12, duration: 1, ease: 'expo.out', stagger: 0.05, scrollTrigger: { trigger: '.clienti', start: 'top 90%', once: true } });
-  return () => s.revert();
+  return () => { tl.scrollTrigger?.kill(); parole.revert(); lente.style.removeProperty('-webkit-mask-size'); lente.style.removeProperty('mask-size'); };
 });

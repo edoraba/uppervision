@@ -1,18 +1,56 @@
 ---
 /**
- * Lo studio: il manifesto che si accende mentre si legge, tre fatti veri e
- * chi ci ha affidato un luogo, in un elenco di nomi (niente loghi).
+ * Lo studio. Prima i luoghi passano davanti al titolo come provini, poi il
+ * marchio si apre come una lente su una foto a tutto schermo e il manifesto
+ * si accende sopra. Sotto, tre fatti veri e chi ci ha affidato un luogo, in
+ * un elenco di nomi (niente loghi). Idea dalla spotlight di CodegridPro
+ * (karimsaab), riscritta: la maschera è il marchio vero.
+ * Movimento in src/scripts/home/home.ts.
  * I NOMI DEI CLIENTI sono quelli dei lavori del sito attuale: da confermare
  * con il cliente prima del go-live (docs/PAGINE.md, "solo con il permesso").
  */
-import { STUDIO, percorso } from '../../lib/contenuti';
+import { FOTO, sorgenti, type ChiaveFoto } from '../../dati/foto';
+import { STUDIO, lavori, percorso } from '../../lib/contenuti';
+import { marchioMaschera } from '../../lib/marchio';
 
 const CLIENTI = ['Riva', 'AB Yachts', 'Regione Piemonte', 'OGR Torino', 'Alta Langa', 'Costa Smeralda', 'Esam'];
+
+// provini sparsi su cinque righe da quattro, come fogli di un contatto
+const foto = lavori().map((l) => l.foto);
+const SCHEMA = [
+  [0, 1, 0, 1],
+  [1, 0, 0, 0],
+  [0, 1, 1, 0],
+  [0, 1, 0, 1],
+  [1, 0, 1, 0],
+];
+let n = 0;
+const righe = SCHEMA.map((r) => r.map((pieno) => (pieno ? foto[n++ % foto.length] : null)));
+const LENTE: ChiaveFoto = 'cascina';
+const lente = sorgenti(LENTE);
 ---
 <section class="studio" id="studio" aria-labelledby="studio-titolo">
-  <div class="griglia">
-    <h2 id="studio-titolo" class="etichetta">Studio</h2>
-    <p class="manifesto" data-scrub>Uppervision nasce a Torino nel {STUDIO.fondazione} dallo studio di un architetto. Oggi siamo architetti e piloti di droni: guardiamo edifici, cantieri e paesaggi dall’alto <em>con la stessa attenzione</em> con cui li progetteremmo. La luce giusta, la quota giusta, la misura esatta.</p>
+  <div class="faro" data-faro>
+    <div class="faro-capo griglia">
+      <h2 id="studio-titolo" class="etichetta">Studio</h2>
+      <p class="faro-titolo">Prima architetti, <em>poi piloti.</em></p>
+    </div>
+    <div class="faro-provini" data-faro-provini aria-hidden="true">
+      {righe.map((r) => (
+        <div class="faro-riga">
+          {r.map((f) => (
+            <span class="faro-cella">{f && <img src={sorgenti(f, 480).src} alt="" loading="lazy" decoding="async" />}</span>
+          ))}
+        </div>
+      ))}
+    </div>
+    <div class="faro-lente" data-faro-lente style={`--maschera: ${marchioMaschera()}`}>
+      <img src={lente.src} srcset={lente.srcset} sizes="100vw" alt={FOTO[LENTE].alt} loading="lazy" decoding="async" data-faro-foto />
+      <div class="faro-velo" aria-hidden="true"></div>
+      <p class="manifesto" data-faro-parole>Uppervision nasce a Torino nel {STUDIO.fondazione} dallo studio di un architetto. Oggi siamo architetti e piloti di droni: guardiamo edifici, cantieri e paesaggi dall’alto <em>con la stessa attenzione</em> con cui li progetteremmo. La luce giusta, la quota giusta, la misura esatta.</p>
+    </div>
+  </div>
+  <div class="griglia studio-sotto">
     <dl class="fatti">
       <div><dt>{STUDIO.fondazione}</dt><dd>Fondazione, a {STUDIO.sede.citta}</dd></div>
       <div><dt>Architetti</dt><dd>e piloti SAPR nello stesso team</dd></div>

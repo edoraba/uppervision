@@ -19,6 +19,10 @@ import Lenis from 'lenis';
 
 gsap.registerPlugin(ScrollTrigger, SplitText, CustomEase, Flip);
 CustomEase.create('cornice', 'M0,0 C0.62,0 0.12,1 1,1');
+// scatto: parte di colpo e si posa piano (foto che entra in cornice)
+CustomEase.create('scatto', 'M0,0 C0.071,0.505 0.192,0.726 0.318,0.852 0.45,0.984 0.504,1 1,1');
+// spinta: lenta, decisa a metà, lenta (menu che spinge giù la pagina)
+CustomEase.create('spinta', 'M0,0 C0.87,0 0.13,1 1,1');
 
 export { gsap, ScrollTrigger, SplitText, Flip };
 

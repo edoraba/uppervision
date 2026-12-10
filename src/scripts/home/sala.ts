@@ -146,13 +146,27 @@ onPage(() => {
     const r = guida.getBoundingClientRect();
     return `inset(${r.top - s.top}px ${s.right - r.right}px ${s.bottom - r.bottom}px ${r.left - s.left}px)`;
   };
+  // di quanto ogni tacca (alto-sx, alto-dx, basso-sx, basso-dx) deve correre per arrivare all'angolo dello schermo
+  const verso = (k: number) => {
+    const s = sala.getBoundingClientRect();
+    const r = guida.getBoundingClientRect();
+    const m = 16;
+    return {
+      x: k % 2 ? s.right - m - r.right : s.left + m - r.left,
+      y: k < 2 ? s.top + m - r.top : s.bottom - m - r.bottom,
+    };
+  };
   const costruisciApertura = () => {
     const p = apertura ? apertura.progress() : 0;
     apertura?.revert();
     apertura = gsap.timeline({ paused: true, defaults: { ease: 'none' } })
       .fromTo(quadro, { clipPath: bordi() }, { clipPath: 'inset(0px 0px 0px 0px)', duration: 1, ease: 'power2.inOut' }, 0)
       .fromTo($('[data-vista]', sala), { scale: 1.14 }, { scale: 1, duration: 1, ease: 'power2.inOut' }, 0)
-      .fromTo([$('.mirino', sala), ...$$('[data-lato]', sala)], { opacity: 1 }, { opacity: 0, duration: 0.15 }, 0)
+      .fromTo($$('[data-lato]', sala), { opacity: 1 }, { opacity: 0, duration: 0.15 }, 0)
+      // il mirino si allarga con la cornice fino agli angoli dello schermo: ci si passa attraverso
+      // (idea dalla finestra di CodegridPro, jeskojets)
+      .fromTo(tacche, { x: 0, y: 0 }, { x: (k) => verso(k).x, y: (k) => verso(k).y, duration: 1, ease: 'power2.inOut' }, 0)
+      .fromTo($('.mirino', sala), { opacity: 1 }, { opacity: 0, duration: 0.25 }, 0.75)
       .fromTo($('[data-dida]', sala), { opacity: 1, y: 0 }, { opacity: 0, y: 30, duration: 0.3 }, 0)
       .fromTo($('[data-velo]', sala), { opacity: 0 }, { opacity: 1, duration: 0.5 }, 0.45)
       .fromTo(parole, { yPercent: 110 }, { yPercent: 0, duration: 0.5, stagger: 0.04, ease: 'power3.out' }, 0.55)

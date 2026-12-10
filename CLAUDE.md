@@ -54,8 +54,10 @@ da un **mini CMS** (testi, foto, video, lavori): il CMS si progetta dopo, ma la 
 
 ## Prossimi passi (ripresa dopo il 10-12-2026)
 
-1. Sorgenti CodegridPro da chiedere al cliente: la lista con i titoli e a cosa
-   servono è in fondo a [docs/RICERCA.md](docs/RICERCA.md).
+1. Sorgenti CodegridPro: i sei di priorità alta sono arrivati e portati il
+   10-12-2026 (dove sono finiti: fondo di [docs/CONCEPT.md](docs/CONCEPT.md)).
+   Gli altri della lista in [docs/RICERCA.md](docs/RICERCA.md) si chiedono
+   solo se servono.
 2. Pagine vere al posto di quelle "in arrivo": servizio, settore, studio,
    contatti (con il modulo di preventivo), privacy e cookie.
 3. Dal cliente: lavori veri, clienti citabili, testi del metodo, conferma dei

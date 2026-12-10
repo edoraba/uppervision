@@ -69,8 +69,8 @@ Il colore lo portano le foto: l'interfaccia resta in due toni.
 - Etichetta di sezione sempre nelle colonne 1-3, contenuto da 4 o 5 in poi:
   è la colonna "didascalia" che tiene insieme tutte le pagine.
 - Ritmo variato: sala a tutto schermo, provini in griglia, mazzo di carte,
-  elenco con cornice fissa, quattro colonne del metodo, manifesto a tutta
-  larghezza, piede scuro. Mai due sezioni di fila con lo stesso impianto.
+  elenco con cornice fissa, quattro colonne del metodo, palco dello studio
+  con la lente, piede scuro. Mai due sezioni di fila con lo stesso impianto.
 - Forma: **angoli vivi ovunque**, raggio zero. L'unico tondo è il marchio.
 
 ## Composizione della home
@@ -86,7 +86,9 @@ SETTORI     [etich.] riga, riga, riga, riga ...        [cornice sticky]
 METODO      titolo centrato su 8 colonne
             01 ──── 02 ──── 03 ──── 04   (linea ciano che avanza)
             cosa consegniamo: per raccontare | per progettare
-STUDIO      manifesto a tutta larghezza, parole che si accendono
+STUDIO      palco fissato: "Prima architetti, poi piloti." al centro,
+            i provini salgono davanti, il marchio si apre come lente
+            su una foto a tutto schermo, il manifesto si accende sopra
             2010 | Architetti | BLK360   ·  clienti in testo
 PIEDE       Raccontateci il luogo da guardare.          (marchio grande, tagliato)
             mappa del sito in quattro colonne  ·  legale
@@ -102,35 +104,47 @@ Decisa dopo la ricerca del 10-12-2026 (sintesi in [docs/RICERCA.md](docs/RICERCA
   ritira scendendo e torna risalendo. La pagina corrente ha un filo sotto.
 - **Pannello di Servizi e Settori**: un foglio solo, tre colonne (Rilievo e
   misura, Immagine e racconto, Settori) e a destra una cornice con mirino
-  che cambia foto sulla voce sotto il puntatore. Si apre al passaggio (90ms
+  che cambia foto sulla voce sotto il puntatore: la foto nuova si apre dal
+  centro (curva `scatto`) e quella di prima si spegne sotto. Si apre al passaggio (90ms
   di intenzione) o al clic, si chiude con Esc, uscendo, cliccando il velo.
   Da tastiera il fuoco entra nella prima voce. Niente mega menu con una foto
   per voce: una cornice sola, coerente con la sala.
-- **Telefono**: "Menu" apre due tende (scura poi chiara), voci grandi con
-  foto, Servizi e Settori a fisarmonica, in fondo mail, telefono e social.
-  Fuoco intrappolato, Esc chiude.
+- **Telefono**: "Menu" fa scendere il foglio dall'alto e spinge giù la
+  pagina (curva `spinta`); le righe calano dietro una maschera, le foto
+  delle voci si aprono dal centro. Se una sezione è fissata (pin) la pagina
+  resta ferma e il foglio le scende sopra. Servizi e Settori a fisarmonica,
+  in fondo mail, telefono e social. Fuoco intrappolato, Esc chiude.
 - **Piede**: frase d'invito che cambia per pagina (`invito` di `Base`),
   azione principale, mappa del sito con la stessa tassonomia del pannello,
   indirizzo, telefoni, social, riga legale. Su schermi larghi è un sipario:
-  la pagina si solleva e il piede resta sotto, il marchio ruota a fuoco.
+  la pagina si solleva e il piede resta sotto, il marchio ruota a fuoco e
+  poi segue il puntatore inclinandosi, come un obiettivo che cerca
+  l'inquadratura.
+- **Testata sopra il buio**: sulle sezioni `data-notte` (servizi, piede)
+  la testata passa a fondo scuro e testo chiaro.
 
 ## Movimento
 
 - Un orologio: Lenis sul ticker di GSAP. Niente `requestAnimationFrame` né
   listener di scroll nostri.
 - Curve: `--dolce` (`expo.out`) per entrate e assestamenti, `--netta`
-  (`power3.inOut`) per tende e otturatore. Grandi cose lente (0.8-1.2s),
+  (`power3.inOut`) per l'otturatore, `scatto` (parte di colpo, si posa
+  piano) per le foto che entrano in cornice, `spinta` per il menu. Grandi cose lente (0.8-1.2s),
   piccole veloci (0.4-0.6s), stagger 30-80ms.
 - Trattamenti per ruolo, uno ciascuno:
   - voci della testata e azioni testuali: lettere che rotolano (`.rotola`) o
     sottolineatura che si ritira (`.vedi`);
   - frecce: avanzano di 5px;
   - foto di lavoro: il clip si apre, la foto si assesta da 1.18 a 1;
+    nelle cornici (pannello, settori) si apre dal centro, da 1.25 a 1;
   - elenchi (pannello, settori): le altre voci si spengono, quella attiva
     scivola di 10px.
 - Continuità: caricamento con il marchio solo alla prima visita della home;
   tra le pagine l'**otturatore** (4 righe per 16 lamelle, versi alterni) si
   chiude e si riapre; la pagina nuova entra quando l'otturatore si apre.
+- **Secondo atto**: nello Studio il marchio diventa una maschera (i sei
+  pezzi più il foro pieno) e si apre come una lente fino a riempire lo
+  schermo. È lo stesso gesto del caricamento, ripreso a metà pagina.
 - **A riposo** la pagina è ferma per scelta: la vita sta nella sala, negli
   hover e nello scorrimento. Niente oscillazioni decorative.
 - Reduced motion: niente scroll morbido, niente scrub, niente caricamento,

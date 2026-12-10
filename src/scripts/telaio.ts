@@ -3,12 +3,9 @@
  * tende, piede a sipario, titoli che salgono. Tutto registrato con onPage.
  */
 import { gsap, ScrollTrigger, SplitText, $, $$, attesa, blocca, onPage, puntatore, ridotto, sblocca, vai } from './motore';
+import { inCornice } from './cornice';
 
 const PIENO = 'polygon(0% 0%, 100% 0%, 100% 100%, 0% 100%)';
-const DA_SINISTRA = 'polygon(0% 0%, 0% 100%, 100% 100%, 100% 0%)';
-const CENTRO = 'polygon(50% 50%, 50% 50%, 50% 50%, 50% 50%)';
-const SINISTRA_CHIUSO = 'polygon(0% 0%, 0% 100%, 0% 100%, 0% 0%)';
-const VERSI = [[-1, -1], [1, -1], [-1, 1], [1, 1]] as const;
 
 // ---------------------------------------------------------------- testata
 onPage(() => {
@@ -24,14 +21,16 @@ onPage(() => {
   };
   aggiorna(scrollY, false);
   // sopra una sezione scura la testata passa alla notte: conta la riga a metà testata
-  const notti: ScrollTrigger[] = $$('[data-notte]').map((sezione) =>
-    ScrollTrigger.create({
+  // la lista esiste prima dei trigger: onToggle può scattare già alla creazione
+  const notti: ScrollTrigger[] = [];
+  $$('[data-notte]').forEach((sezione) => {
+    notti.push(ScrollTrigger.create({
       trigger: sezione,
       start: () => `top top+=${testa.offsetHeight / 2}`,
       end: () => `bottom top+=${testa.offsetHeight / 2}`,
-      onToggle: () => testa.classList.toggle('su-notte', notti.some((n) => n.isActive)),
-    }),
-  );
+      onToggle: (s) => testa.classList.toggle('su-notte', s.isActive || notti.some((n) => n !== s && n.isActive)),
+    }));
+  });
   const spegniNotti = () => { notti.forEach((n) => n.kill()); testa.classList.remove('su-notte'); };
   if (ridotto()) {
     // niente movimento: la testata resta sempre al suo posto, piena dopo la soglia
@@ -60,22 +59,13 @@ onPage(() => {
   let timer = 0;
   let fotoAttuale = cornice.querySelector('img')?.getAttribute('src') ?? '';
 
-  const metti = (a: HTMLAnchorElement, verso = 1) => {
+  const metti = (a: HTMLAnchorElement) => {
     const src = a.dataset.foto ?? '';
     dida.textContent = a.dataset.dida ?? '';
     voci.forEach((v) => v.classList.toggle('su', v === a));
     if (src === fotoAttuale) return;
     fotoAttuale = src;
-    const im = new Image();
-    im.src = src;
-    im.alt = '';
-    im.decoding = 'async';
-    const vecchie = $$('img', cornice);
-    cornice.append(im);
-    if (piano) { vecchie.forEach((x) => x.remove()); return; }
-    gsap.fromTo(im, { clipPath: verso > 0 ? 'inset(100% 0% 0% 0%)' : 'inset(0% 0% 100% 0%)', scale: 1.18 },
-      { clipPath: 'inset(0% 0% 0% 0%)', scale: 1, duration: 0.9, ease: 'expo.out', onComplete: () => vecchie.forEach((x) => x.remove()) });
-    gsap.fromTo(tacche, { x: (k) => VERSI[k]![0] * 10, y: (k) => VERSI[k]![1] * 10 }, { x: 0, y: 0, duration: 0.9, ease: 'expo.out', overwrite: 'auto' });
+    inCornice(cornice, src, { tacche, largo: 10 });
   };
 
   const apri = (chi: string, conFuoco = false) => {
@@ -149,10 +139,10 @@ onPage(() => {
     // le altre voci della testata chiudono il pannello
     $$('.voci a, .logo, .azione', testa).forEach((a) => su(a, 'pointerenter', () => { if (aperto) timer = window.setTimeout(() => chiudi(), 120); }));
   }
-  let ultima = 0;
-  voci.forEach((a, k) => {
-    su(a, 'pointerenter', () => { metti(a, k >= ultima ? 1 : -1); ultima = k; });
-    su(a, 'focus', () => { metti(a, k >= ultima ? 1 : -1); ultima = k; });
+
+  voci.forEach((a) => {
+    su(a, 'pointerenter', () => metti(a));
+    su(a, 'focus', () => metti(a));
   });
   su(velo, 'click', () => chiudi());
   su(document, 'keydown', (e) => { if ((e as KeyboardEvent).key === 'Escape' && aperto) chiudi(true); });
@@ -166,40 +156,40 @@ onPage(() => {
   return () => { offs.forEach((f) => f()); st.kill(); clearTimeout(timer); };
 });
 
-// ---------------------------------------------------------------- menu a tende (telefono)
+// ---------------------------------------------------------------- menu che scende e spinge la pagina (telefono)
 onPage(() => {
   const menu = $('[data-menu]');
   const bottone = $<HTMLButtonElement>('[data-apri-menu]');
   if (!menu || !bottone) return;
   const html = document.documentElement;
   const testa = $('[data-testa]')!;
+  const dentro = $('[data-menu-dentro]', menu)!;
   const voci = $$('.menu-voce', menu);
   const media = voci.map((v) => $('.media', v)!);
+  const righe = $$('.copia .cala', menu);
   const testi = voci.map((v) => $('.copia', v)!);
   const piede = $('.piede-menu', menu)!;
   const piano = ridotto();
   let aperto = false;
-  let chiude = false;
-  let dopo: (() => void) | null = null;
+  let corre = false;
+  let tl: gsap.core.Timeline | null = null;
 
   const etichetta = (t: string) => $$('[data-etichetta-menu]').forEach((s) => { s.textContent = t; });
-  const tl = gsap.timeline({
-    paused: true,
-    onReverseComplete: () => {
-      menu.hidden = true;
-      html.classList.remove('menu-aperto');
-      $('.scorre', menu)!.scrollTop = 0;
-      chiude = false;
-      sblocca('menu');
-      dopo?.();
-      dopo = null;
-    },
-  })
-    .to($$('.tenda-1 i', menu), { clipPath: PIENO, duration: 0.75, ease: 'power3.inOut' }, 0)
-    .to($$('.tenda-2 i', menu), { clipPath: PIENO, duration: 0.75, ease: 'power3.inOut' }, 0.3);
+  // la pagina scende col menu; se una sezione è fissata (pin) resta ferma, sennò salterebbe
+  const pagina = () => (ScrollTrigger.getAll().some((t) => t.pin && t.isActive) ? [] : $$('[data-pagina], [data-piede]'));
+  const finito = (poi?: () => void) => {
+    menu.hidden = true;
+    html.classList.remove('menu-aperto');
+    dentro.scrollTop = 0;
+    gsap.set($$('[data-pagina], [data-piede]'), { clearProps: 'transform' });
+    gsap.set([menu, dentro, ...righe, ...media, ...testi, piede], { clearProps: 'all' });
+    corre = false;
+    sblocca('menu');
+    poi?.();
+  };
 
   const apri = () => {
-    if (aperto || chiude || $('#carica')) return;
+    if (aperto || corre || $('#carica')) return;
     aperto = true;
     menu.hidden = false;
     html.classList.add('menu-aperto');
@@ -207,40 +197,37 @@ onPage(() => {
     blocca('menu');
     etichetta('Chiudi');
     bottone.setAttribute('aria-expanded', 'true');
-    if (piano) {
-      tl.progress(1);
-      gsap.set([...media, ...testi], { clipPath: PIENO });
-      gsap.set(piede, { opacity: 1 });
-    } else {
-      tl.timeScale(1).play();
-      voci.forEach((_, k) => {
-        const d = 0.75 + k * 0.08;
-        gsap.to(media[k]!, { clipPath: PIENO, duration: 1.2, delay: d, ease: 'power3.inOut', overwrite: true });
-        gsap.to(testi[k]!, { clipPath: DA_SINISTRA, duration: 0.6, delay: d + 0.15, ease: 'power3.inOut', overwrite: true });
-      });
-      gsap.to(piede, { opacity: 1, duration: 0.8, delay: 0.75 + voci.length * 0.08 + 0.3, overwrite: true });
-    }
     (testi[0] as HTMLElement | undefined)?.focus({ preventScroll: true });
-  };
-  const chiudi = (poi?: () => void) => {
-    if (!aperto || chiude) return;
-    aperto = false;
-    chiude = true;
-    dopo = poi ?? null;
-    etichetta('Menu');
-    bottone.setAttribute('aria-expanded', 'false');
     if (piano) {
-      gsap.set(media, { clipPath: CENTRO });
-      gsap.set(testi, { clipPath: SINISTRA_CHIUSO });
-      gsap.set(piede, { opacity: 0 });
-      tl.progress(0);
-      tl.eventCallback('onReverseComplete')?.();
+      gsap.set(menu, { clipPath: PIENO });
+      gsap.set(media, { clipPath: PIENO });
+      gsap.set(piede, { opacity: 1 });
       return;
     }
-    gsap.to(media, { clipPath: CENTRO, duration: 0.45, ease: 'power3.inOut', overwrite: true });
-    gsap.to(testi, { clipPath: SINISTRA_CHIUSO, duration: 0.45, ease: 'power3.inOut', overwrite: true });
-    gsap.to(piede, { opacity: 0, duration: 0.3, overwrite: true });
-    gsap.delayedCall(0.25, () => { tl.timeScale(1.3).reverse(); });
+    corre = true;
+    tl?.kill();
+    tl = gsap.timeline({ defaults: { duration: 1, ease: 'spinta' }, onComplete: () => { corre = false; } })
+      .to(pagina(), { y: () => innerHeight }, 0)
+      .to(menu, { clipPath: PIENO }, 0)
+      .fromTo(dentro, { yPercent: -50 }, { yPercent: 0 }, 0)
+      .fromTo(righe, { yPercent: -110 }, { yPercent: 0, duration: 1.6, stagger: -0.04 }, 0.1)
+      .to(media, { clipPath: PIENO, duration: 1.1, ease: 'scatto', stagger: 0.06 }, 0.55)
+      .fromTo(media.map((m) => m.firstElementChild), { scale: 1.25 }, { scale: 1, duration: 1.4, ease: 'scatto', stagger: 0.06 }, 0.55)
+      .to(piede, { opacity: 1, duration: 0.8, ease: 'power2.out' }, 0.8);
+  };
+  const chiudi = (poi?: () => void) => {
+    if (!aperto) return;
+    aperto = false;
+    etichetta('Menu');
+    bottone.setAttribute('aria-expanded', 'false');
+    if (piano) { finito(poi); return; }
+    corre = true;
+    tl?.kill();
+    tl = gsap.timeline({ defaults: { duration: 1, ease: 'spinta' }, onComplete: () => finito(poi) })
+      .to($$('[data-pagina], [data-piede]'), { y: 0 }, 0)
+      .to(menu, { clipPath: 'polygon(0% 0%, 100% 0%, 100% 0%, 0% 0%)' }, 0)
+      .to(dentro, { yPercent: -50 }, 0)
+      .to([...testi, ...media, piede], { opacity: 0.25 }, 0);
   };
   const alterna = () => (aperto ? chiudi(() => bottone.focus({ preventScroll: true })) : apri());
   bottone.addEventListener('click', alterna);
@@ -266,7 +253,7 @@ onPage(() => {
   const suSotto = (e: Event) => apriSotto(e.currentTarget as HTMLButtonElement);
   sotto.forEach((b) => b.addEventListener('click', suSotto));
 
-  // i link del menu: la tenda si richiude, poi si cambia pagina (o si salta alla sezione)
+  // i link del menu: il menu risale, poi si cambia pagina (o si salta alla sezione)
   const suLink = (e: Event) => {
     const a = (e.target as Element).closest('a');
     if (!a || !aperto) return;
@@ -304,7 +291,7 @@ onPage(() => {
     menu.removeEventListener('click', suLink);
     removeEventListener('keydown', tasti);
     mq.removeEventListener('change', largo);
-    tl.kill();
+    tl?.kill();
   };
 });
 
@@ -330,8 +317,22 @@ onPage(() => {
   gsap.timeline({ scrollTrigger: { trigger: pagina, start: 'bottom bottom', end: () => `+=${piede.offsetHeight}`, scrub: 1, invalidateOnRefresh: true } })
     .fromTo(dI, { rotation: -150 }, { rotation: 0, ease: 'none' }, 0)
     .fromTo(dE, { rotation: 150 }, { rotation: 0, ease: 'none' }, 0)
-    .fromTo($('[data-piede-dentro]', piede), { yPercent: -18 }, { yPercent: 0, ease: 'none' }, 0);
-  return fine;
+    .fromTo($('[data-piede-dentro]', piede), { yPercent: -30 }, { yPercent: 0, ease: 'none' }, 0);
+  if (!puntatore()) return fine;
+
+  // il marchio segue il puntatore, come un obiettivo che cerca l'inquadratura
+  const svg = $('[data-disegno] svg', piede)!;
+  gsap.set(svg, { transformPerspective: 900, transformOrigin: '50% 50%' });
+  const rx = gsap.quickTo(svg, 'rotationX', { duration: 1.4, ease: 'power3.out' });
+  const ry = gsap.quickTo(svg, 'rotationY', { duration: 1.4, ease: 'power3.out' });
+  const muovi = (e: PointerEvent) => {
+    rx(-((e.clientY / innerHeight) * 2 - 1) * 12);
+    ry(((e.clientX / innerWidth) * 2 - 1) * 18);
+  };
+  const lascia = () => { rx(0); ry(0); };
+  piede.addEventListener('pointermove', muovi);
+  piede.addEventListener('pointerleave', lascia);
+  return () => { fine(); piede.removeEventListener('pointermove', muovi); piede.removeEventListener('pointerleave', lascia); };
 });
 
 // ---------------------------------------------------------------- titoli che salgono riga per riga
