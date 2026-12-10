@@ -225,3 +225,27 @@ tenere in `../codegrid/`, mai nella repo):
 | Media | "This Sticky Scroll Animation Unfolds Like a Mini Timeline of Cards (ScrollTrigger)" | metodo in fasi |
 | Media | "The GSAP Responsive Off-Canvas Menu That Treats Your Page Like a Trapdoor" | menu su telefono |
 | Media | "This GSAP Menu Animation Has No Business Looking This Good" | menu |
+
+## Pagine interne (10-12-2026)
+
+Reference per i template interni, verificate pagina per pagina.
+
+- **Servizio**: Plowman Craven, *Surveying & Digital Modelling*
+  (plowmancraven.com): ogni consegna è un blocco con titolo, riga e formati
+  dentro, poi casi e contatto. Da qui "cosa consegniamo" a righe e i formati
+  solo dove contano. Snøhetta, *disciplines*: chiusura con una persona vera
+  invece di un bottone generico (da fare quando il cliente dà i nomi).
+- **Indici**: GKC (gkc.ca, Site of the Day 06-11-2025), *Expertise* e
+  *Project Sectors*: voci in un ordine fisso e link veri alle pagine di
+  categoria. Da noi l'elenco con cornice della home, riusato.
+- **Studio**: GKC *Approach* (metodo in quattro passi numerati), Snøhetta
+  *About* (numeri scritti nel testo, tabella dei riconoscimenti: modello per
+  ENAC e Ordine), Norm Architects *Studio* (clienti come elenco tipografico,
+  niente muro di loghi).
+- **Contatti**: Cuberto (scelta del servizio a chip in un solo passo),
+  Deduxer (modulo a frase), OSOS (passi guidati), Locomotive (recapiti come
+  righe con etichetta). Scelto: chip per il servizio, pochi campi a filo,
+  recapiti fermi accanto. La frase e i passi sono scartati per accessibilità
+  e lunghezza.
+- **Legali**: Linear e Stripe (data di aggiornamento, indice numerato,
+  misura di lettura), GitHub (indice che segue la lettura).

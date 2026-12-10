@@ -1,9 +1,43 @@
 ---
+/**
+ * Cookie. TESTO BASE, DA VALIDARE come la privacy. Oggi il sito non scrive
+ * cookie né usa localStorage e non ha statistiche: per questo non c'è un
+ * banner. Se un giorno arrivano statistiche o video incorporati, prima si
+ * aggiorna questa pagina, poi si decide il banner.
+ */
 import Base from '../layouts/Base.astro';
-import Arrivo from '../components/Arrivo.astro';
+import Legale, { type SezioneLegale } from '../components/pagine/Legale.astro';
+import { STUDIO, percorso } from '../lib/contenuti';
 import '../styles/lavoro.css';
+import '../styles/pagine.css';
+
+const sezioni: SezioneLegale[] = [
+  {
+    id: 'nessuno',
+    titolo: 'Nessun cookie',
+    html: `<p>Il sito di ${STUDIO.nome} non installa cookie sul vostro dispositivo: né tecnici, né di statistica, né di profilazione. Non salva nulla nella memoria del browser e non usa pixel di tracciamento.</p>`,
+  },
+  {
+    id: 'banner',
+    titolo: 'Perché non c’è un banner',
+    html: `<p>Il banner dei cookie serve a chiedere un consenso. Qui non c’è niente da accettare: per questo non vi chiediamo nulla quando entrate.</p>`,
+  },
+  {
+    id: 'terzi',
+    titolo: 'Contenuti di altri siti',
+    html: `<p>Alcune fotografie sono servite dai server di Wix, che possono registrare l’indirizzo IP di chi le carica ma non installano cookie da questo sito. I link a Instagram, YouTube, Facebook e alla mappa vi portano sui loro siti, dove valgono le loro regole sui cookie.</p>`,
+  },
+  {
+    id: 'domande',
+    titolo: 'Domande',
+    html: `<p>Il resto del trattamento dei dati è spiegato nell’<a href="${percorso.privacy}">informativa sulla privacy</a>. Per qualunque domanda: <a href="mailto:${STUDIO.email}">${STUDIO.email}</a>.</p>`,
+  },
+];
 ---
-<Base titolo="Cookie" descrizione="Informativa sui cookie del sito di Uppervision." noindex>
-  <Arrivo etichetta="Informazioni legali" titolo="Cookie" breve="Il testo arriva validato da chi si occupa della protezione dei dati." />
+<Base titolo="Cookie" descrizione="Il sito di Uppervision non usa cookie né statistiche: che cosa vuol dire e perché non c'è un banner." noindex>
+  <Legale titolo="Cookie" apertura="La versione corta: non ne usiamo. Qui sotto quella lunga." aggiornato="10 dicembre 2026" sezioni={sezioni} />
 </Base>
-<script>import '../scripts/lavoro';</script>
+<script>
+  import '../scripts/lavoro';
+  import '../scripts/legale';
+</script>

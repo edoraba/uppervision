@@ -1,9 +1,73 @@
 ---
+/**
+ * Informativa privacy (art. 13 GDPR). TESTO BASE, DA VALIDARE con chi si
+ * occupa della protezione dei dati per Uppervision prima del go-live. Descrive
+ * il sito com'è oggi: nessun cookie, nessuna statistica, font serviti dal
+ * nostro server, foto ancora dal CDN di Wix (da togliere quando arrivano gli
+ * originali), modulo di preventivo consegnato per email (Resend).
+ * Se cambia qualcosa di questo, cambia anche il testo.
+ */
 import Base from '../layouts/Base.astro';
-import Arrivo from '../components/Arrivo.astro';
+import Legale, { type SezioneLegale } from '../components/pagine/Legale.astro';
+import { STUDIO, percorso } from '../lib/contenuti';
 import '../styles/lavoro.css';
+import '../styles/pagine.css';
+
+const sede = `${STUDIO.sede.via}, ${STUDIO.sede.citta} (${STUDIO.sede.provincia})`;
+const sezioni: SezioneLegale[] = [
+  {
+    id: 'titolare',
+    titolo: 'Titolare del trattamento',
+    html: `<p>${STUDIO.ragioneSociale}, ${sede}, partita IVA ${STUDIO.piva}. Per qualunque domanda sui vostri dati scrivete a <a href="mailto:${STUDIO.email}">${STUDIO.email}</a>.</p>`,
+  },
+  {
+    id: 'dati',
+    titolo: 'Quali dati trattiamo',
+    html: `<p><strong>Dati di navigazione.</strong> Come ogni sito, il server registra per motivi tecnici e di sicurezza l’indirizzo IP, la pagina richiesta, data e ora, il browser usato. Non li usiamo per profilarvi e non li incrociamo con altri dati.</p>
+<p><strong>Dati che ci mandate.</strong> Se chiedete un preventivo dal modulo o ci scrivete, trattiamo quello che ci indicate: nome, email, telefono se lo date, e la descrizione del lavoro.</p>`,
+  },
+  {
+    id: 'finalita',
+    titolo: 'Perché e su quale base',
+    html: `<ul>
+<li>Far funzionare il sito e proteggerlo da abusi: legittimo interesse del titolare (art. 6.1.f GDPR).</li>
+<li>Rispondere alla vostra richiesta e preparare un preventivo: misure precontrattuali chieste da voi (art. 6.1.b GDPR), con il consenso espresso nel modulo.</li>
+</ul>
+<p>Non usiamo i vostri dati per newsletter o pubblicità e non li vendiamo a nessuno.</p>`,
+  },
+  {
+    id: 'conservazione',
+    titolo: 'Per quanto tempo',
+    html: `<p>Le richieste di preventivo le conserviamo per il tempo necessario a rispondere e, se nasce un incarico, per quanto richiesto dagli obblighi fiscali e contrattuali. Le richieste che non diventano un lavoro le cancelliamo entro 24 mesi. I registri tecnici del server si cancellano da soli entro pochi giorni.</p>`,
+  },
+  {
+    id: 'fornitori',
+    titolo: 'Chi altro vede i dati',
+    html: `<p>Solo i fornitori che ci servono per far funzionare il sito, nominati responsabili del trattamento:</p>
+<ul>
+<li>Hetzner Online GmbH, Germania: il server che ospita il sito.</li>
+<li>Cloudflare, Inc.: la rete che consegna il sito e lo protegge dagli attacchi.</li>
+<li>Resend, Inc.: la consegna per email delle richieste di preventivo.</li>
+<li>Wix.com Ltd.: alcune fotografie sono ancora servite dai loro server, che ricevono l’indirizzo IP di chi le carica.</li>
+</ul>
+<p>Alcuni di questi fornitori hanno sede fuori dall’Unione europea: il trasferimento avviene con le garanzie previste dal GDPR (decisione di adeguatezza o clausole contrattuali tipo). I link ai nostri profili social e alla mappa portano su siti di altri, con le loro regole: non scambiano dati con noi finché non li aprite.</p>`,
+  },
+  {
+    id: 'cookie',
+    titolo: 'Cookie',
+    html: `<p>Questo sito non usa cookie né strumenti di statistica. I dettagli stanno nella <a href="${percorso.cookie}">pagina sui cookie</a>.</p>`,
+  },
+  {
+    id: 'diritti',
+    titolo: 'I vostri diritti',
+    html: `<p>Potete chiederci in ogni momento di vedere i vostri dati, correggerli, cancellarli, limitarne il trattamento, opporvi, riceverli in un formato leggibile, e ritirare il consenso: basta un’email a <a href="mailto:${STUDIO.email}">${STUDIO.email}</a>. Se pensate che il trattamento non sia corretto potete rivolgervi al <a href="https://www.garanteprivacy.it/" rel="noopener" target="_blank">Garante per la protezione dei dati personali</a>.</p>`,
+  },
+];
 ---
-<Base titolo="Privacy" descrizione="Informativa sul trattamento dei dati personali del sito di Uppervision." noindex>
-  <Arrivo etichetta="Informazioni legali" titolo="Privacy" breve="Il testo arriva validato da chi si occupa della protezione dei dati." />
+<Base titolo="Privacy" descrizione="Informativa sul trattamento dei dati personali del sito di Uppervision: quali dati, perché, per quanto tempo e i vostri diritti." noindex>
+  <Legale titolo="Privacy" apertura="Che cosa succede ai dati di chi visita il sito o ci chiede un preventivo. Pochi dati, solo quelli che servono." aggiornato="10 dicembre 2026" sezioni={sezioni} />
 </Base>
-<script>import '../scripts/lavoro';</script>
+<script>
+  import '../scripts/lavoro';
+  import '../scripts/legale';
+</script>

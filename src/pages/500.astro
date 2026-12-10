@@ -1,0 +1,24 @@
+---
+/**
+ * Errore del server: stesso impaginato della 404. Le pagine on demand (oggi
+ * solo le API, domani quelle del CMS) finiscono qui se qualcosa si rompe.
+ */
+import Base from '../layouts/Base.astro';
+import { STUDIO, percorso } from '../lib/contenuti';
+import '../styles/lavoro.css';
+---
+<Base titolo="Qualcosa si è inceppato" descrizione="Un errore del server: riprovate tra poco." noindex>
+  <section class="arrivo">
+    <div class="griglia">
+      <p class="etichetta" data-l-entra>Errore 500</p>
+      <h1 data-l-titolo>L’otturatore <em>si è inceppato</em>.</h1>
+      <p class="breve" data-l-entra>Un errore nostro, non vostro. Riprovate tra poco, o scriveteci a {STUDIO.email}.</p>
+      <ul class="figli">
+        <li><a href="/"><span>Home</span></a></li>
+        <li><a href={percorso.lavori}><span>Lavori</span></a></li>
+        <li><a href={`mailto:${STUDIO.email}`}><span>Scriveteci</span></a></li>
+      </ul>
+    </div>
+  </section>
+</Base>
+<script>import '../scripts/lavoro';</script>

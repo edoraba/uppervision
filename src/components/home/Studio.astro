@@ -10,10 +10,10 @@
  * con il cliente prima del go-live (docs/PAGINE.md, "solo con il permesso").
  */
 import { FOTO, sorgenti, type ChiaveFoto } from '../../dati/foto';
-import { STUDIO, lavori, percorso } from '../../lib/contenuti';
+import { STUDIO, clienti, lavori, percorso } from '../../lib/contenuti';
 import { marchioMaschera } from '../../lib/marchio';
 
-const CLIENTI = ['Riva', 'AB Yachts', 'Regione Piemonte', 'OGR Torino', 'Alta Langa', 'Costa Smeralda', 'Esam'];
+const CLIENTI = clienti();
 
 // provini sparsi su cinque righe da quattro, come fogli di un contatto
 const foto = lavori().map((l) => l.foto);

@@ -95,6 +95,29 @@ PIEDE       Raccontateci il luogo da guardare.          (marchio grande, tagliat
             mappa del sito in quattro colonne  ·  legale
 ```
 
+## Pagine interne
+
+Un solo impaginato, quello della pagina lavoro: percorso, titolo grande che
+sale lettera per lettera, frase d'apertura, scheda dati a destra, foto a tutta
+larghezza. Sotto, blocchi con l'etichetta nelle colonne 1-3 e il contenuto
+dalla 4: righe con filo, mai carte.
+
+```
+SERVIZIO   [capo + foto] / cosa consegniamo (righe) / formati (solo rilievo)
+           / come lavoriamo (4 fasi, numeri veri) / lavori (3 provini)
+           / dove si usa (righe con freccia) / domande (details) / preventivo
+           nel mirino / prossimo servizio
+SETTORE    [capo + foto] / il punto (frase grande) / cosa serve (righe verso
+           i servizi) / lavori del settore / preventivo / prossimo settore
+INDICI     [capo] / elenco con cornice (lo stesso dei settori in home), per
+           famiglia nei servizi
+STUDIO     [capo + foto] / la differenza (frase + due colonne + numeri veri)
+           / metodo / strumenti / clienti in tipografia / preventivo
+CONTATTI   [capo] / modulo a sinistra (chip dei servizi, campi a filo,
+           consenso, invio nel mirino) / recapiti fermi a destra
+LEGALI     [capo] / indice fermo a sinistra che si accende / testo a misura
+```
+
 ## Navigazione
 
 Decisa dopo la ricerca del 10-12-2026 (sintesi in [docs/RICERCA.md](docs/RICERCA.md)).
@@ -164,4 +187,6 @@ drone in primo piano, numerazioni decorative dove non c'è una sequenza
 Da sostituire con il cliente, segnati `segnaposto` o `daConfermare` in
 `src/dati/catalogo.ts`: i dodici lavori, i tre settori nuovi, i testi del
 metodo, l'elenco clienti dello Studio, le credenziali (ENAC, Ordine degli
-architetti) e le foto, che arrivano ancora dal CDN di Wix.
+architetti) e le foto, che arrivano ancora dal CDN di Wix. In
+`src/dati/pagine.ts`: consegne, fasi, formati e domande dei servizi, problema
+e tecniche dei settori, strumenti dello Studio.

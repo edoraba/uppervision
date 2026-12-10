@@ -14,7 +14,7 @@ const PROD = process.env.PUBLIC_ENV === 'prod';
  *
  * output 'static' piu' adapter Node: la build prerenderizza tutto, e solo le
  * route che dichiarano `export const prerender = false` restano on demand.
- * Oggi on demand c'e' solo /api/salute; domani le pagine che leggono dal
+ * Oggi on demand ci sono solo /api/salute e /api/preventivo; domani le pagine che leggono dal
  * mini CMS (lavori, testi e media modificabili) e il pannello /admin/.
  * Un solo processo serve entrambe le cose.
  */

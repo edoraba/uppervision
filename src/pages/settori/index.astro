@@ -1,16 +1,40 @@
 ---
+/**
+ * Indice dei settori (template "Hub"): l'apertura e i sei settori con
+ * l'elenco con cornice, ognuno con il numero vero dei lavori in archivio.
+ */
 import Base from '../../layouts/Base.astro';
-import Arrivo from '../../components/Arrivo.astro';
-import { percorso, settori } from '../../lib/contenuti';
+import Capo from '../../components/pagine/Capo.astro';
+import Elenco from '../../components/Elenco.astro';
+import Richiesta from '../../components/pagine/Richiesta.astro';
+import { lavoriDelSettore, percorso, settori } from '../../lib/contenuti';
 import '../../styles/lavoro.css';
+import '../../styles/pagine.css';
+
+const voci = settori().map((s) => {
+  const n = lavoriDelSettore(s.slug).length;
+  return { titolo: s.titolo, href: percorso.settore(s.slug), foto: s.foto, breve: s.breve, nota: `${n} ${n === 1 ? 'lavoro' : 'lavori'}` };
+});
+const sito = Astro.site ?? new URL('http://localhost:4321');
+const breadcrumb = { '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: [{ '@type': 'ListItem', position: 1, name: 'Settori', item: new URL(percorso.settori, sito).href }] };
 ---
-<Base titolo="Settori" descrizione="Yachting, immobiliare, industria, architettura e cantieri, territorio e beni culturali: per chi lavora Uppervision, con droni e laser scanner.">
-  <Arrivo
-    etichetta="Settori"
+<Base
+  titolo="Settori: per chi lavoriamo"
+  descrizione="Yachting, immobiliare, industria, architettura e cantieri, territorio e turismo, beni culturali: per chi lavora Uppervision con droni e laser scanner."
+  datiStrutturati={[breadcrumb]}
+>
+  <Capo
+    percorso={[{ titolo: 'Settori' }]}
     titolo="Lo stesso occhio, <em>sei campi</em> diversi."
-    breve="Le stesse tecniche, usate per chi vende una barca, per chi progetta un edificio e per chi custodisce un paesaggio."
-    foto="yachtZenit"
-    figli={settori().map((s) => ({ titolo: s.titolo, href: percorso.settore(s.slug), nota: s.breve }))}
+    apertura="Cantieri navali, agenzie, imprese, studi di progettazione, enti e soprintendenze: problemi diversi, guardati con lo stesso metodo."
   />
+  <section class="p-famiglia" aria-label="Settori">
+    <Elenco voci={voci} />
+  </section>
+  <Richiesta frase="Il vostro settore <em>non c’è</em>? Scriveteci lo stesso." href={percorso.contatti} />
 </Base>
-<script>import '../../scripts/lavoro';</script>
+
+<script>
+  import '../../scripts/lavoro';
+  import '../../scripts/elenco';
+</script>

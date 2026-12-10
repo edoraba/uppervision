@@ -1,9 +1,97 @@
 ---
+/**
+ * Studio (template "Studio" di docs/PAGINE.md): chi siamo e la differenza,
+ * il metodo, chi c'è, gli strumenti, i clienti.
+ *
+ * Mancano dal cliente, e non si inventano: le persone della squadra oltre al
+ * fondatore, i modelli dei droni, gli attestati ENAC/EASA e l'iscrizione
+ * all'Ordine. Il blocco delle certificazioni entra quando arrivano.
+ */
 import Base from '../layouts/Base.astro';
-import Arrivo from '../components/Arrivo.astro';
+import Capo from '../components/pagine/Capo.astro';
+import Richiesta from '../components/pagine/Richiesta.astro';
+import { METODO, STRUMENTI, STUDIO, clienti, due, percorso, servizi, settori } from '../lib/contenuti';
 import '../styles/lavoro.css';
+import '../styles/pagine.css';
+
+const anni = new Date().getFullYear() - STUDIO.fondazione;
+const sito = Astro.site ?? new URL('http://localhost:4321');
+const dati = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'AboutPage',
+    name: 'Studio',
+    url: new URL(percorso.studio, sito).href,
+    about: {
+      '@type': 'ProfessionalService',
+      name: STUDIO.nome,
+      foundingDate: String(STUDIO.fondazione),
+      founder: { '@type': 'Person', name: STUDIO.fondatore, jobTitle: 'Architetto' },
+      address: { '@type': 'PostalAddress', streetAddress: STUDIO.sede.via, addressLocality: STUDIO.sede.citta, addressRegion: STUDIO.sede.provincia, addressCountry: STUDIO.sede.paese },
+    },
+  },
+];
 ---
-<Base titolo="Studio" descrizione="Uppervision, Torino, dal 2010: architetti e piloti SAPR che guardano edifici, cantieri e paesaggi dall'alto. Chi siamo, metodo e strumenti.">
-  <Arrivo etichetta="Studio" titolo="Architetti <em>che volano</em>." breve="Chi siamo, il metodo, la squadra, la flotta e gli strumenti, le certificazioni." foto="villa" />
+<Base
+  titolo="Studio: architetti che volano"
+  descrizione="Uppervision, Torino, dal 2010: architetti e piloti di droni che guardano edifici, cantieri e paesaggi dall'alto. Chi siamo, metodo e strumenti."
+  datiStrutturati={dati}
+>
+  <Capo
+    percorso={[{ titolo: 'Studio' }]}
+    titolo="Architetti <em>che volano</em>."
+    apertura="Il drone lo sanno far volare in tanti. Noi partiamo da come si disegna un luogo: è questo che cambia l’inquadratura, la quota e la misura."
+    dati={[
+      { dt: 'Dal', dd: `${STUDIO.fondazione}, ${STUDIO.sede.citta}` },
+      { dt: 'Fondatore', dd: `${STUDIO.fondatore}, architetto` },
+      { dt: 'Squadra', dd: 'Architetti e piloti SAPR' },
+    ]}
+    foto="villa"
+  />
+
+  <section class="p-blocco p-differenza griglia" aria-labelledby="differenza-titolo">
+    <h2 class="etichetta" id="differenza-titolo">La differenza</h2>
+    <p class="p-frase" data-righe>Un videomaker cerca la ripresa spettacolare. Un architetto cerca quella che spiega il luogo.</p>
+    <div class="p-due">
+      <p>{STUDIO.nome} nasce a {STUDIO.sede.citta} nel {STUDIO.fondazione} dallo studio di {STUDIO.fondatore}. Da allora la squadra è fatta di architetti che sono anche piloti: chi progetta il volo è la stessa persona che saprebbe disegnare l’edificio che sta guardando.</p>
+      <p>Per questo un film parte da un sopralluogo, una fotografia tiene le verticali dritte e un rilievo arriva con piante e sezioni come le fareste voi. Lo stesso occhio vale per una barca in navigazione e per la copertura di un capannone.</p>
+    </div>
+    <dl class="p-numeri">
+      <div><dt>Anni di lavoro</dt><dd>{anni}</dd></div>
+      <div><dt>Servizi</dt><dd>{servizi().length}</dd></div>
+      <div><dt>Settori</dt><dd>{settori().length}</dd></div>
+    </dl>
+  </section>
+
+  <section class="p-blocco griglia" aria-labelledby="metodo-titolo">
+    <h2 class="etichetta" id="metodo-titolo">Metodo</h2>
+    <ol class="p-fasi">
+      {METODO.fasi.map((f, i) => (
+        <li>
+          <span class="n">{due(i + 1)}</span>
+          <h3>{f.titolo}</h3>
+          <p>{f.testo}</p>
+        </li>
+      ))}
+    </ol>
+  </section>
+
+  <section class="p-blocco griglia" aria-labelledby="strumenti-titolo">
+    <h2 class="etichetta" id="strumenti-titolo">Strumenti</h2>
+    <ul class="p-strumenti">
+      {STRUMENTI.map((s) => <li><h3>{s.titolo}</h3><p>{s.testo}</p></li>)}
+    </ul>
+  </section>
+
+  <section class="p-blocco griglia" aria-labelledby="clienti-titolo">
+    <h2 class="etichetta" id="clienti-titolo">Clienti</h2>
+    <ul class="p-clienti">{clienti().map((c) => <li>{c}</li>)}</ul>
+    <a class="vedi p-tutti" href={percorso.lavori}>Tutti i lavori</a>
+  </section>
+
+  <Richiesta frase="Avete un luogo <em>da guardare</em>? Partiamo da lì." href={percorso.contatti} />
 </Base>
-<script>import '../scripts/lavoro';</script>
+
+<script>
+  import '../scripts/lavoro';
+</script>

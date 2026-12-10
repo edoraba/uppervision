@@ -1,0 +1,24 @@
+---
+/**
+ * Conferma della richiesta di preventivo per chi invia il modulo senza JS
+ * (POST classico a /api/preventivo/). Con JS la conferma resta in pagina.
+ */
+import Base from '../../layouts/Base.astro';
+import { percorso } from '../../lib/contenuti';
+import '../../styles/lavoro.css';
+---
+<Base titolo="Richiesta inviata" descrizione="Abbiamo ricevuto la vostra richiesta di preventivo." noindex>
+  <section class="arrivo">
+    <div class="griglia">
+      <p class="etichetta" data-l-entra>Richiesta inviata</p>
+      <h1 data-l-titolo>Grazie. <em>Ci sentiamo presto</em>.</h1>
+      <p class="breve" data-l-entra>Vi rispondiamo con un’idea di come guardare il luogo e un preventivo.</p>
+      <ul class="figli">
+        <li><a href={percorso.lavori}><span>Lavori</span></a></li>
+        <li><a href={percorso.servizi}><span>Servizi</span></a></li>
+        <li><a href="/"><span>Home</span></a></li>
+      </ul>
+    </div>
+  </section>
+</Base>
+<script>import '../../scripts/lavoro';</script>

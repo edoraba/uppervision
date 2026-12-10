@@ -33,8 +33,14 @@ da un **mini CMS** (testi, foto, video, lavori): il CMS si progetta dopo, ma la 
   Fatti: home completa (sala, lavori con filtri, servizi nel mirino, settori,
   metodo, studio), testata con pannello di Servizi e Settori, menu a tende su
   telefono, piede a sipario, otturatore tra le pagine, pagina lavoro, 404.
-  Servizi, settori, studio, contatti, privacy e cookie sono pagine "in
-  arrivo" sul modello `src/components/Arrivo.astro`.
+- **Pagine interne fatte il 10-12-2026**: indici e pagine di servizi e
+  settori (elenco con cornice condiviso con la home, `src/components/Elenco.astro`),
+  studio, contatti con il preventivo guidato (`/api/preventivo/`, Resend se
+  configurato, altrimenti email già compilata), privacy, cookie, 500. Pezzi
+  comuni in `src/components/pagine/`, stili in `src/styles/pagine.css`. I
+  testi di servizi, settori e metodo stanno in `src/dati/pagine.ts` e sono
+  **di prova, da validare**; privacy e cookie sono testi base da far
+  validare a chi segue la protezione dei dati.
 - I contenuti passano tutti da `src/lib/contenuti/` (dati in `src/dati/`):
   è lo strato che il CMS sostituirà. Lavori, clienti, testi del metodo e tre
   settori sono segnaposto da confermare.
@@ -58,10 +64,12 @@ da un **mini CMS** (testi, foto, video, lavori): il CMS si progetta dopo, ma la 
    10-12-2026 (dove sono finiti: fondo di [docs/CONCEPT.md](docs/CONCEPT.md)).
    Gli altri della lista in [docs/RICERCA.md](docs/RICERCA.md) si chiedono
    solo se servono.
-2. Pagine vere al posto di quelle "in arrivo": servizio, settore, studio,
-   contatti (con il modulo di preventivo), privacy e cookie.
-3. Dal cliente: lavori veri, clienti citabili, testi del metodo, conferma dei
-   tre settori nuovi, credenziali ENAC e Ordine per il piede.
+2. Preventivo: scegliere il fornitore email (oggi Resend) e mettere
+   `RESEND_API_KEY` e `PREVENTIVI_A` in Envergo per staging e produzione.
+   Validare privacy e cookie.
+3. Dal cliente: lavori veri, clienti citabili, testi del metodo e delle pagine
+   di servizio e settore, conferma dei tre settori nuovi, squadra, modelli dei
+   droni, credenziali ENAC e Ordine (piede e Studio).
 4. Le foto arrivano ancora dal CDN di Wix: servono gli originali dal cliente
    (domanda 4 di [docs/ALBERATURA.md](docs/ALBERATURA.md)).
 5. Secondo giro di QA con `jury` quando ci sono contenuti veri.
@@ -112,6 +120,9 @@ chiuso ai motori. Nessun `.env` committato, mai: il `.gitignore` lo blocca.
 |---|---|
 | `SITE_URL` | build: canonical, OG, sitemap, robots. In locale `http://localhost:4321` |
 | `PUBLIC_ENV` | build: `prod` solo in produzione, accende indicizzazione e sitemap |
+| `RESEND_API_KEY` | runtime: consegna per email delle richieste di preventivo (Resend). Senza, il modulo ripiega su un'email già compilata |
+| `PREVENTIVI_A` | runtime: a chi arrivano le richieste (più indirizzi separati da virgola) |
+| `PREVENTIVI_DA` | runtime, facoltativa: mittente, su un dominio verificato in Resend |
 
 ## Staging e deploy
 

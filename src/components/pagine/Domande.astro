@@ -1,0 +1,23 @@
+---
+/**
+ * Domande frequenti: `details` nativi, che funzionano senza JS e con la
+ * tastiera. I dati strutturati FAQPage li costruisce la pagina.
+ */
+import type { Domanda } from '../../lib/contenuti';
+
+interface Props {
+  domande: Domanda[];
+}
+const { domande } = Astro.props;
+---
+<section class="p-blocco p-domande griglia" aria-labelledby="domande-titolo">
+  <h2 class="etichetta" id="domande-titolo">Domande frequenti</h2>
+  <div class="p-elenco-domande">
+    {domande.map((q) => (
+      <details>
+        <summary><span>{q.d}</span><i class="piu" aria-hidden="true"></i></summary>
+        <p>{q.r}</p>
+      </details>
+    ))}
+  </div>
+</section>

@@ -1,16 +1,50 @@
 ---
+/**
+ * Indice dei servizi (template "Hub"): l'apertura e i cinque servizi divisi
+ * nelle due famiglie, ognuna con l'elenco con cornice.
+ */
 import Base from '../../layouts/Base.astro';
-import Arrivo from '../../components/Arrivo.astro';
-import { FAMIGLIE, nomeServizio, percorso, servizi } from '../../lib/contenuti';
+import Capo from '../../components/pagine/Capo.astro';
+import Elenco from '../../components/Elenco.astro';
+import Richiesta from '../../components/pagine/Richiesta.astro';
+import { FAMIGLIE, lavoriDelServizio, percorso, serviziPerFamiglia, titoloServizio, type Famiglia } from '../../lib/contenuti';
 import '../../styles/lavoro.css';
+import '../../styles/pagine.css';
+
+const famiglie: Famiglia[] = ['rilievo', 'immagine'];
+const voci = (f: Famiglia) => serviziPerFamiglia(f).map((s) => {
+  const n = lavoriDelServizio(s.slug).length;
+  return { titolo: titoloServizio(s), href: percorso.servizio(s.slug), foto: s.foto, breve: s.breve, nota: `${n} ${n === 1 ? 'lavoro' : 'lavori'}` };
+});
+const sito = Astro.site ?? new URL('http://localhost:4321');
+const breadcrumb = { '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: [{ '@type': 'ListItem', position: 1, name: 'Servizi', item: new URL(percorso.servizi, sito).href }] };
 ---
-<Base titolo="Servizi" descrizione="Riprese aeree e video, fotografia, fotogrammetria, rilievi laser scanner e ispezioni con drone: i servizi di Uppervision a Torino.">
-  <Arrivo
-    etichetta="Servizi"
+<Base
+  titolo="Servizi con drone a Torino"
+  descrizione="Riprese aeree, fotografia di architettura, fotogrammetria, rilievi laser scanner e ispezioni con drone: i servizi di Uppervision, da Torino in tutta Italia."
+  datiStrutturati={[breadcrumb]}
+>
+  <Capo
+    percorso={[{ titolo: 'Servizi' }]}
     titolo="Cinque modi di <em>guardare</em> un luogo."
-    breve="Dalla ripresa per un marchio al rilievo per il progetto: stessa squadra, stesso occhio da architetti."
-    foto="fiumeOrto"
-    figli={servizi().map((s) => ({ titolo: nomeServizio(s), href: percorso.servizio(s.slug), nota: FAMIGLIE[s.famiglia].titolo }))}
+    apertura="Due famiglie di lavoro con la stessa squadra e lo stesso occhio da architetti: misurare un luogo per chi lo progetta, raccontarlo per chi lo deve far vedere."
   />
+
+  {famiglie.map((f) => (
+    <section class="p-famiglia p-famiglia-breve" aria-labelledby={`famiglia-${f}`}>
+      <div class="p-famiglia-capo griglia">
+        <p class="etichetta">Famiglia</p>
+        <h2 id={`famiglia-${f}`}>{FAMIGLIE[f].titolo}</h2>
+        <p>{FAMIGLIE[f].frase}</p>
+      </div>
+      <Elenco voci={voci(f)} />
+    </section>
+  ))}
+
+  <Richiesta frase="Non sapete quale serve? <em>Ditecelo voi</em>, scegliamo insieme." href={percorso.contatti} />
 </Base>
-<script>import '../../scripts/lavoro';</script>
+
+<script>
+  import '../../scripts/lavoro';
+  import '../../scripts/elenco';
+</script>

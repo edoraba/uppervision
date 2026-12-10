@@ -1,0 +1,39 @@
+---
+/**
+ * Testi legali: titolo, data di aggiornamento, indice delle sezioni fermo a
+ * sinistra (si accende la sezione che si sta leggendo, src/scripts/legale.ts)
+ * e testo a misura di lettura a destra.
+ */
+import Capo from './Capo.astro';
+
+export interface SezioneLegale {
+  id: string;
+  titolo: string;
+  /** HTML: paragrafi, elenchi, link. Testo nostro, mai dell'utente. */
+  html: string;
+}
+interface Props {
+  titolo: string;
+  apertura: string;
+  aggiornato: string;
+  sezioni: SezioneLegale[];
+}
+const { titolo, apertura, aggiornato, sezioni } = Astro.props;
+---
+<Capo percorso={[{ titolo: 'Informazioni legali' }]} titolo={titolo} apertura={apertura} dati={[{ dt: 'Aggiornata il', dd: aggiornato }]} />
+<section class="p-legale griglia" data-legale>
+  <nav class="p-indice" aria-label="Sezioni">
+    <p class="etichetta">Sezioni</p>
+    <ol>
+      {sezioni.map((s) => <li><a href={`#${s.id}`} data-voce-indice={s.id}>{s.titolo}</a></li>)}
+    </ol>
+  </nav>
+  <div class="p-testo">
+    {sezioni.map((s) => (
+      <>
+        <h2 id={s.id}>{s.titolo}</h2>
+        <Fragment set:html={s.html} />
+      </>
+    ))}
+  </div>
+</section>

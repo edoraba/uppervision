@@ -19,7 +19,7 @@ onPage(() => {
       .from(img, { scale: 1.35, duration: 2.2, ease: 'expo.out' }, 0.5);
     gsap.to(img, { yPercent: 10, ease: 'none', scrollTrigger: { trigger: foto, start: 'top top', end: 'bottom top', scrub: true } });
   }
-  $$('.l-galleria figure, .l-prossimo .f, .arrivo figure').forEach((f) => {
+  $$('.l-galleria figure, .l-prossimo .f, .arrivo figure, [data-scopri]').forEach((f) => {
     if (f === foto) return;
     gsap.timeline({ scrollTrigger: { trigger: f, start: 'top 88%', once: true } })
       .from(f, { clipPath: 'inset(100% 0% 0% 0%)', duration: 1.4, ease: 'expo.out' }, 0)

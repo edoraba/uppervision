@@ -5,10 +5,11 @@
  * richiesta, in cache"), non le pagine.
  */
 import { FAMIGLIE, LAVORI, SERVIZI, SETTORI, type Famiglia, type Lavoro, type Servizio, type Settore } from '../../dati/catalogo';
-import { STUDIO } from '../../dati/studio';
+import { CLIENTI, STUDIO } from '../../dati/studio';
+import { METODO, PAGINE_SERVIZI, PAGINE_SETTORI, STRUMENTI, type Domanda, type PaginaServizio, type PaginaSettore } from '../../dati/pagine';
 
-export type { Famiglia, Lavoro, Servizio, Settore };
-export { FAMIGLIE, STUDIO };
+export type { Domanda, Famiglia, Lavoro, PaginaServizio, PaginaSettore, Servizio, Settore };
+export { FAMIGLIE, METODO, STRUMENTI, STUDIO };
 
 export const percorso = {
   home: '/',
@@ -35,6 +36,13 @@ export const serviziPerFamiglia = (f: Famiglia) => SERVIZI.filter((s) => s.famig
 
 export const settori = (): Settore[] => SETTORI;
 export const settore = (slug: string) => SETTORI.find((s) => s.slug === slug);
+
+export const paginaServizio = (slug: string): PaginaServizio => PAGINE_SERVIZI[slug]!;
+export const paginaSettore = (slug: string): PaginaSettore => PAGINE_SETTORI[slug]!;
+export const lavoriDelServizio = (slug: string) => LAVORI.filter((l) => l.servizio === slug);
+export const lavoriDelSettore = (slug: string) => LAVORI.filter((l) => l.settore === slug);
+/** Clienti citabili: SOLO con il loro permesso (docs/PAGINE.md). Da confermare. */
+export const clienti = () => CLIENTI;
 
 /** Testo con l'accento in corsivo: "Fotogrammetria <em>e topografia</em>". */
 export const titoloServizio = (s: Servizio) => `${s.titolo} <em>${s.accento}</em>`;

@@ -1,43 +1,21 @@
 ---
 /**
- * I settori: un elenco tipografico a sinistra, una cornice ferma a destra.
- * La foto cambia sulla voce puntata e, scorrendo, sulla voce che passa al
- * centro dello schermo: la cornice resta, i luoghi ci passano dentro. Su
- * telefono la foto sta accanto a ogni voce. Accanto a ogni settore il numero
- * dei lavori, che è un dato vero dell'archivio.
+ * I settori della home: l'elenco con cornice (src/components/Elenco.astro).
+ * Accanto a ogni settore il numero dei lavori, che è un dato vero
+ * dell'archivio.
  */
-import { sorgenti } from '../../dati/foto';
-import { lavori, percorso, settori } from '../../lib/contenuti';
+import Elenco from '../Elenco.astro';
+import { lavoriDelSettore, percorso, settori } from '../../lib/contenuti';
 
-const elenco = settori().map((s) => ({ ...s, n: lavori().filter((l) => l.settore === s.slug).length }));
-const primo = elenco[0]!;
+const voci = settori().map((s) => {
+  const n = lavoriDelSettore(s.slug).length;
+  return { titolo: s.titolo, href: percorso.settore(s.slug), foto: s.foto, breve: s.breve, nota: `${n} ${n === 1 ? 'lavoro' : 'lavori'}` };
+});
 ---
-<section class="settori" id="settori" aria-labelledby="settori-titolo" data-settori>
+<section class="settori" id="settori" aria-labelledby="settori-titolo">
   <div class="apri griglia">
     <p class="etichetta">Settori</p>
     <h2 id="settori-titolo" data-righe>Lo stesso occhio, <em>sei campi</em> diversi.</h2>
   </div>
-  <div class="corpo griglia">
-    <ul class="elenco-settori">
-      {elenco.map((s, k) => (
-        <li>
-          <a class="settore" href={percorso.settore(s.slug)} data-k={k} data-foto={sorgenti(s.foto, 1200).src} data-dida={s.breve}>
-            <span class="miniatura-settore" aria-hidden="true"><img src={sorgenti(s.foto, 480).src} alt="" loading="lazy" decoding="async" /></span>
-            <span class="nome">{s.titolo}</span>
-            <span class="breve">{s.breve}</span>
-            <span class="quanti">{s.n} {s.n === 1 ? 'lavoro' : 'lavori'}</span>
-          </a>
-        </li>
-      ))}
-    </ul>
-    <figure class="cornice-settori" aria-hidden="true">
-      <div class="dentro">
-        <div class="foto-settore" data-foto-settore>
-          <img src={sorgenti(primo.foto, 1200).src} alt="" loading="lazy" decoding="async" />
-        </div>
-        <div class="mirino"><i></i><i></i><i></i><i></i></div>
-      </div>
-      <figcaption class="etichetta" data-dida-settore>{primo.breve}</figcaption>
-    </figure>
-  </div>
+  <Elenco voci={voci} />
 </section>

@@ -5,7 +5,7 @@
 import { gsap, ScrollTrigger, SplitText, Flip, $, $$, attesa, blocca, limita, onPage, quandoEntra, ridotto, sblocca, vai } from '../motore';
 import { FORO, LENTE } from '../../lib/marchio';
 import { entrataSala } from './sala';
-import { inCornice } from '../cornice';
+import '../elenco'; // settori: la cornice resta, i luoghi passano
 
 
 // ---------------------------------------------------------------- apertura: il marchio come obiettivo
@@ -207,37 +207,6 @@ onPage(() => {
     return () => a.removeEventListener('focus', f);
   });
   return () => { offs.forEach((f) => f()); st.kill(); };
-});
-
-// ---------------------------------------------------------------- settori: la cornice resta, i luoghi passano
-onPage(() => {
-  const box = $('[data-settori]');
-  if (!box) return;
-  const voci = $$<HTMLAnchorElement>('.settore', box);
-  const cornice = $('[data-foto-settore]', box)!;
-  const dida = $('[data-dida-settore]', box)!;
-  const tacche = $$('.mirino i', box);
-  let attuale = 0;
-
-  const metti = (k: number) => {
-    if (k === attuale) return;
-    attuale = k;
-    const a = voci[k]!;
-    voci.forEach((v, j) => v.classList.toggle('su', j === k));
-    dida.textContent = a.dataset.dida ?? '';
-    inCornice(cornice, a.dataset.foto ?? '', { tacche, largo: 14 });
-  };
-  voci[0]?.classList.add('su');
-  const offs: (() => void)[] = [];
-  voci.forEach((a, k) => {
-    const f = () => metti(k);
-    a.addEventListener('pointerenter', f);
-    a.addEventListener('focus', f);
-    offs.push(() => { a.removeEventListener('pointerenter', f); a.removeEventListener('focus', f); });
-    // scorrendo: la voce che passa al centro dello schermo
-    ScrollTrigger.create({ trigger: a, start: 'top 55%', end: 'bottom 55%', onToggle: (s) => { if (s.isActive) metti(k); } });
-  });
-  return () => offs.forEach((f) => f());
 });
 
 // ---------------------------------------------------------------- metodo: il filo corre sulle fasi

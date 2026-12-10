@@ -1,0 +1,33 @@
+---
+/**
+ * I lavori collegati a un servizio o a un settore, scelti in automatico
+ * dall'archivio. Provini 4:3 con titolo e luogo; se non ce ne sono, il blocco
+ * non c'è (niente segnaposto vuoti).
+ */
+import { FOTO, sorgenti } from '../../dati/foto';
+import { percorso, type Lavoro } from '../../lib/contenuti';
+
+interface Props {
+  lavori: Lavoro[];
+  titolo: string;
+}
+const { lavori, titolo } = Astro.props;
+const mostrati = lavori.slice(0, 3);
+---
+{mostrati.length > 0 && (
+  <section class="p-blocco p-collegati griglia" aria-labelledby="collegati-titolo">
+    <h2 class="etichetta" id="collegati-titolo">{titolo}</h2>
+    <ul class="p-provini">
+      {mostrati.map((l) => (
+        <li>
+          <a class="p-provino" href={percorso.lavoro(l.slug)}>
+            <span class="f" data-scopri><img src={sorgenti(l.foto, 1200).src} srcset={sorgenti(l.foto, 1200).srcset} sizes="(min-width: 821px) 30vw, 100vw" alt={FOTO[l.foto].alt} loading="lazy" decoding="async" /></span>
+            <span class="t">{l.titolo}</span>
+            <span class="d">{l.luogo}</span>
+          </a>
+        </li>
+      ))}
+    </ul>
+    {lavori.length > mostrati.length && <a class="vedi p-tutti" href={percorso.lavori}>Tutti i lavori</a>}
+  </section>
+)}

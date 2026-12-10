@@ -165,26 +165,6 @@
 
 /* ------------------------------------------------ settori: elenco e cornice */
 .settori { padding-top: clamp(150px, 26vh, 280px); }
-.settori .corpo { align-items: start; }
-.elenco-settori { grid-column: 1 / 8; border-top: 1px solid var(--filo); }
-.elenco-settori li { border-bottom: 1px solid var(--filo); }
-.settore {
-  display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; column-gap: var(--g); row-gap: 4px;
-  padding: clamp(18px, 3vh, 30px) 0; transition: opacity 0.5s var(--dolce);
-}
-.settore .miniatura-settore { display: none; }
-.settore .nome { font-weight: 300; font-size: var(--t-l); line-height: 1.05; letter-spacing: -0.045em; transition: translate 0.8s var(--dolce); }
-.settore .breve { grid-column: 1; color: var(--grigio); transition: translate 0.8s var(--dolce); }
-.settore .quanti { grid-column: 2; grid-row: 1; color: var(--grigio); font-variant-numeric: tabular-nums; }
-.settore.su .nome, .settore.su .breve { translate: 14px 0; }
-@media (hover: hover) {
-  .elenco-settori:has(.settore:hover) .settore:not(:hover) { opacity: 0.38; }
-}
-.cornice-settori { grid-column: 9 / 13; position: sticky; top: calc(var(--testa) + 6vh); }
-.cornice-settori .dentro { position: relative; }
-.foto-settore { position: relative; aspect-ratio: 4 / 5; overflow: hidden; background: var(--vuoto); }
-.foto-settore img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-.cornice-settori figcaption { margin-top: 14px; }
 
 /* ------------------------------------------------ metodo */
 .metodo { padding-top: clamp(150px, 26vh, 280px); }
@@ -262,15 +242,6 @@
   .voce-foto, .voce-segno, .voce-titolo, .voce-desc, .voce-voci, .voce-apri { grid-column: 1 / -1; }
   .voce-foto { grid-row: auto; margin-bottom: 8px; }
   .voce-titolo { font-size: 34px; }
-  .elenco-settori { grid-column: 1 / -1; }
-  .settore { grid-template-columns: 96px minmax(0, 1fr) auto; column-gap: 16px; align-items: center; }
-  .settore .miniatura-settore { display: block; grid-row: 1 / 3; aspect-ratio: 4 / 3; overflow: hidden; background: var(--vuoto); }
-  .settore .miniatura-settore img { width: 100%; height: 100%; object-fit: cover; }
-  .settore .nome { font-size: 26px; }
-  .settore .breve { grid-column: 2 / 4; font-size: var(--t-ui); }
-  .settore .quanti { grid-column: 3; }
-  .settore.su .nome, .settore.su .breve { translate: none; }
-  .cornice-settori { display: none; }
   .fasi { grid-template-columns: 1fr; row-gap: 34px; }
   .filo-metodo { display: none; }
   .fase { padding: 18px 0 0; border-top: 1px solid var(--filo); }

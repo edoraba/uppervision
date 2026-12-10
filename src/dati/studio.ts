@@ -37,3 +37,9 @@ export const STUDIO = {
 } as const;
 
 export type Studio = typeof STUDIO;
+
+/**
+ * Clienti dei lavori citati sul sito attuale. DA CONFERMARE: si mostrano
+ * solo con il loro permesso (docs/PAGINE.md).
+ */
+export const CLIENTI = ['Riva', 'AB Yachts', 'Regione Piemonte', 'OGR Torino', 'Alta Langa', 'Costa Smeralda', 'Esam'] as const;

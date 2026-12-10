@@ -1,10 +1,154 @@
 ---
+/**
+ * Contatti (template "Contatti" di docs/PAGINE.md): la richiesta di
+ * preventivo guidata e i recapiti. Il servizio si sceglie a chip (si può
+ * arrivare già scelto da ?servizio= o ?settore=), poi luogo, periodo e
+ * racconto, poi chi siete. Invio in src/scripts/contatti.ts verso
+ * /api/preventivo/; senza JS il modulo fa un POST classico.
+ * Niente mappa incorporata (CSP e privacy): un link alla mappa.
+ */
 import Base from '../layouts/Base.astro';
-import Arrivo from '../components/Arrivo.astro';
-import { STUDIO } from '../lib/contenuti';
+import Capo from '../components/pagine/Capo.astro';
+import { STUDIO, percorso, servizi, settori } from '../lib/contenuti';
 import '../styles/lavoro.css';
+import '../styles/pagine.css';
+import '../styles/contatti.css';
+
+const indirizzo = `${STUDIO.sede.via}, ${STUDIO.sede.citta}`;
+const mappa = `https://www.openstreetmap.org/search?query=${encodeURIComponent(indirizzo)}`;
+const tel = (n: string) => `tel:${n.replace(/\s+/g, '')}`;
+const sito = Astro.site ?? new URL('http://localhost:4321');
+const dati = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'ContactPage',
+    name: 'Contatti e preventivi',
+    url: new URL(percorso.contatti, sito).href,
+    about: {
+      '@type': 'ProfessionalService',
+      name: STUDIO.nome,
+      email: STUDIO.email,
+      telephone: STUDIO.telefoni[0]?.numero,
+      address: { '@type': 'PostalAddress', streetAddress: STUDIO.sede.via, addressLocality: STUDIO.sede.citta, addressRegion: STUDIO.sede.provincia, addressCountry: STUDIO.sede.paese },
+    },
+  },
+];
 ---
-<Base titolo="Contatti e preventivi" descrizione="Chiedete un preventivo a Uppervision per riprese aeree, fotografia, fotogrammetria, rilievi laser scanner o ispezioni con drone, a Torino e in Italia." invito="Scriveteci a <em>info@uppervision.it</em>">
-  <Arrivo etichetta="Contatti" titolo="Raccontateci <em>il luogo</em>." breve={`Per ora scriveteci a ${STUDIO.email} o chiamate il ${STUDIO.telefoni[0]?.numero}: qui arriva la richiesta di preventivo guidata.`} foto="laguna" />
+<Base
+  titolo="Contatti e preventivi"
+  descrizione="Chiedete un preventivo a Uppervision per riprese aeree, fotografia, fotogrammetria, rilievi laser scanner o ispezioni con drone, a Torino e in Italia."
+  datiStrutturati={dati}
+  invito={`Preferite scrivere? <em>${STUDIO.email}</em>`}
+>
+  <Capo
+    percorso={[{ titolo: 'Contatti' }]}
+    titolo="Raccontateci <em>il luogo</em>."
+    apertura="Diteci che cosa c’è da guardare, dove e quando. Vi rispondiamo con un’idea di come farlo e un preventivo."
+  />
+
+  <section class="p-modulo griglia" aria-labelledby="modulo-titolo">
+    <h2 class="visivamente-nascosto" id="modulo-titolo">Richiesta di preventivo</h2>
+
+    <form class="modulo" action="/api/preventivo/" method="post" data-modulo data-email={STUDIO.email}>
+      <fieldset class="m-chip">
+        <legend class="etichetta">Che cosa vi serve</legend>
+        <div class="chip">
+          {servizi().map((s) => (
+            <label><input type="checkbox" name="servizi" value={s.slug} /><span>{s.titolo}</span></label>
+          ))}
+          <label><input type="checkbox" name="servizi" value="non-so" /><span>Non lo so ancora</span></label>
+        </div>
+      </fieldset>
+
+      <div class="m-righe">
+        <div class="campo">
+          <label for="m-settore">Settore</label>
+          <select id="m-settore" name="settore">
+            <option value="">Scegliete, se vi va</option>
+            {settori().map((s) => <option value={s.slug}>{s.titolo}</option>)}
+          </select>
+        </div>
+        <div class="campo">
+          <label for="m-luogo">Dove</label>
+          <input id="m-luogo" name="luogo" type="text" autocomplete="off" maxlength="160" placeholder="Città, indirizzo o porto" />
+        </div>
+        <div class="campo">
+          <label for="m-periodo">Quando</label>
+          <input id="m-periodo" name="periodo" type="text" autocomplete="off" maxlength="80" placeholder="Mese, stagione o data" />
+        </div>
+        <div class="campo largo">
+          <label for="m-descrizione">Il luogo e il lavoro <span class="serve">obbligatorio</span></label>
+          <textarea id="m-descrizione" name="descrizione" rows="5" maxlength="4000" required placeholder="Che cosa va visto o misurato, a cosa vi serve, formati che usate già."></textarea>
+        </div>
+      </div>
+
+      <fieldset class="m-righe m-voi">
+        <legend class="etichetta">Chi siete</legend>
+        <div class="campo">
+          <label for="m-nome">Nome e cognome <span class="serve">obbligatorio</span></label>
+          <input id="m-nome" name="nome" type="text" autocomplete="name" maxlength="120" required />
+        </div>
+        <div class="campo">
+          <label for="m-email">Email <span class="serve">obbligatoria</span></label>
+          <input id="m-email" name="email" type="email" autocomplete="email" maxlength="160" required />
+        </div>
+        <div class="campo">
+          <label for="m-telefono">Telefono</label>
+          <input id="m-telefono" name="telefono" type="tel" autocomplete="tel" maxlength="40" />
+        </div>
+      </fieldset>
+
+      <div class="m-trappola" aria-hidden="true">
+        <label for="m-sito">Lasciate vuoto questo campo</label>
+        <input id="m-sito" name="sito" type="text" tabindex="-1" autocomplete="off" />
+      </div>
+
+      <div class="m-fine">
+        <label class="m-consenso">
+          <input type="checkbox" name="privacy" value="si" required />
+          <span>Ho letto l’<a href={percorso.privacy}>informativa sulla privacy</a> e acconsento al trattamento dei dati per ricevere il preventivo.</span>
+        </label>
+        <button class="m-invia" type="submit" data-invia>
+          <span class="mirino" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+          <span data-invia-testo>Invia la richiesta</span> <i class="freccia" aria-hidden="true"></i>
+        </button>
+      </div>
+      <p class="m-esito" role="status" aria-live="polite" data-esito></p>
+    </form>
+
+    <div class="m-grazie" data-grazie hidden tabindex="-1">
+      <p class="etichetta">Richiesta inviata</p>
+      <p class="t">Grazie. <em>Ci sentiamo presto</em> con un’idea e un preventivo.</p>
+      <a class="vedi" href={percorso.lavori}>Intanto, i lavori</a>
+    </div>
+
+    <aside class="recapiti" aria-label="Recapiti">
+      <div>
+        <p class="etichetta">Email</p>
+        <a class="servizio-link r-grande" href={`mailto:${STUDIO.email}`}>{STUDIO.email}</a>
+      </div>
+      {STUDIO.telefoni.map((t) => (
+        <div>
+          <p class="etichetta">{t.etichetta}</p>
+          <a class="servizio-link" href={tel(t.numero)}>{t.numero}</a>
+        </div>
+      ))}
+      <div>
+        <p class="etichetta">Sede</p>
+        <p>{STUDIO.sede.via}<br />{STUDIO.sede.citta} ({STUDIO.sede.provincia})</p>
+        <a class="vedi" href={mappa} rel="noopener" target="_blank">Apri in mappa</a>
+      </div>
+      <div>
+        <p class="etichetta">Social</p>
+        <ul class="r-social">
+          {STUDIO.social.map((s) => <li><a class="servizio-link" href={s.href} rel="noopener" target="_blank">{s.nome}</a></li>)}
+        </ul>
+      </div>
+    </aside>
+  </section>
 </Base>
-<script>import '../scripts/lavoro';</script>
+
+<script>
+  import '../scripts/lavoro';
+  import '../scripts/contatti';
+</script>

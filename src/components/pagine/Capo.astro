@@ -1,0 +1,40 @@
+---
+/**
+ * Il capo delle pagine interne: percorso, titolo grande, frase d'apertura,
+ * scheda dati a destra, poi la foto a tutta larghezza. Stesso impaginato e
+ * stesso movimento della pagina lavoro (src/scripts/lavoro.ts): il titolo
+ * sale lettera per lettera mentre l'otturatore si riapre.
+ */
+import { FOTO, sorgenti, type ChiaveFoto } from '../../dati/foto';
+
+interface Props {
+  /** Il percorso sopra il titolo: voci con o senza link. */
+  percorso: { titolo: string; href?: string }[];
+  /** HTML ammesso: un solo <em>. */
+  titolo: string;
+  apertura?: string;
+  dati?: { dt: string; dd: string; href?: string }[];
+  foto?: ChiaveFoto;
+}
+const { percorso, titolo, apertura, dati = [], foto } = Astro.props;
+const f = foto ? sorgenti(foto) : null;
+---
+<section class="l-capo p-capo griglia">
+  <p class="etichetta" data-l-entra>
+    {percorso.map((p, k) => (
+      <>{k > 0 && ' / '}{p.href ? <a class="servizio-link" href={p.href}>{p.titolo}</a> : <span>{p.titolo}</span>}</>
+    ))}
+  </p>
+  <h1 data-l-titolo set:html={titolo} />
+  {dati.length > 0 && (
+    <dl class="l-dati">
+      {dati.map((d) => <div data-l-entra><dt>{d.dt}</dt><dd>{d.href ? <a class="servizio-link" href={d.href}>{d.dd}</a> : d.dd}</dd></div>)}
+    </dl>
+  )}
+  {apertura && <p class="p-apertura" data-l-entra>{apertura}</p>}
+</section>
+{f && foto && (
+  <figure class="l-foto" data-l-foto>
+    <img src={f.src} srcset={f.srcset} sizes="100vw" alt={FOTO[foto].alt} width={FOTO[foto].w} height={FOTO[foto].h} fetchpriority="high" decoding="async" />
+  </figure>
+)}
