@@ -133,6 +133,18 @@ export function sguardo({ alpha, beta, gamma }) {
 }
 
 /**
+ * La vista insegue gli obiettivi con uno smorzamento esponenziale, sul
+ * ticker: `tau` in millisecondi. Morbido per il dito (200), pronto per il
+ * giroscopio (60): lì la vista deve stare con la mano, il sensore è già
+ * abbastanza pulito.
+ */
+export function insegui(stato, meta, dt, tau) {
+  const k = 1 - Math.exp(-dt / tau);
+  stato.yaw += (meta.yaw - stato.yaw) * k;
+  stato.pitch += (meta.pitch - stato.pitch) * k;
+}
+
+/**
  * Comandi: trascinare con il dito o il mouse, le frecce e (se chiesto) il
  * giroscopio. Tutti SOMMANO passi a `meta`, nessuno lo riscrive da capo:
  * così dito, giroscopio e rotazione a riposo convivono senza riportare la

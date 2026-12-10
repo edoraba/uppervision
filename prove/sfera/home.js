@@ -9,10 +9,10 @@
  * ticker solo quando la sezione è sullo schermo.
  */
 import { motore, ridotto } from '../servizi-comune.js';
-import { contesto } from './contesto.js';
-import { visore, comandi } from './visore.js';
-import { spia } from './spia.js';
-import { LUOGHI, credito, gradi } from './luoghi.js';
+import { contesto } from './contesto.js?v=4';
+import { visore, comandi, insegui } from './visore.js?v=4';
+import { spia } from './spia.js?v=4';
+import { LUOGHI, credito, gradi } from './luoghi.js?v=4';
 
 const { gsap, ScrollTrigger } = window;
 const $ = (s, r = document) => r.querySelector(s);
@@ -31,18 +31,14 @@ if (!v) {
   // un poco verso il basso: l'orizzonte al terzo alto, come una foto dal drone
   const meta = { yaw: 0.6, pitch: -0.25 };
   Object.assign(v.stato, { yaw: meta.yaw, pitch: meta.pitch, pianeta: ridotto ? 0 : 1 });
-  const segui = {
-    yaw: gsap.quickTo(v.stato, 'yaw', { duration: 0.9, ease: 'power3.out' }),
-    pitch: gsap.quickTo(v.stato, 'pitch', { duration: 0.9, ease: 'power3.out' }),
-  };
   let toccato = -1e9;
   const suggerimento = $('[data-suggerimento]');
   const c = comandi(tela, meta, {
     spia: spia(),
     dopo: () => {
       toccato = performance.now();
-      segui.yaw(meta.yaw);
-      segui.pitch(meta.pitch);
+      if (suggerimento.dataset.via) return;
+      suggerimento.dataset.via = '1';
       gsap.to(suggerimento, { autoAlpha: 0, duration: 0.6 });
     },
   });
@@ -86,13 +82,12 @@ if (!v) {
   const rotta = $('[data-rotta]');
   gsap.ticker.add((_, dt) => {
     if (!vista?.isActive || !v.pronto) return;
-    // a riposo il panorama gira piano, come un drone in hovering
-    // a riposo gira piano, ma mai con il giroscopio acceso: lì comanda il telefono
+    // a riposo gira piano, come un drone in hovering, ma mai con il giroscopio acceso: lì comanda il telefono
     if (!ridotto && !c.acceso && performance.now() - toccato > 2500) {
       meta.yaw += dt * 0.00005;
-      segui.yaw(meta.yaw);
     }
     rotta.textContent = `${String(gradi(v.stato.yaw)).padStart(3, '0')}°`;
+    insegui(v.stato, meta, dt, c.acceso ? 60 : 200);
     v.disegna();
   });
 

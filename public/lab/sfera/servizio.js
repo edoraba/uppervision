@@ -5,10 +5,10 @@
  * su richiesta.
  */
 import { motore, ridotto } from '../servizi-comune.js';
-import { contesto } from './contesto.js';
-import { visore, comandi } from './visore.js';
-import { spia } from './spia.js';
-import { LUOGHI, credito } from './luoghi.js';
+import { contesto } from './contesto.js?v=4';
+import { visore, comandi, insegui } from './visore.js?v=4';
+import { spia } from './spia.js?v=4';
+import { LUOGHI, credito } from './luoghi.js?v=4';
 
 const { gsap, ScrollTrigger } = window;
 const $ = (s, r = document) => r.querySelector(s);
@@ -28,12 +28,8 @@ if (!v) {
 } else {
   const meta = { yaw: 2.2, pitch: -0.15 };
   Object.assign(v.stato, { yaw: meta.yaw, pitch: meta.pitch, pianeta: ridotto ? 0 : 1 });
-  const segui = {
-    yaw: gsap.quickTo(v.stato, 'yaw', { duration: 0.9, ease: 'power3.out' }),
-    pitch: gsap.quickTo(v.stato, 'pitch', { duration: 0.9, ease: 'power3.out' }),
-  };
   let toccato = -1e9;
-  const c = comandi(tela, meta, { spia: spia(), dopo: () => { toccato = performance.now(); segui.yaw(meta.yaw); segui.pitch(meta.pitch); } });
+  const c = comandi(tela, meta, { spia: spia(), dopo: () => { toccato = performance.now(); } });
 
   let caricato = false;
   let visibile = false;
@@ -54,8 +50,8 @@ if (!v) {
     // a riposo gira piano, ma mai con il giroscopio acceso: lì comanda il telefono
     if (!ridotto && !c.acceso && performance.now() - toccato > 2500) {
       meta.yaw += dt * 0.00005;
-      segui.yaw(meta.yaw);
     }
+    insegui(v.stato, meta, dt, c.acceso ? 60 : 200);
     v.disegna();
   });
 
