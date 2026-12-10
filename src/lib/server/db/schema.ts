@@ -45,6 +45,8 @@ export const sessioni = pgTable(
     scadeIl: timestamp('scade_il', { withTimezone: true }).notNull(),
     ipHash: text('ip_hash'),
     userAgent: text('user_agent'),
+    /** Conferme della password in corso o sbagliate (src/lib/server/auth/accesso.ts). */
+    conferme: integer('conferme').notNull().default(0),
     creataIl: timestamp('creata_il', { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [uniqueIndex('sessioni_token_unico').on(t.tokenHash), index('sessioni_account').on(t.accountId)]

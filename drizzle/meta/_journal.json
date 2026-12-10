@@ -8,6 +8,13 @@
       "when": 1796921512334,
       "tag": "0000_accesso_media_backup",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1796924427861,
+      "tag": "0001_conferme_sessione",
+      "breakpoints": true
     }
   ]
 }

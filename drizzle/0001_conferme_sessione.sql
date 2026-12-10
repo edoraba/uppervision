@@ -1,0 +1,1 @@
+ALTER TABLE "sessioni" ADD COLUMN "conferme" integer DEFAULT 0 NOT NULL;
