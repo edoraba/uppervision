@@ -108,6 +108,31 @@ export function visore(canvas, { dpr = Math.min(devicePixelRatio, 1.5) } = {}) {
 }
 
 /**
+ * Dove guarda la fotocamera posteriore del telefono, da alpha, beta e gamma.
+ * Non si legge alpha da solo: con il telefono dritto davanti agli occhi
+ * (beta vicino a 90°) alpha e gamma saltano di 180° insieme, e la vista
+ * scattava indietro. Si ruota invece il vettore "dietro lo schermo" con la
+ * rotazione completa (Z-X'-Y'', come da specifica W3C) e se ne prendono
+ * direzione e inclinazione: così non ci sono angoli in cui salta.
+ * Assi del mondo: x est, y nord, z in alto.
+ */
+export function sguardo({ alpha, beta, gamma }) {
+  if (alpha == null || beta == null || gamma == null) return null;
+  const r = Math.PI / 180;
+  const a = alpha * r, b = beta * r, g = gamma * r;
+  const sa = Math.sin(a), ca = Math.cos(a), sb = Math.sin(b), cb = Math.cos(b), sg = Math.sin(g), cg = Math.cos(g);
+  const x = -sg * ca - cg * sb * sa;
+  const y = -sg * sa + cg * sb * ca;
+  const z = -cg * cb;
+  const piano = Math.hypot(x, y);
+  return {
+    // verso est è a destra: girarsi a destra fa crescere yaw
+    yaw: piano < 0.12 ? null : Math.atan2(x, y),
+    pitch: Math.atan2(z, piano),
+  };
+}
+
+/**
  * Comandi: trascinare con il dito o il mouse, e (se chiesto) il giroscopio.
  * Scrivono negli obiettivi `meta`, che la pagina insegue con gsap.quickTo:
  * così anche il giroscopio arriva morbido e senza tremolii.
@@ -145,15 +170,22 @@ export function comandi(el, meta, { dopo = () => {} } = {}) {
   };
   el.addEventListener('keydown', tasti);
 
-  let base = null;
+  let base = 0;
+  let ultimo = null;
   const gira = (e) => {
-    if (e.alpha == null) return;
-    // telefono in verticale: alpha = bussola, beta = inclinazione (90 = dritto)
-    const yaw = (-e.alpha * Math.PI) / 180;
-    const pitch = ((e.beta - 90) * Math.PI) / 180;
-    if (!base) base = { yaw: yaw - meta.yaw, pitch: 0 };
-    meta.yaw = yaw - base.yaw;
-    meta.pitch = Math.max(-1.4, Math.min(1.4, pitch));
+    const v = sguardo(e);
+    if (!v) return;
+    // vicino alla verticale la direzione non ha un verso: si tiene l'ultima
+    if (v.yaw !== null) {
+      if (ultimo === null) { ultimo = v.yaw; base = meta.yaw; }
+      // si somma solo il passo più corto: da 359° a 1° sono 2°, non -358°
+      let passo = v.yaw - ultimo;
+      passo -= Math.round(passo / (2 * Math.PI)) * 2 * Math.PI;
+      ultimo = v.yaw;
+      base += passo;
+      meta.yaw = base;
+    }
+    meta.pitch = Math.max(-1.4, Math.min(1.4, v.pitch));
     dopo();
   };
   async function giroscopio() {
@@ -162,7 +194,7 @@ export function comandi(el, meta, { dopo = () => {} } = {}) {
     if (typeof D.requestPermission === 'function') {
       try { if ((await D.requestPermission()) !== 'granted') return false; } catch { return false; }
     }
-    base = null;
+    ultimo = null;
     addEventListener('deviceorientation', gira);
     return true;
   }
