@@ -141,7 +141,7 @@ export function visore(canvas: HTMLCanvasElement, dpr = Math.min(devicePixelRati
  * direzione e inclinazione: così non ci sono angoli in cui salta.
  * Assi del mondo: x est, y nord, z in alto.
  */
-export function sguardo({ alpha, beta, gamma }: DeviceOrientationEvent) {
+export function sguardo({ alpha, beta, gamma }: Pick<DeviceOrientationEvent, 'alpha' | 'beta' | 'gamma'>) {
   if (alpha == null || beta == null || gamma == null) return null;
   const r = Math.PI / 180;
   const sa = Math.sin(alpha * r), ca = Math.cos(alpha * r);
@@ -170,8 +170,11 @@ export function insegui(stato: Stato, meta: { yaw: number; pitch: number }, dt: 
   stato.pitch += (meta.pitch - stato.pitch) * k;
 }
 
+/** Com'è andata la richiesta del giroscopio: acceso, negato dal browser o senza letture. */
+export type EsitoGiro = 'acceso' | 'negato' | 'muto';
+
 export interface Comandi {
-  giroscopio(): Promise<boolean>;
+  giroscopio(): Promise<EsitoGiro>;
   spegni(): void;
   readonly acceso: boolean;
   togli(): void;
@@ -183,6 +186,18 @@ export interface Comandi {
  * così dito, giroscopio e rotazione a riposo convivono senza riportare la
  * vista indietro.
  */
+/** Vero solo se il browser dice chiaramente che i sensori sono bloccati (Chromium). */
+async function bloccati() {
+  if (!navigator.permissions) return false;
+  const nomi = ['accelerometer', 'gyroscope'] as unknown as PermissionName[];
+  try {
+    const stati = await Promise.all(nomi.map((name) => navigator.permissions.query({ name })));
+    return stati.some((s) => s.state === 'denied');
+  } catch {
+    return false; // nomi sconosciuti (Firefox, Safari): si prova comunque
+  }
+}
+
 export function comandi(el: HTMLElement, meta: { yaw: number; pitch: number }, dopo: () => void): Comandi {
   const giro = 2 * Math.PI;
   let acceso = false;
@@ -221,7 +236,20 @@ export function comandi(el: HTMLElement, meta: { yaw: number; pitch: number }, d
   el.addEventListener('keydown', tasti);
 
   let ultimo: number | null = null;
+  // quale evento ascoltare e se porta la direzione: alcuni Android danno solo beta e gamma
+  let tipo: 'deviceorientation' | 'deviceorientationabsolute' = 'deviceorientation';
+  let inclinazione = false;
   const gira = (e: DeviceOrientationEvent) => {
+    if (inclinazione) {
+      // senza direzione: l'inclinazione la dà il telefono, la rotazione si fa piegandolo di lato
+      if (e.beta == null || e.gamma == null) return;
+      const v = sguardo({ alpha: 0, beta: e.beta, gamma: e.gamma })!;
+      const lato = Math.abs(e.gamma) < 6 ? 0 : e.gamma - Math.sign(e.gamma) * 6;
+      meta.yaw += lato * 0.0006;
+      meta.pitch = stringi(v.pitch);
+      dopo();
+      return;
+    }
     const v = sguardo(e);
     if (!v) return;
     if (v.yaw !== null) {
@@ -239,26 +267,46 @@ export function comandi(el: HTMLElement, meta: { yaw: number; pitch: number }, d
 
   function spegni() {
     acceso = false;
-    removeEventListener('deviceorientation', gira);
+    removeEventListener(tipo, gira as EventListener);
   }
   return {
-    async giroscopio() {
+    async giroscopio(): Promise<EsitoGiro> {
       const D = window.DeviceOrientationEvent as unknown as { requestPermission?: () => Promise<string> } | undefined;
-      if (!D) return false;
+      if (!D) return 'muto';
+      // iOS, e Chrome recente: il permesso si chiede dentro il tocco, prima di ogni attesa
       if (typeof D.requestPermission === 'function') {
-        try { if ((await D.requestPermission()) !== 'granted') return false; } catch { return false; }
+        try { if ((await D.requestPermission()) !== 'granted') return 'negato'; } catch { return 'negato'; }
       }
+      // Chrome su Android: i sensori di movimento si possono bloccare nelle impostazioni del sito
+      if (await bloccati()) return 'negato';
       ultimo = null;
-      // molti computer hanno l'evento ma nessun sensore: si aspetta una lettura vera
-      const arriva = await new Promise<boolean>((fatto) => {
-        const prova = (e: DeviceOrientationEvent) => { if (e.alpha != null) { removeEventListener('deviceorientation', prova); fatto(true); } };
-        addEventListener('deviceorientation', prova);
-        setTimeout(() => { removeEventListener('deviceorientation', prova); fatto(false); }, 1200);
+      // si ascoltano tutti e due gli eventi: vince il primo che porta la direzione
+      // (alcuni Android la danno solo nell'assoluto, altri mai: lì si va a inclinazione).
+      // Molti computer hanno l'evento ma nessun sensore: si aspetta una lettura vera.
+      const scelta = await new Promise<typeof tipo | 'inclinazione' | null>((fatto) => {
+        let solo = false;
+        const rel = (e: Event) => leggi(e as DeviceOrientationEvent, 'deviceorientation');
+        const abs = (e: Event) => leggi(e as DeviceOrientationEvent, 'deviceorientationabsolute');
+        const chiudi = (v: typeof tipo | 'inclinazione' | null) => {
+          clearTimeout(timer);
+          removeEventListener('deviceorientation', rel);
+          removeEventListener('deviceorientationabsolute', abs);
+          fatto(v);
+        };
+        function leggi(e: DeviceOrientationEvent, t: typeof tipo) {
+          if (e.alpha != null && e.beta != null) chiudi(t);
+          else if (e.beta != null && e.gamma != null) solo = true;
+        }
+        addEventListener('deviceorientation', rel);
+        addEventListener('deviceorientationabsolute', abs);
+        const timer = setTimeout(() => chiudi(solo ? 'inclinazione' : null), 2500);
       });
-      if (!arriva) return false;
+      if (!scelta) return 'muto';
+      inclinazione = scelta === 'inclinazione';
+      tipo = scelta === 'inclinazione' ? 'deviceorientation' : scelta;
       acceso = true;
-      addEventListener('deviceorientation', gira);
-      return true;
+      addEventListener(tipo, gira as EventListener);
+      return 'acceso';
     },
     spegni,
     get acceso() { return acceso; },

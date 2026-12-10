@@ -113,6 +113,8 @@ export function sfera() {
   const giro = $<HTMLButtonElement>('[data-sfera-giro]', sezione)!;
   const giroTesto = $('[data-sfera-giro-testo]', giro)!;
   const touch = matchMedia('(hover: none) and (pointer: coarse)').matches;
+  const testoGiro = giroTesto.textContent ?? '';
+  let attesa = false;
   if (touch && 'DeviceOrientationEvent' in window) giro.hidden = false;
   const premi = async () => {
     if (c.acceso) {
@@ -120,12 +122,16 @@ export function sfera() {
       giro.setAttribute('aria-pressed', 'false');
       return;
     }
-    if (await c.giroscopio()) {
-      giro.setAttribute('aria-pressed', 'true');
-    } else {
-      giroTesto.textContent = 'Giroscopio non disponibile';
-      giro.disabled = true;
-    }
+    if (attesa) return;
+    attesa = true;
+    giroTesto.textContent = 'Un momento';
+    const esito = await c.giroscopio();
+    attesa = false;
+    giro.setAttribute('aria-pressed', String(esito === 'acceso'));
+    // si può sempre riprovare: dopo aver sbloccato i sensori, o mosso il telefono
+    giroTesto.textContent = esito === 'acceso' ? testoGiro
+      : esito === 'negato' ? 'Sensori bloccati dal browser'
+      : 'Giroscopio non disponibile';
   };
   giro.addEventListener('click', premi);
 
@@ -154,6 +160,21 @@ export function sfera() {
 
   // ---------------------------------------------------- scorrimento: il mirino si apre, il pianeta si srotola
   let palcoST: ScrollTrigger | undefined;
+  // il mirino del pianeta parte sempre sotto titolo e introduzione: sui telefoni
+  // bassi la posizione del CSS li faceva sovrapporre. Si misura prima di ogni
+  // refresh, così le misure del palco (ritaglio, tacche) partono già giuste.
+  const posa = () => {
+    quadro.style.top = '';
+    quadro.style.height = '';
+    if (fermo || getComputedStyle(quadro).display === 'none') return;
+    const fondo = capo.offsetTop + capo.offsetHeight + 20;
+    const sotto = palco.clientHeight - (quadro.offsetTop + quadro.offsetHeight);
+    if (quadro.offsetTop >= fondo) return;
+    quadro.style.top = `${fondo}px`;
+    quadro.style.height = `${Math.max(140, palco.clientHeight - fondo - Math.max(sotto, 24))}px`;
+  };
+  posa();
+  ScrollTrigger.addEventListener('refreshInit', posa);
   if (!fermo) {
     const ritaglio = () => {
       const q = quadro.getBoundingClientRect();
@@ -212,6 +233,9 @@ export function sfera() {
     vista.kill();
     avvicina.kill();
     palcoST?.kill();
+    ScrollTrigger.removeEventListener('refreshInit', posa);
+    quadro.style.top = '';
+    quadro.style.height = '';
     vis.distruggi();
   };
 }

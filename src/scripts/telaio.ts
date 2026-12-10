@@ -302,10 +302,11 @@ onPage(() => {
   // il marchio disegnato mette a fuoco: gli anelli girano in versi opposti fino al loro posto
   const dI = $$('[data-disegno] .interno', piede);
   const dE = $$('[data-disegno] .esterno', piede);
-  gsap.set([...dI, ...dE], { svgOrigin: '0 0' });
+  // si gira con la proprietà CSS `rotate` attorno al centro del disegno (telaio.css):
+  // con svgOrigin GSAP sbagliava il centro e i pezzi volavano sopra i link del piede
   gsap.timeline({ scrollTrigger: { trigger: pagina, start: 'bottom bottom', end: () => `+=${piede.offsetHeight}`, scrub: 1, invalidateOnRefresh: true } })
-    .fromTo(dI, { rotation: -150 }, { rotation: 0, ease: 'none' }, 0)
-    .fromTo(dE, { rotation: 150 }, { rotation: 0, ease: 'none' }, 0)
+    .fromTo(dI, { '--giro': '-150deg' }, { '--giro': '0deg', ease: 'none' }, 0)
+    .fromTo(dE, { '--giro': '150deg' }, { '--giro': '0deg', ease: 'none' }, 0)
     .fromTo($('[data-piede-dentro]', piede), { yPercent: -30 }, { yPercent: 0, ease: 'none' }, 0);
   if (!puntatore()) return fine;
 

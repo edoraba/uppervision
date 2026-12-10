@@ -195,8 +195,12 @@ export function avvia() {
   costruisciOtturatore(0);
   addEventListener('resize', () => costruisciOtturatore(lamelle.length ? Number(gsap.getProperty(lamelle[0]!, 'scaleX')) : 0));
 
+  // avanti e indietro: la pagina torna dove era, misurata dopo i pin (deciso il 10-12-2026)
+  let ritorno = false;
+  let quota = 0;
   document.addEventListener('astro:before-preparation', (e) => {
     navigando = true;
+    ritorno = e.navigationType === 'traverse';
     const scarica = e.loader;
     e.loader = async () => {
       await Promise.all([chiudiOtturatore(), scarica()]);
@@ -211,14 +215,17 @@ export function avvia() {
   document.addEventListener('astro:after-swap', () => {
     document.getElementById('carica')?.remove(); // l'apertura col marchio è solo del primo arrivo
     lenis?.resize();
-    if (!location.hash) vai(0, true);
+    // il router ha già spostato la cronologia: lo stato è quello della pagina d'arrivo
+    quota = ritorno ? Number(history.state?.scrollY) || 0 : 0;
+    if (!location.hash || ritorno) vai(0, true);
   });
   document.addEventListener('astro:page-load', async () => {
     if (!navigando) return;
     navigando = false;
     navigato = true;
     accendiPagina();
-    if (location.hash) vai(location.hash, true);
+    if (ritorno) vai(quota, true);
+    else if (location.hash) vai(location.hash, true);
     await attesa(80);
     entrata = true;
     document.dispatchEvent(new CustomEvent('uv:entra'));
