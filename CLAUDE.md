@@ -132,8 +132,9 @@ da un **mini CMS** (testi, foto, video, lavori): il CMS si progetta dopo, ma la 
 5. Secondo giro di QA con `jury` quando ci sono contenuti veri.
 6. Mini CMS: la fase 2 si chiude quando il cliente pubblica un lavoro vero
    dallo staging, la fase 3 quando rilegge i testi di prova dalla dashboard.
-   Manca la sezione della squadra in Studio: tre prove nel lab
-   (`prove/squadra-a.html`, `-b`, `-c`), da scegliere. Con la produzione:
+   La squadra in Studio è la prova A del lab, "Indice" (scelta il
+   10-12-2026, `src/components/pagine/Squadra.astro`): esce quando c'è
+   almeno una persona visibile. Con la produzione:
    token "Cache Purge" e regola di cache per l'HTML. Per la fase 4 l'account
    Mux.
 

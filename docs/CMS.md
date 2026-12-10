@@ -408,6 +408,14 @@ Fatta e provata in locale (25 prove in `.jury/testi.mjs` e 15 in
   - la foto di un servizio o di un settore cambia pagine, elenchi e home, ma
     nel pannello di navigazione della testata delle pagine statiche resta
     quella di oggi.
-- **Manca**: la sezione della squadra in Studio. Tre prove nel lab
-  (`prove/squadra-a.html` Indice, `-b` Ritratti, `-c` Cartiglio) da
-  scegliere; finché non c'è, la squadra si compila ma in Studio non esce.
+- **Squadra in Studio**: scelta la prova A del lab, "Indice" (10-12-2026),
+  tra le tre di `prove/squadra-*.html`. Nomi in grande uno per riga; sul
+  computer il ritratto si apre nel mirino a sinistra puntando un nome (o
+  con il fuoco, o scorrendo senza puntatore) e la riga si apre su chi è e
+  sulle credenziali; sul telefono ogni riga ha la miniatura ed è aperta.
+  Senza ritratto, le iniziali su un fondo neutro. Componente
+  `src/components/pagine/Squadra.astro`, movimento in
+  `src/scripts/squadra.ts`. La sezione esce solo con almeno una persona
+  visibile, e le persone entrano nel JSON-LD di Studio come `employee`.
+- **Manca**: che il cliente rilegga i testi di prova dalla dashboard e
+  scriva la squadra vera.

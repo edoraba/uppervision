@@ -1,0 +1,54 @@
+---
+/**
+ * La squadra in Studio (prova A del lab, "Indice", scelta il 10-12-2026):
+ * i nomi in grande, uno per riga, come l'indice delle tavole. Sul computer
+ * il ritratto si apre nel mirino a sinistra con lo scatto dell'otturatore e
+ * la riga si apre su chi è e sulle credenziali; sul telefono ogni riga ha la
+ * sua miniatura ed è già aperta. Le persone le scrive il cliente dalla
+ * dashboard: senza nessuna persona visibile la sezione non c'è.
+ */
+import { altDi, sorgenti, stileFuoco } from '../../dati/foto';
+import type { Persona } from '../../lib/contenuti';
+
+interface Props { persone: Persona[] }
+const { persone } = Astro.props;
+const iniziali = (n: string) => n.split(/\s+/).filter(Boolean).map((p) => p[0]).join('').slice(0, 2);
+/** "Architetta" diventa "architetta", "SAPR" resta SAPR */
+const minuscola = (r: string) => r.charAt(0).toLowerCase() + r.slice(1);
+const credenziali = (p: Persona) => [p.attestato, p.albo].filter((c): c is string => Boolean(c));
+---
+<section class="p-blocco p-squadra griglia" aria-labelledby="squadra-titolo" data-squadra>
+  <h2 class="etichetta" id="squadra-titolo">Squadra</h2>
+  <div class="sq-quadro" aria-hidden="true">
+    <div class="sq-foto" data-sq-foto>
+      {persone.map((p, k) => (
+        <span class:list={['sq-ritratto', { su: k === 0 }]} style={`--tono:${k % 4}`}>
+          {p.foto
+            ? <img src={sorgenti(p.foto, 1200).src} srcset={sorgenti(p.foto, 1200).srcset} sizes="(min-width: 821px) 25vw, 1px" alt="" style={stileFuoco(p.foto)} loading="lazy" decoding="async" />
+            : <b>{iniziali(p.nome)}</b>}
+        </span>
+      ))}
+    </div>
+    <span class="mirino"><i></i><i></i><i></i><i></i></span>
+    <p class="sq-dida" data-sq-dida>{persone[0] && `${persone[0].nome}, ${minuscola(persone[0].ruolo)}`}</p>
+  </div>
+  <ol class="sq-elenco">
+    {persone.map((p, k) => (
+      <li class:list={['sq-voce', { su: k === 0 }]} data-sq-voce>
+        <span class="sq-mini" style={`--tono:${k % 4}`}>
+          {p.foto
+            ? <img src={sorgenti(p.foto, 480).src} alt={altDi(p.foto)} style={stileFuoco(p.foto)} loading="lazy" decoding="async" />
+            : <b aria-hidden="true">{iniziali(p.nome)}</b>}
+        </span>
+        <h3><button type="button" aria-expanded={k === 0 ? 'true' : 'false'} aria-controls={`sq-${p.id}`}>{p.nome}</button></h3>
+        <span class="sq-ruolo">{p.ruolo}</span>
+        <div class="sq-dentro" id={`sq-${p.id}`}>
+          <div>
+            {p.riga && <p>{p.riga}</p>}
+            {credenziali(p).length > 0 && <ul class="sq-credenziali">{credenziali(p).map((c) => <li>{c}</li>)}</ul>}
+          </div>
+        </div>
+      </li>
+    ))}
+  </ol>
+</section>
