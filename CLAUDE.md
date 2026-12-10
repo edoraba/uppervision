@@ -86,7 +86,8 @@ da un **mini CMS** (testi, foto, video, lavori): il CMS si progetta dopo, ma la 
   `src/lib/server/`, pagine in `src/pages/admin/`, layout
   `src/layouts/Pannello.astro`. Il database dello staging lo avvia
   `deploy/database.sh` solo se `app.env` ha `DATABASE_URL`. Foto e backup
-  stanno sul volume del server finché non ci sono i token R2.
+  stanno su R2 (staging su `uppervision-media-dev`, produzione su
+  `uppervision-media`, un token per bucket, 10-12-2026).
 
 ## Prossimi passi (ripresa dopo il 10-12-2026)
 
@@ -103,8 +104,7 @@ da un **mini CMS** (testi, foto, video, lavori): il CMS si progetta dopo, ma la 
 4. Le foto arrivano ancora dal CDN di Wix: servono gli originali dal cliente
    (domanda 4 di [docs/ALBERATURA.md](docs/ALBERATURA.md)).
 5. Secondo giro di QA con `jury` quando ci sono contenuti veri.
-6. Mini CMS: token R2 per lo staging (bucket `uppervision-media-dev`), poi
-   la fase 2 (lavori, anteprima, svuotamento della cache) secondo
+6. Mini CMS: la fase 2 (lavori, anteprima, svuotamento della cache) secondo
    [docs/CMS.md](docs/CMS.md). Per la fase 4 l'account Mux.
 
 Da sapere: la zona `redergo.net` su Cloudflare antepone un `robots.txt` gestito
@@ -190,8 +190,13 @@ Repo: [edoraba/uppervision](https://github.com/edoraba/uppervision), **pubblico*
 
 - **Segreti**: la CI legge l'environment GitHub `staging` del repo, che accetta
   solo il ramo `dev` (secret `APP_ENV`, `SSH_KEY`, `SSH_HOST`, `SSH_USER`,
-  `SSH_PORT`). Envergo, progetto `uppervision`, serve in locale: accetta la CI
-  solo dai repo Avrean-Srl. Mai file `.env`.
+  `SSH_PORT`). **Envergo**, progetto `uppervision`, è la fonte di tutti i
+  segreti dell'app (ambienti `dev`, `staging`, `prod`): la CI non lo legge
+  perché accetta solo i repo Avrean-Srl, quindi `APP_ENV` su GitHub ne è una
+  copia, e va rigenerata a ogni cambio:
+  `envergo pull --project uppervision --env staging | gh secret set APP_ENV --env staging --repo edoraba/uppervision`.
+  L'environment `production` si crea allo stesso modo da `prod` quando si
+  accende la produzione. Mai file `.env`.
   `envergo run --project uppervision --env dev -- pnpm dev`
 - **Repo pubblico**: niente IP, utente o porta del server nel codice. Il server
   sta dietro il proxy di Cloudflare e il suo indirizzo resta nei secret.

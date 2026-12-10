@@ -305,7 +305,13 @@ account, protezioni.
   generati senza passare dalla chat. L'email dell'account di staging è
   `pannello@uppervision.redergo.net`, la password si legge con
   `envergo pull --project uppervision --env staging`.
-- **Manca**: i token R2 (finché non ci sono, foto e backup stanno sul volume
-  del server) e, dalla fase 2, l'uso delle foto nei contenuti con il
+- **R2** (10-12-2026): un token per ambiente, creato con l'API di Cloudflare,
+  che legge e scrive solo nel suo bucket (`uppervision-r2-staging` su
+  `uppervision-media-dev`, `uppervision-r2-prod` su `uppervision-media`;
+  verificato: sul bucket dell'altro risponde 403). Le quattro variabili `R2_*`
+  stanno in Envergo `staging` e `prod`. Lo staging gira su R2 e le prove del
+  pannello passano lì: un caricamento costa circa 8 secondi, contro i 3 su
+  disco, per gli 11 file spediti al bucket.
+- **Manca**: dalla fase 2, l'uso delle foto nei contenuti con il
   controllo "questa foto è ancora usata?" prima di eliminarla.
 
