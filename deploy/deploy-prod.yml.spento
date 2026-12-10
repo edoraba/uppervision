@@ -11,7 +11,8 @@ name: Deploy Uppervision (produzione)
 #        APP_ENV   contenuto di app.env, KEY=VALUE per riga (SITE_URL,
 #                  RESEND_API_KEY, PREVENTIVI_A, PREVENTIVI_DA...)
 #        SSH_KEY   chiave dedicata a questo repo, solo per il deploy
-#        SSH_HOST, SSH_USER, SSH_PORT  del server di produzione
+#        SSH_HOST, SSH_USER, SSH_PORT  del server di produzione (hetzner4,
+#                  deciso il 10-12-2026; lo staging resta su hetzner3)
 #      Repo pubblico: host, utente e porta restano secret, mai nel codice.
 #   3. DNS: record A/AAAA del dominio verso il server, proxy Cloudflare attivo;
 #   4. copiare questo file in .github/workflows/deploy-prod.yml e aggiornare

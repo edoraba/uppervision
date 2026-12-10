@@ -1,8 +1,9 @@
 # Mini CMS
 
 Il progetto del pannello con cui Uppervision aggiorna da sola testi, foto,
-video e lavori. Scritto il 10-12-2026, **da approvare**: le decisioni aperte
-sono in fondo.
+video e lavori. Scritto il 10-12-2026. **Le cinque decisioni sono prese**
+(stesso giorno, in fondo): video su Mux, Cloudflare e R2 di Redergo, un solo
+account, squadra in Studio, produzione su hetzner4.
 
 Parte da tre cose già decise:
 
@@ -33,7 +34,7 @@ Letto il 10-12-2026, si porta così.
 | Campi | descrittori dei campi, da cui escono lo schema Zod e il modulo | `src/lib/cms/campi.ts`, `Campo.astro` |
 | Registro delle collezioni | ogni tipo dichiara campi, colonne, ordinamento e indirizzo pubblico | `src/lib/cms/collezioni.ts` (la forma, non le voci) |
 | Deposito unico | l'unica via per scrivere: valida, ripulisce, salva revisione e registro | `src/lib/cms/deposito.ts` |
-| Accesso | email e password (scrypt), sessioni con token in hash, secondo fattore TOTP, blocco dopo 5 errori | `src/lib/auth/*`, `origine.ts`, middleware |
+| Accesso | password (scrypt), sessioni con token in hash, blocco dopo 5 errori; il secondo fattore TOTP qui resta spento | `src/lib/auth/*`, `origine.ts`, middleware |
 | Media | caricamento, tipo letto dai byte, varianti AVIF e WebP con sharp, archivio su disco o R2 | `src/lib/media/*`, `/file/[...chiave]` |
 | Impostazioni | gruppi chiave e valore per i dati unici (anagrafica, recapiti) | `impostazioni.ts` |
 | Backup | esportazione cifrata (AES-256-GCM) su R2, ripristino in una transazione | `src/lib/backup/*` |
@@ -52,7 +53,8 @@ React solo sotto `/admin/`. Il sito pubblico resta senza React.
 - Il controllo "questa foto è ancora usata?" cerca solo in due posti: qui
   ogni riferimento a un media passa da una tabella di collegamenti, così
   l'uso si conta con una query vera.
-- I permessi stanno sparsi nelle pagine: qui in un punto solo.
+- I permessi stanno sparsi nelle pagine: qui non servono, c'è un solo
+  account (vedi "Accesso").
 - Il blocco dei tentativi è solo per account: si aggiunge quello per IP.
 - La chiusura del database su SIGTERM non è agganciata: si aggancia.
 - Il testo lungo è salvato in due formati: qui uno solo, HTML pulito.
@@ -106,7 +108,19 @@ Se un giorno serve un settore nuovo, lo aggiungiamo noi nel codice.
 | Metodo | `METODO` in `pagine.ts` | quattro fasi (titolo, testo, dato, foto), consegne |
 | Strumenti | `STRUMENTI` in `pagine.ts` | droni e scanner (nome, a cosa serve) |
 | Clienti citabili | `CLIENTI` in `studio.ts` | solo nomi con il permesso scritto |
-| Squadra | non c'è | persone (nome, ruolo, foto), se il cliente la vuole |
+
+### Squadra (collezione)
+
+Decisa il 10-12-2026: la squadra va in Studio. Ogni persona ha nome, ruolo
+(architetto, pilota SAPR, o tutti e due), una riga su di sé, foto con punto
+di fuoco, ordine e stato. Le credenziali personali (attestato di pilota,
+iscrizione all'Ordine) sono campi facoltativi: si mostrano solo se compilati.
+La sezione in pagina Studio è da disegnare, con prove nel lab come per le
+altre sezioni. Le persone della squadra sono **solo contenuto**: nessuna ha
+un accesso suo al pannello (vedi "Accesso").
+
+Anche il resto di Studio è dinamico: testo di presentazione, strumenti,
+credenziali e clienti citabili si cambiano dal pannello.
 
 ### Panorami sferici
 
@@ -124,9 +138,20 @@ legale, non un refuso), 404 e 500.
 
 ## Media
 
-- **Archivio**: bucket R2 privato, servito da `/file/...` con cache di un
-  anno (i nomi contengono l'impronta del file, quindi non cambiano mai).
-  Cloudflare davanti lo tiene vicino al visitatore.
+- **Archivio**: bucket R2 privato **sull'account Cloudflare di Redergo**
+  (lo stesso della zona `redergo.net`): `uppervision-media` per la
+  produzione e `uppervision-media-dev` per lo staging, creati il 10-12-2026
+  in Europa occidentale, senza indirizzo pubblico `r2.dev`. Su entrambi due
+  regole: i caricamenti interrotti si cancellano dopo un giorno, i backup
+  sotto `backup/` dopo 30 giorni. I file escono dal sito da `/file/...`
+  con cache di un anno (i nomi contengono l'impronta del file, quindi non
+  cambiano mai), e Cloudflare davanti li tiene vicini al visitatore.
+- **Leggero per scelta** (deciso il 10-12-2026, l'account è nostro): al
+  caricamento l'originale si riduce a 3200 px sul lato lungo e si ricomprime,
+  massimo 20 MB in ingresso. I video non toccano mai R2 (vanno su Mux). Il
+  pannello mostra lo spazio usato e avvisa sopra gli 8 GB, sotto la soglia
+  gratuita di R2 (10 GB, da riverificare). Le foto non più usate da nessun
+  contenuto si possono eliminare da una lista.
 - **Varianti**: AVIF e WebP a 480, 800, 1200, 1600 e 2400 px, generate al
   caricamento. Ecole si ferma a 1600: qui servono le foto a tutto schermo
   dell'apertura e del piede.
@@ -154,7 +179,14 @@ pannello:
 - noi salviamo solo l'identificativo, il poster e la durata;
 - l'anteprima in loop è un ritaglio di 6-12 secondi chiesto al provider.
 
-Provider: **Mux o Bunny Stream**, da scegliere (decisione aperta 1).
+Provider: **Mux** (deciso il 10-12-2026). Ha un piano gratuito senza carta
+(fino a 10 video, 100.000 minuti visti al mese, secondo le fonti consultate:
+da riverificare su mux.com prima di collegarlo), il caricamento diretto e gli
+avvisi a codifica finita sono nelle sue API, e il lettore `mux-player` è un
+componente web pronto, da caricare solo dove c'è un video. Bunny costa poco
+ma non ha un piano gratuito. Oltre i 10 video si passa a consumo: per
+Uppervision pochi euro al mese. Quando si collega, la CSP si apre ai domini
+di Mux (stream, immagini, statistiche), e solo a quelli.
 
 ## Pubblicare
 
@@ -178,22 +210,34 @@ si apre solo alla prima richiesta), e senza segreti.
 
 ## Accesso
 
-- Due ruoli: **admin** (noi: utenti, impostazioni, backup, cancellare) ed
-  **editor** (il cliente: contenuti e media).
-- Email e password, secondo fattore obbligatorio per gli admin e consigliato
-  agli editor.
-- Ogni modifica finisce nel registro (chi, quando, quali campi) e le ultime
-  12 versioni di ogni contenuto si possono ripristinare.
+Deciso il 10-12-2026: **un solo account**, con **email e password**. Chi
+le ha entra; non ci sono ruoli, gestione utenti né accessi per persona.
+
+- Il primo accesso si crea da variabili d'ambiente (`ADMIN_EMAIL`,
+  `ADMIN_PASSWORD`), solo se la tabella è vuota. Dal pannello si cambiano
+  email e password.
+- Password dimenticata: niente invio per email nella fase 1, la reimposta
+  Redergo dal server con un comando. Se serve, si aggiunge dopo con Resend.
+- Password in hash scrypt, sessione di 8 ore in cookie HttpOnly, Secure e
+  SameSite=Strict, blocco crescente dopo 5 errori per account **e per IP**.
+- Niente secondo fattore: si può accendere dopo, il codice di ecole lo ha.
+- Le operazioni pericolose (backup, ripristino, eliminare) chiedono di
+  riscrivere la password.
+- Ogni modifica finisce nel registro (quando, quali campi) e le ultime 12
+  versioni di ogni contenuto si possono ripristinare.
 
 ## Infrastruttura
 
-- Postgres 17 in un container accanto al sito, su una rete interna senza
-  porte verso l'esterno.
+- **Produzione su hetzner4** (deciso il 10-12-2026), staging resta su
+  hetzner3. Postgres 17 in un container accanto al sito, su una rete
+  interna senza porte verso l'esterno, con il suo volume.
 - Migrazioni Drizzle applicate all'avvio del container, prima del server.
 - Backup automatico ogni giorno, cifrato, su R2; ne restano 30.
 - Variabili nuove (in Envergo e nell'environment GitHub): `DATABASE_URL`,
-  `SESSION_SECRET`, `R2_*`, `BACKUP_KEY`, `CF_ZONE_ID` e `CF_API_TOKEN` (con
-  il solo permesso di svuotare la cache), le chiavi del provider video.
+  `SESSION_SECRET`, `ADMIN_EMAIL` e `ADMIN_PASSWORD` (solo per il primo
+  avvio), `R2_*`, `BACKUP_KEY`, `CF_ZONE_ID` e `CF_API_TOKEN` (con il solo
+  permesso di svuotare la cache), `MUX_TOKEN_ID`, `MUX_TOKEN_SECRET` e
+  `MUX_WEBHOOK_SECRET`.
 - Lo staging ha il suo database, separato da quello di produzione.
 
 ## Fasi
@@ -202,7 +246,7 @@ si apre solo alla prima richiesta), e senza segreti.
 |---|---|---|
 | 1. Base | database, accesso, media su R2, registro, backup | si entra nel pannello e si carica una foto |
 | 2. Lavori | collezione lavori, anteprima, pubblicare con lo svuotamento della cache, script dalle foto Wix | il cliente pubblica un lavoro vero |
-| 3. Testi | servizi, settori, impostazioni, metodo, strumenti, clienti | ogni testo di prova si cambia dal pannello |
+| 3. Testi e squadra | servizi, settori, impostazioni, metodo, strumenti, clienti, squadra (con la sua sezione in Studio) | ogni testo di prova si cambia dal pannello |
 | 4. Video e panorami | provider video, caricamento diretto, panorami sferici | un video e uno sferico del cliente in home |
 | 5. Collaudo | test del deposito e dei permessi, prova di ripristino del backup, giro con il cliente | il cliente lavora da solo per una settimana |
 
@@ -210,15 +254,25 @@ Le fasi 1 e 2 bastano per andare online con i lavori veri; 3 e 4 possono
 seguire. Il lavoro grosso è il pannello: la base di ecole ne toglie la parte
 più delicata (accesso, media, backup).
 
-## Decisioni aperte
+## Decisioni prese (10-12-2026)
 
-1. **Provider video**: Mux (lettore e statistiche migliori) o Bunny Stream
-   (più economico, CDN europea). Per un catalogo come quello di Uppervision
-   costano entrambi pochi euro al mese.
-2. **Account Cloudflare e R2**: su quello di Redergo o su uno del cliente.
-   Conta per chi paga e per cosa succede se un giorno il sito cambia mani.
-3. **Chi entra nel pannello**: quante persone dello studio, e se il secondo
-   fattore è obbligatorio anche per loro.
-4. **Squadra in Studio**: la vogliono? Se sì diventa una collezione.
-5. **Server di produzione**: lo stesso Hetzner dello staging o uno a parte.
-   Il database rende il sito meno "usa e getta" dello staging di oggi.
+1. **Video su Mux**, piano gratuito finché bastano 10 video. Scelto per
+   costo, qualità delle API e facilità di collegamento.
+2. **Cloudflare e R2 di Redergo**, con contenuti leggeri: originali ridotti
+   al caricamento, video fuori da R2, avviso sopra gli 8 GB.
+3. **Un solo account**, email e password, senza ruoli. La squadra è
+   contenuto, non ha accessi.
+4. **Squadra in Studio**: diventa una collezione, la sezione è da disegnare.
+5. **Produzione su hetzner4**, con il suo Postgres. Staging su hetzner3.
+
+Fatto il 10-12-2026: i due bucket R2 (vedi "Media").
+
+Resta da fare, all'inizio della fase 1:
+
+- **Token R2** (permesso "Workers R2 Storage Bucket Item Write", solo sui
+  due bucket): da creare quando c'è il codice che li usa, e da mettere
+  subito in Envergo e nell'environment GitHub, mai in un file.
+- **Token per svuotare la cache** (permesso "Cache Purge", solo sulla zona):
+  per lo staging sulla zona `redergo.net`; per la produzione quando il
+  dominio sarà su Cloudflare (oggi `uppervision.it` non c'è).
+- Verificare su mux.com i limiti del piano gratuito e creare l'account Mux.

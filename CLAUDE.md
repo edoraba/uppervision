@@ -75,7 +75,10 @@ da un **mini CMS** (testi, foto, video, lavori): il CMS si progetta dopo, ma la 
 - **Solo italiano** (deciso il 09-12-2026): niente selettore di lingua, niente
   `hreflang`.
 - Statico e dinamico, CMS, video: [docs/ARCHITETTURA.md](docs/ARCHITETTURA.md).
-  **Progetto del mini CMS** (10-12-2026, da approvare): [docs/CMS.md](docs/CMS.md).
+  **Progetto del mini CMS** in [docs/CMS.md](docs/CMS.md), con le decisioni
+  prese il 10-12-2026: video su **Mux** (piano gratuito), Cloudflare e R2
+  **di Redergo** con contenuti leggeri, **un solo account** con email e
+  password, **squadra** in Studio, produzione su **hetzner4**.
 
 ## Prossimi passi (ripresa dopo il 10-12-2026)
 
@@ -92,6 +95,10 @@ da un **mini CMS** (testi, foto, video, lavori): il CMS si progetta dopo, ma la 
 4. Le foto arrivano ancora dal CDN di Wix: servono gli originali dal cliente
    (domanda 4 di [docs/ALBERATURA.md](docs/ALBERATURA.md)).
 5. Secondo giro di QA con `jury` quando ci sono contenuti veri.
+6. Mini CMS, fase 1 (base: database, accesso, media su R2, backup) secondo
+   [docs/CMS.md](docs/CMS.md). I bucket R2 ci sono già (10-12-2026,
+   account Cloudflare di Redergo); restano i token, da creare all'inizio
+   della fase, e l'account Mux.
 
 Da sapere: la zona `redergo.net` su Cloudflare antepone un `robots.txt` gestito
 con `Allow: /`. Lo staging resta chiuso grazie a `X-Robots-Tag` e al meta
@@ -149,7 +156,7 @@ chiuso ai motori. Nessun `.env` committato, mai: il `.gitignore` lo blocca.
 | Ramo | A cosa serve | Secret della CI | Dominio |
 |---|---|---|---|
 | `dev` | staging, ogni push va online | environment GitHub `staging` | uppervision.redergo.net |
-| `main` | produzione | environment GitHub `production` (da creare) | **da decidere**: il deploy è pronto ma spento |
+| `main` | produzione su **hetzner4** | environment GitHub `production` (da creare) | **da decidere**: il deploy è pronto ma spento |
 
 Si lavora su `dev`. Finché la produzione non esiste, `main` segue `dev` in
 fast-forward; quando nasce, su `main` si arriva solo con una PR da `dev`.
