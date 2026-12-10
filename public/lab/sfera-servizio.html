@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Lab Sfera B: nel servizio</title>
+<link href="https://api.fontshare.com/v2/css?f[]=switzer@300,400&display=swap" rel="stylesheet" />
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="comune.css" />
+<link rel="stylesheet" href="servizi.css" />
+<link rel="stylesheet" href="sfera/sfera.css" />
+<script src="vendor/gsap.min.js" defer></script>
+<script src="vendor/ScrollTrigger.min.js" defer></script>
+<script src="vendor/CustomEase.min.js" defer></script>
+<script type="module" src="sfera/servizio.js"></script>
+</head>
+<body>
+  <main id="sfera">
+    <section class="servizio-finto griglia">
+      <p class="etichetta">Servizi / Immagine e racconto</p>
+      <h1>Riprese aeree <em>e video</em></h1>
+    </section>
+
+    <section class="blocco griglia" aria-labelledby="consegne-titolo">
+      <h2 class="etichetta" id="consegne-titolo">Cosa consegniamo</h2>
+      <p class="frase">Film, fotografie e un panorama sferico: il luogo intero, visto dal punto in cui vola il drone.</p>
+    </section>
+
+    <section class="blocco griglia" aria-labelledby="sfera-titolo">
+      <h2 class="etichetta" id="sfera-titolo">Panorama sferico</h2>
+      <figure class="sf-riquadro" data-riquadro>
+        <canvas class="sf-tela" data-tela tabindex="0" role="img" aria-label="Panorama sferico dal drone: trascinate o usate le frecce per guardarvi intorno"></canvas>
+        <figcaption class="sf-sopra">
+          <span class="sf-luogo"><b data-nome></b><small data-credito></small></span>
+          <span class="sf-azioni">
+            <button type="button" data-giro aria-pressed="false" hidden>Guardatevi intorno</button>
+            <button type="button" data-pieno>Schermo intero</button>
+          </span>
+        </figcaption>
+      </figure>
+      <p class="sf-nota">Trascinate la foto, o con il telefono in mano toccate «Guardatevi intorno» e giratevi. Un solo volo, un solo punto: in una foto sola c’è tutto quello che il drone vede da lassù.</p>
+    </section>
+  </main>
+</body>
+</html>

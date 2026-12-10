@@ -1,0 +1,62 @@
+/* Lab, panorama sferico: due posti dove può vivere la sfera. */
+.sf-tela { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: pan-y; cursor: grab; outline: none; }
+.sf-tela.tiene { cursor: grabbing; }
+/* finché la foto non c'è, si vede il fondo grigio e non il nero del canvas */
+.sf-tela:not(.pronta) { visibility: hidden; }
+.sf-tela:focus-visible { outline: 1px solid #fff; outline-offset: -6px; }
+
+/* ---------------------------------------------------------------- A: in home */
+.sf { position: relative; border-top: 1px solid var(--filo); }
+.sf-palco { position: relative; height: 100svh; overflow: clip; }
+.sf-finestra { position: absolute; inset: 0; background: #cfd3d6; will-change: clip-path; }
+.sf-finestra::after { content: ''; position: absolute; inset: auto 0 0; height: 30%; background: linear-gradient(to top, rgb(10 10 9 / 0.45), transparent); pointer-events: none; }
+.sf-tacche { position: absolute; left: 34vw; width: 32vw; top: 27svh; height: 46svh; pointer-events: none; color: var(--inchiostro); }
+.sf-capo { position: absolute; inset: calc(76px + 2vh) 0 auto; align-items: baseline; pointer-events: none; }
+.sf-capo .etichetta { grid-column: 1 / 4; }
+.sf-capo h2 { grid-column: 4 / 10; font-weight: 300; font-size: var(--t-l); line-height: 1.05; letter-spacing: -0.04em; }
+.sf-capo h2 em { letter-spacing: -0.01em; }
+.sf-dida { position: absolute; inset: auto 0 calc(var(--m) + 34px); align-items: end; color: #fff; pointer-events: none; }
+.sf-dida > * { pointer-events: auto; }
+.sf-luogo { grid-column: 1 / 5; display: grid; gap: 4px; }
+.sf-luogo b { font-weight: 300; font-size: var(--t-m); letter-spacing: -0.03em; }
+.sf-luogo small { font-size: 12px; opacity: 0.75; }
+.sf-luogo small a { text-decoration: underline; text-underline-offset: 2px; }
+.sf-bussola { grid-column: 6 / 8; font-variant-numeric: tabular-nums; }
+.sf-bussola span { display: block; opacity: 0.7; }
+.sf-scelte { grid-column: 9 / 13; justify-self: end; display: flex; gap: 8px; align-items: center; }
+.sf-scelte button, .sf-giro {
+  min-height: 40px; padding: 0 16px; border: 1px solid rgb(255 255 255 / 0.55); background: transparent; color: inherit;
+  font: 400 13px/1 var(--sans); cursor: pointer; transition: background-color 0.35s var(--dolce), color 0.35s var(--dolce);
+}
+.sf-scelte button[aria-pressed='true'] { background: #fff; color: var(--inchiostro); border-color: #fff; }
+.sf-suggerimento { grid-column: 1 / -1; margin-bottom: 14px; opacity: 0.85; }
+.sf-giro { display: none; }
+@media (hover: none) { .sf-giro { display: inline-flex; align-items: center; } }
+
+/* ---------------------------------------------------------------- B: in una pagina servizio */
+.servizio-finto { padding-top: clamp(120px, 20vh, 200px); }
+.servizio-finto h1 { grid-column: 1 / 10; font-weight: 300; font-size: clamp(48px, 7vw, 120px); line-height: 0.95; letter-spacing: -0.055em; }
+.servizio-finto .etichetta { grid-column: 1 / -1; margin-bottom: 22px; }
+.blocco { padding-top: clamp(100px, 16vh, 180px); align-items: start; row-gap: 22px; }
+.blocco > .etichetta { grid-column: 1 / 4; padding-top: 0.4em; }
+.blocco > :not(.etichetta) { grid-column: 4 / 13; }
+.blocco .frase { font-weight: 300; font-size: clamp(24px, 2.6vw, 44px); line-height: 1.14; letter-spacing: -0.035em; max-width: 24ch; }
+.sf-riquadro { position: relative; aspect-ratio: 16 / 9; background: #cfd3d6; overflow: hidden; color: #fff; }
+.sf-riquadro:fullscreen { aspect-ratio: auto; }
+.sf-riquadro .sf-sopra { position: absolute; inset: auto 0 0; display: flex; justify-content: space-between; align-items: end; gap: 16px; padding: 18px 20px; background: linear-gradient(to top, rgb(10 10 9 / 0.5), transparent); pointer-events: none; }
+.sf-riquadro .sf-sopra > * { pointer-events: auto; }
+.sf-riquadro .sf-azioni { display: flex; gap: 8px; }
+.sf-riquadro .sf-azioni button { min-height: 40px; padding: 0 16px; border: 1px solid rgb(255 255 255 / 0.55); background: transparent; color: #fff; font: 400 13px/1 var(--sans); cursor: pointer; }
+.sf-riquadro .sf-azioni button:hover { background: #fff; color: var(--inchiostro); }
+.sf-nota { color: var(--grigio); max-width: 60ch; }
+.sf-nota a { text-decoration: underline; text-underline-offset: 3px; }
+
+@media (max-width: 820px) {
+  .sf-tacche { left: 12vw; width: 76vw; top: 24svh; height: 40svh; }
+  .sf-capo .etichetta, .sf-capo h2 { grid-column: 1 / -1; }
+  .sf-luogo, .sf-bussola, .sf-scelte { grid-column: 1 / -1; justify-self: start; }
+  .sf-dida { row-gap: 14px; }
+  .servizio-finto h1, .blocco > .etichetta, .blocco > :not(.etichetta) { grid-column: 1 / -1; }
+  .sf-riquadro { aspect-ratio: 4 / 5; }
+  .sf-riquadro .sf-sopra { flex-direction: column; align-items: start; }
+}

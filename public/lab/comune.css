@@ -1,0 +1,42 @@
+/* Lab: base condivisa. Le prove definiscono il proprio sistema sopra. */
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; -webkit-font-smoothing: antialiased; }
+img, canvas { display: block; max-width: 100%; }
+a { color: inherit; }
+
+/* Barra del lab: sta fuori dal design, in basso al centro. */
+.lab {
+  position: fixed;
+  left: 50%;
+  bottom: 14px;
+  z-index: 1000;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 999px;
+  background: rgb(20 20 20 / 0.82);
+  backdrop-filter: blur(8px);
+  font: 500 12px/1 system-ui, sans-serif;
+}
+.lab a {
+  padding: 8px 12px;
+  border-radius: 999px;
+  color: #cfcfcf;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.lab a:hover { background: rgb(255 255 255 / 0.1); color: #fff; }
+.lab a[aria-current] { background: #fff; color: #111; }
+
+@media (max-width: 600px) {
+  .lab { font-size: 11px; }
+  .lab a { padding: 7px 8px; }
+  .lab .lungo { display: none; }
+}
+
+/* Lenis */
+html.lenis, html.lenis body { height: auto; }
+.lenis.lenis-smooth { scroll-behavior: auto !important; }
+.lenis.lenis-stopped { overflow: hidden; }
