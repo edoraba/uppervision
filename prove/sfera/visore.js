@@ -133,22 +133,27 @@ export function sguardo({ alpha, beta, gamma }) {
 }
 
 /**
- * Comandi: trascinare con il dito o il mouse, e (se chiesto) il giroscopio.
- * Scrivono negli obiettivi `meta`, che la pagina insegue con gsap.quickTo:
- * così anche il giroscopio arriva morbido e senza tremolii.
+ * Comandi: trascinare con il dito o il mouse, le frecce e (se chiesto) il
+ * giroscopio. Tutti SOMMANO passi a `meta`, nessuno lo riscrive da capo:
+ * così dito, giroscopio e rotazione a riposo convivono senza riportare la
+ * vista indietro. La pagina insegue `meta` con gsap.quickTo.
+ * `spia` (facoltativa) riceve i valori grezzi del giroscopio, per il debug.
  */
-export function comandi(el, meta, { dopo = () => {} } = {}) {
-  let giu = null;
+export function comandi(el, meta, { dopo = () => {}, spia = null } = {}) {
+  const giro = 2 * Math.PI;
+  let prima = null;
   const su = (e) => {
-    if (!giu) return;
-    const k = 1.2 / Math.min(el.clientWidth, el.clientHeight);
-    meta.yaw = giu.yaw - (e.clientX - giu.x) * k * 1.6;
-    meta.pitch = Math.max(-1.4, Math.min(1.4, giu.pitch + (e.clientY - giu.y) * k * 1.6));
+    if (!prima) return;
+    const k = 1.9 / Math.min(el.clientWidth, el.clientHeight);
+    meta.yaw -= (e.clientX - prima.x) * k;
+    // con il giroscopio acceso l'inclinazione la decide il telefono
+    if (!acceso) meta.pitch = Math.max(-1.4, Math.min(1.4, meta.pitch + (e.clientY - prima.y) * k));
+    prima = { x: e.clientX, y: e.clientY };
     dopo();
   };
-  const fine = () => { giu = null; el.classList.remove('tiene'); };
+  const fine = () => { prima = null; el.classList.remove('tiene'); };
   const inizio = (e) => {
-    giu = { x: e.clientX, y: e.clientY, yaw: meta.yaw, pitch: meta.pitch };
+    prima = { x: e.clientX, y: e.clientY };
     el.classList.add('tiene');
     el.setPointerCapture?.(e.pointerId);
   };
@@ -170,22 +175,24 @@ export function comandi(el, meta, { dopo = () => {} } = {}) {
   };
   el.addEventListener('keydown', tasti);
 
-  let base = 0;
+  let acceso = false;
   let ultimo = null;
   const gira = (e) => {
     const v = sguardo(e);
     if (!v) return;
+    let passo = 0;
     // vicino alla verticale la direzione non ha un verso: si tiene l'ultima
     if (v.yaw !== null) {
-      if (ultimo === null) { ultimo = v.yaw; base = meta.yaw; }
-      // si somma solo il passo più corto: da 359° a 1° sono 2°, non -358°
-      let passo = v.yaw - ultimo;
-      passo -= Math.round(passo / (2 * Math.PI)) * 2 * Math.PI;
+      if (ultimo !== null) {
+        // il passo più corto: da 359° a 1° sono 2°, non -358°
+        passo = v.yaw - ultimo;
+        passo -= Math.round(passo / giro) * giro;
+        meta.yaw += passo;
+      }
       ultimo = v.yaw;
-      base += passo;
-      meta.yaw = base;
     }
     meta.pitch = Math.max(-1.4, Math.min(1.4, v.pitch));
+    spia?.({ alpha: e.alpha, beta: e.beta, gamma: e.gamma, yaw: v.yaw, pitch: v.pitch, passo });
     dopo();
   };
   async function giroscopio() {
@@ -195,11 +202,13 @@ export function comandi(el, meta, { dopo = () => {} } = {}) {
       try { if ((await D.requestPermission()) !== 'granted') return false; } catch { return false; }
     }
     ultimo = null;
+    acceso = true;
     addEventListener('deviceorientation', gira);
     return true;
   }
   function spegni() {
+    acceso = false;
     removeEventListener('deviceorientation', gira);
   }
-  return { giroscopio, spegni };
+  return { giroscopio, spegni, get acceso() { return acceso; } };
 }

@@ -11,6 +11,7 @@
 import { motore, ridotto } from '../servizi-comune.js';
 import { contesto } from './contesto.js';
 import { visore, comandi } from './visore.js';
+import { spia } from './spia.js';
 import { LUOGHI, credito, gradi } from './luoghi.js';
 
 const { gsap, ScrollTrigger } = window;
@@ -37,6 +38,7 @@ if (!v) {
   let toccato = -1e9;
   const suggerimento = $('[data-suggerimento]');
   const c = comandi(tela, meta, {
+    spia: spia(),
     dopo: () => {
       toccato = performance.now();
       segui.yaw(meta.yaw);
@@ -85,7 +87,8 @@ if (!v) {
   gsap.ticker.add((_, dt) => {
     if (!vista?.isActive || !v.pronto) return;
     // a riposo il panorama gira piano, come un drone in hovering
-    if (!ridotto && performance.now() - toccato > 2500) {
+    // a riposo gira piano, ma mai con il giroscopio acceso: lì comanda il telefono
+    if (!ridotto && !c.acceso && performance.now() - toccato > 2500) {
       meta.yaw += dt * 0.00005;
       segui.yaw(meta.yaw);
     }

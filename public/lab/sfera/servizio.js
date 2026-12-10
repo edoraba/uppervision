@@ -7,6 +7,7 @@
 import { motore, ridotto } from '../servizi-comune.js';
 import { contesto } from './contesto.js';
 import { visore, comandi } from './visore.js';
+import { spia } from './spia.js';
 import { LUOGHI, credito } from './luoghi.js';
 
 const { gsap, ScrollTrigger } = window;
@@ -32,7 +33,7 @@ if (!v) {
     pitch: gsap.quickTo(v.stato, 'pitch', { duration: 0.9, ease: 'power3.out' }),
   };
   let toccato = -1e9;
-  const c = comandi(tela, meta, { dopo: () => { toccato = performance.now(); segui.yaw(meta.yaw); segui.pitch(meta.pitch); } });
+  const c = comandi(tela, meta, { spia: spia(), dopo: () => { toccato = performance.now(); segui.yaw(meta.yaw); segui.pitch(meta.pitch); } });
 
   let caricato = false;
   let visibile = false;
@@ -50,7 +51,8 @@ if (!v) {
   });
   gsap.ticker.add((_, dt) => {
     if (!visibile || !v.pronto) return;
-    if (!ridotto && performance.now() - toccato > 2500) {
+    // a riposo gira piano, ma mai con il giroscopio acceso: lì comanda il telefono
+    if (!ridotto && !c.acceso && performance.now() - toccato > 2500) {
       meta.yaw += dt * 0.00005;
       segui.yaw(meta.yaw);
     }
