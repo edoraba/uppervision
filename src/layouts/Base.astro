@@ -38,6 +38,11 @@ const titoloPagina = titoloCompleto(titolo);
 // senza un'immagine della pagina vale quella della sala (public/og.jpg, 1200x630)
 const og = new URL(immagine ?? '/og.jpg', base).href;
 const jsonLd = [organizzazione(base), ...datiStrutturati];
+// Il JSON-LD contiene testi scritti dal pannello (il titolo di un lavoro):
+// "<" e i separatori di riga Unicode diventano escape, così nessun testo può
+// chiudere il tag <script> né rompere lo script.
+const jsonSicuro = (v: unknown) =>
+  JSON.stringify(v).replace(/</g, '\\u003c').replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029');
 ---
 <!doctype html>
 <html lang="it" transition:animate="none">
@@ -69,7 +74,7 @@ const jsonLd = [organizzazione(base), ...datiStrutturati];
   <link rel="preconnect" href="https://static.wixstatic.com" />
   <slot name="head" />
 
-  {indicizzabile && <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />}
+  {indicizzabile && <script type="application/ld+json" set:html={jsonSicuro(jsonLd)} />}
 
   <ClientRouter fallback="swap" />
 
