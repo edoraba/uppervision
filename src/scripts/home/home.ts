@@ -1,8 +1,8 @@
 /**
- * La home oltre la sala: apertura col marchio, lavori con i filtri, mazzo dei
- * servizi, cornice dei settori, filo del metodo, manifesto dello studio.
+ * La home oltre la sala: apertura col marchio, lavori con i filtri, servizi
+ * nel mirino, cornice dei settori, filo del metodo, lente dello studio.
  */
-import { gsap, ScrollTrigger, SplitText, Flip, $, $$, attesa, blocca, onPage, quandoEntra, ridotto, sblocca } from '../motore';
+import { gsap, ScrollTrigger, SplitText, Flip, $, $$, attesa, blocca, limita, onPage, quandoEntra, ridotto, sblocca, vai } from '../motore';
 import { FORO, LENTE } from '../../lib/marchio';
 import { entrataSala } from './sala';
 import { inCornice } from '../cornice';
@@ -128,20 +128,85 @@ onPage(() => {
   return fine;
 });
 
-// ---------------------------------------------------------------- servizi: il mazzo
+// ---------------------------------------------------------------- servizi: il mirino
+// Il quadro resta fermo, i nomi dei servizi gli scorrono dietro e dentro
+// diventano bianchi sulla foto (idea da CodegridPro, sul modello di Oryzo).
+// Una sola variabile, p da 0 a N-1, muove binari, foto e didascalia.
 onPage(() => {
-  const carte = $$('.carta');
-  if (!carte.length || ridotto()) return;
-  const cima = () => getComputedStyle(carte[0]!).top;
-  carte.forEach((c, k) => {
-    gsap.fromTo($('.foto img', c), { yPercent: -5 }, { yPercent: 5, ease: 'none', scrollTrigger: { trigger: c, start: 'top bottom', end: () => `top ${cima()}`, scrub: true, invalidateOnRefresh: true } });
-    const prof = carte.length - 1 - k;
-    if (!prof) return;
-    const st = { trigger: c, start: () => `top ${cima()}`, endTrigger: carte.at(-1)!, end: () => `top ${cima()}`, scrub: true, invalidateOnRefresh: true };
-    // le carte sotto si posano storte di poco, come stampe sul tavolo (idea dalle sticky cards di CodegridPro)
-    gsap.to(c, { scale: 1 - 0.06 * prof, y: -18 * prof, rotation: (k % 2 ? -1 : 1) * 1.6, ease: 'none', scrollTrigger: { ...st } });
-    gsap.to($('.faccia', c), { opacity: 0, ease: 'none', scrollTrigger: { ...st } });
+  const palco = $('[data-servizi-palco]');
+  if (!palco || ridotto()) return;
+  const quadro = $('[data-quadro]', palco)!;
+  const lente = $('[data-lente]', palco)!;
+  const foto = $('[data-lente-foto]', palco)!;
+  const binari = $$('[data-binario]', palco);
+  const imgs = $$<HTMLImageElement>('img', foto);
+  const voci = $$('[data-voce]', palco);
+  const N = voci.length;
+  if (N < 2 || !binari.length) return;
+
+  let centri: number[] = [];
+  let mezzo = 0;
+  const misura = () => {
+    const nomi = [...binari[0]!.children] as HTMLElement[];
+    centri = nomi.map((n) => n.offsetLeft + (n.offsetWidth - parseFloat(getComputedStyle(n).paddingRight)) / 2);
+    const q = { t: quadro.offsetTop, l: quadro.offsetLeft, w: quadro.offsetWidth, h: quadro.offsetHeight };
+    const W = palco.clientWidth;
+    const H = palco.clientHeight;
+    lente.style.clipPath = `inset(${q.t}px ${W - q.l - q.w}px ${H - q.t - q.h}px ${q.l}px)`;
+    Object.assign(foto.style, { left: `${q.l}px`, top: `${q.t}px`, width: `${q.w}px`, height: `${q.h}px` });
+    mezzo = q.l + q.w / 2;
+  };
+
+  const disegna = (p: number) => {
+    const i = Math.min(N - 2, Math.floor(p));
+    const c = centri[i]! + (centri[i + 1]! - centri[i]!) * (p - i);
+    binari.forEach((b) => { b.style.transform = `translate3d(${mezzo - c}px, 0, 0)`; });
+    // la foto k entra da destra mentre il suo nome arriva al centro
+    imgs.forEach((im, k) => {
+      const t = limita(p - (k - 1));
+      im.style.clipPath = k === 0 ? 'none' : `inset(0 0 0 ${(1 - t) * 100}%)`;
+      im.style.transform = `translate3d(${(1 - t) * 30}%, 0, 0) scale(1.15)`;
+    });
+  };
+
+  // la didascalia: esce quella di prima, entra quella di turno
+  const pezzi = voci.map((v) => $$('.cambia > *', v));
+  let attuale = -1;
+  const attiva = (k: number) => {
+    if (k === attuale) return;
+    const prima = attuale;
+    attuale = k;
+    voci.forEach((v, i) => v.classList.toggle('su', i === k));
+    if (prima < 0) { pezzi.forEach((p, i) => gsap.set(p, { yPercent: i === k ? 0 : 110 })); return; }
+    const verso = k > prima ? -1 : 1;
+    gsap.to(pezzi[prima]!, { yPercent: verso * 110, duration: 0.35, ease: 'power2.in', stagger: 0.03, overwrite: true });
+    gsap.fromTo(pezzi[k]!, { yPercent: -verso * 110 }, { yPercent: 0, duration: 0.8, ease: 'expo.out', stagger: 0.05, delay: 0.2, overwrite: true });
+  };
+
+  const stato = { p: 0 };
+  const segui = gsap.quickTo(stato, 'p', { duration: 0.45, ease: 'power3.out', onUpdate: () => { disegna(stato.p); attiva(Math.round(stato.p)); } });
+  misura();
+  disegna(0);
+  attiva(0);
+  const st = ScrollTrigger.create({
+    trigger: palco,
+    start: 'top top',
+    end: () => `+=${innerHeight * 4}`,
+    pin: true,
+    invalidateOnRefresh: true,
+    snap: { snapTo: 1 / (N - 1), duration: { min: 0.3, max: 0.9 }, delay: 0.08, ease: 'power2.inOut' },
+    onRefresh: () => { misura(); disegna(stato.p); },
+    onUpdate: (s) => segui(s.progress * (N - 1)),
   });
+
+  // da tastiera: il fuoco su un servizio porta il mirino lì
+  const offs = voci.map((v, i) => {
+    const a = $('.voce-titolo a', v)!;
+    const f = () => vai(st.start + ((st.end - st.start) * i) / (N - 1));
+    a.addEventListener('focus', f);
+    return () => a.removeEventListener('focus', f);
+  });
+  return () => { offs.forEach((f) => f()); st.kill(); };
 });
 
 // ---------------------------------------------------------------- settori: la cornice resta, i luoghi passano

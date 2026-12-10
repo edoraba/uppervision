@@ -30,7 +30,7 @@ da un **mini CMS** (testi, foto, video, lavori): il CMS si progetta dopo, ma la 
   Card, palette, caratteri, griglia, navigazione, movimento.
 - **Dal 10-12-2026 tutto è in Astro, anche la home.** Il lab (`prove/`) serve
   solo a mostrare opzioni al cliente e non entra più nell'immagine Docker.
-  Fatti: home completa (sala, lavori con filtri, servizi a mazzo, settori,
+  Fatti: home completa (sala, lavori con filtri, servizi nel mirino, settori,
   metodo, studio), testata con pannello di Servizi e Settori, menu a tende su
   telefono, piede a sipario, otturatore tra le pagine, pagina lavoro, 404.
   Servizi, settori, studio, contatti, privacy e cookie sono pagine "in

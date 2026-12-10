@@ -174,7 +174,8 @@ GSAP, reduced motion con un percorso a parte, misure ricalcolate al resize.
   dal centro e testo che entra da sinistra. Dal menu si salta alla sezione
   sotto la tenda chiusa, poi la tenda si riapre.
 - **Servizi a mazzo**: carte `sticky`, quelle sotto si rimpiccioliscono, salgono
-  e si spengono lasciando il bordo. Nessun pin.
+  e si spengono lasciando il bordo. Nessun pin. **Scartato il 10-12-2026**: il
+  cliente non lo voleva, impianto troppo comune. Sostituito dal mirino (sotto).
 
 
 ### Secondo giro di sorgenti (10-12-2026)
@@ -190,5 +191,27 @@ Astro riscritti, non copiati: Lenis unico sul ticker, niente
 | `cg-push-over-overlay-menu` | menu su telefono: il foglio scende e spinge giù la pagina, righe che calano dietro la maschera. Sostituisce le tende |
 | `cg-karim-saab-scroll-animation` | Studio della home: provini che salgono davanti al titolo, poi la maschera si apre. La maschera è il marchio vero, non una forma qualsiasi |
 | `codegrid-3d-parallax-footer` | piede: parallasse più forte e marchio che segue il puntatore. Niente Three.js né modello 3D: il marchio in SVG basta |
-| `codegrid-sticky-cards-js` | mazzo dei servizi: le carte sotto si posano storte di 1.6 gradi. Niente pin: restano `sticky` in CSS |
+| `codegrid-sticky-cards-js` | mazzo dei servizi: le carte sotto si posano storte di 1.6 gradi. **Tolto il 10-12-2026** insieme al mazzo, vedi sotto |
 | `codegrid-jeskojets-scroll-animation` | sala: quando la cornice si apre, il mirino corre agli angoli dello schermo, come passare attraverso la finestra |
+
+### Servizi nel mirino (10-12-2026)
+
+Il mazzo di carte non piaceva. Tre prove nel lab, sul fondo della home vera:
+`prove/servizi-lamelle.html` (cinque strisce di foto, quella aperta passa da
+un servizio all'altro), `prove/servizi-mirino.html` e
+`prove/servizi-quinte.html` (una foto a tutto schermo per servizio, la
+successiva sale come un sipario). **Scelta la B, il mirino.**
+
+Il palco si ferma, al centro resta un mirino fisso. I nomi dei cinque servizi
+gli scorrono dietro in grande, scuri sul fondo chiaro e bianchi dentro il
+mirino, dove si vede la foto del servizio di turno che entra da destra. Sotto,
+la didascalia (numero, famiglia, testo, voci, link) cambia con il nome.
+Scorrimento agganciato a un servizio alla volta. Idea dal video CodegridPro
+"Peeking Through a Camera Lens" (sito Oryzo, Site of the Day), riscritta senza
+il sorgente: si può chiedere al cliente se serve rifinire il movimento.
+
+In Astro: `src/components/home/Servizi.astro`, stili in `home.css`
+(`.mirino-*`, `.voce-*`), modulo "servizi: il mirino" in
+`src/scripts/home/home.ts`. Senza movimento la sezione è un elenco con foto.
+La sezione passa da fondo scuro a fondo chiaro: la testata non va più in
+modalità notte sopra i servizi, solo sopra il piede.

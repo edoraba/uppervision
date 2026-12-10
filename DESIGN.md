@@ -68,7 +68,7 @@ Il colore lo portano le foto: l'interfaccia resta in due toni.
 - 12 colonne (`.griglia`), margine `--m` 16-32px, gutter `--g` 10-20px.
 - Etichetta di sezione sempre nelle colonne 1-3, contenuto da 4 o 5 in poi:
   è la colonna "didascalia" che tiene insieme tutte le pagine.
-- Ritmo variato: sala a tutto schermo, provini in griglia, mazzo di carte,
+- Ritmo variato: sala a tutto schermo, provini in griglia, servizi nel mirino,
   elenco con cornice fissa, quattro colonne del metodo, palco dello studio
   con la lente, piede scuro. Mai due sezioni di fila con lo stesso impianto.
 - Forma: **angoli vivi ovunque**, raggio zero. L'unico tondo è il marchio.
@@ -81,7 +81,8 @@ SALA        [etich.]  [ ------ cornice 3:2 con mirino ------ ] [prov][prov]
 LAVORI      [etich.]  Titolo grande con accento         [Tutti i lavori]
             filtri: Tutti 12  Rilievo e misura 4  Immagine e racconto 8
             [prov] [prov] [prov]  /  [prov] [prov] [prov] ...
-SERVIZI     [titolo + testo, sticky]   [carta][carta][carta] a mazzo
+SERVIZI     palco fermo: mirino al centro, i nomi dei servizi gli passano
+            dietro (bianchi dentro, sulla foto); didascalia che cambia sotto
 SETTORI     [etich.] riga, riga, riga, riga ...        [cornice sticky]
 METODO      titolo centrato su 8 colonne
             01 ──── 02 ──── 03 ──── 04   (linea ciano che avanza)
@@ -120,7 +121,7 @@ Decisa dopo la ricerca del 10-12-2026 (sintesi in [docs/RICERCA.md](docs/RICERCA
   la pagina si solleva e il piede resta sotto, il marchio ruota a fuoco e
   poi segue il puntatore inclinandosi, come un obiettivo che cerca
   l'inquadratura.
-- **Testata sopra il buio**: sulle sezioni `data-notte` (servizi, piede)
+- **Testata sopra il buio**: sulle sezioni `data-notte` (oggi solo il piede)
   la testata passa a fondo scuro e testo chiaro.
 
 ## Movimento

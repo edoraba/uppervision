@@ -1,36 +1,52 @@
 ---
 /**
- * I servizi come un mazzo: carte sticky che si posano una sull'altra; quelle
- * sotto si rimpiccioliscono e lasciano il bordo. Idea da CodegridPro
- * (discovermarket), riscritta. Ogni carta porta alla pagina del servizio.
+ * I servizi nel mirino: il quadro resta fermo al centro, i nomi dei cinque
+ * servizi gli scorrono dietro e dentro diventano bianchi sulla foto. Idea da
+ * CodegridPro ("Peeking Through a Camera Lens", sul modello di Oryzo),
+ * riscritta e scelta nel lab il 10-12-2026 (prove/servizi-mirino.html).
+ *
+ * L'elenco `.mirino-servizi` è il contenuto vero: senza movimento è un elenco
+ * con le foto, con il movimento diventa la didascalia del servizio di turno.
+ * Binari e foto della lente sono decorazione, nascosta ai lettori di schermo.
  */
 import { FOTO, sorgenti } from '../../dati/foto';
 import { FAMIGLIE, due, percorso, servizi, titoloServizio } from '../../lib/contenuti';
+
+const tutti = servizi();
+const N = tutti.length;
+const nomi = tutti.map((s) => titoloServizio(s));
 ---
-<section class="servizi" id="servizi" aria-labelledby="servizi-titolo" data-notte>
-  <div class="griglia">
-    <div class="capo">
+<section class="servizi" id="servizi" aria-labelledby="servizi-titolo" data-servizi>
+  <div class="servizi-palco" data-servizi-palco>
+    <div class="servizi-capo griglia">
       <p class="etichetta">Servizi</p>
-      <h2 id="servizi-titolo" data-righe>Cinque modi di <em>guardare</em> un luogo.</h2>
-      <p class="nota">Dalla ripresa per un marchio al rilievo per il progetto: stessa squadra, stesso occhio da architetti.</p>
+      <h2 id="servizi-titolo">Cinque modi di <em>guardare</em> un luogo.</h2>
       <a class="vedi" href={percorso.servizi}>Tutti i servizi</a>
     </div>
-    <div class="mazzo" data-mazzo>
-      {servizi().map((s, k) => (
-        <article class="carta">
-          <a class="faccia" href={percorso.servizio(s.slug)}>
-            <div class="foto"><img src={sorgenti(s.foto, 1600).src} srcset={sorgenti(s.foto, 1600).srcset} sizes="(min-width: 821px) 48vw, 100vw" alt={FOTO[s.foto].alt} loading="lazy" decoding="async" /></div>
-            <div class="testo">
-              <p class="num">{due(k + 1)}</p>
-              <h3 set:html={titoloServizio(s)} />
-              <p class="desc">{s.descrizione}</p>
-              <p class="famiglia">{FAMIGLIE[s.famiglia].titolo}</p>
-              <ul>{s.voci.map((v) => <li>{v}</li>)}</ul>
-              <span class="apri-carta" aria-hidden="true"><span class="rotola"><span>Scopri il servizio</span><span>Scopri il servizio</span></span><i class="freccia"></i></span>
-            </div>
-          </a>
-        </article>
-      ))}
+
+    <div class="mirino-binario" data-binario aria-hidden="true">{nomi.map((n) => <span set:html={n} />)}</div>
+    <div class="mirino-lente" data-lente aria-hidden="true">
+      <div class="mirino-foto" data-lente-foto>
+        {tutti.map((s) => <img src={sorgenti(s.foto, 1600).src} srcset={sorgenti(s.foto, 1600).srcset} sizes="(min-width: 821px) 34vw, 72vw" alt="" loading="lazy" decoding="async" />)}
+      </div>
+      <div class="mirino-binario mirino-chiaro" data-binario>{nomi.map((n) => <span set:html={n} />)}</div>
     </div>
+    <div class="mirino-quadro" data-quadro aria-hidden="true"><div class="mirino"><i></i><i></i><i></i><i></i></div></div>
+
+    <ol class="mirino-servizi" data-voci>
+      {tutti.map((s, k) => (
+        <li class="voce-servizio griglia" data-voce>
+          <div class="voce-foto"><img src={sorgenti(s.foto, 1600).src} srcset={sorgenti(s.foto, 1600).srcset} sizes="(min-width: 821px) 50vw, 100vw" alt={FOTO[s.foto].alt} loading="lazy" decoding="async" /></div>
+          <div class="voce-segno">
+            <p class="cambia"><span class="voce-num"><b>{due(k + 1)}</b> / {due(N)}</span></p>
+            <p class="cambia"><span class="voce-famiglia">{FAMIGLIE[s.famiglia].titolo}</span></p>
+          </div>
+          <h3 class="voce-titolo"><a href={percorso.servizio(s.slug)} set:html={titoloServizio(s)} /></h3>
+          <p class="voce-desc cambia"><span>{s.descrizione}</span></p>
+          <div class="voce-voci cambia"><ul>{s.voci.map((v) => <li>{v}</li>)}</ul></div>
+          <p class="voce-apri cambia"><span><a class="vedi" href={percorso.servizio(s.slug)} tabindex="-1" aria-hidden="true">Scopri il servizio</a></span></p>
+        </li>
+      ))}
+    </ol>
   </div>
 </section>

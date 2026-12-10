@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Lab Servizi A: Lamelle</title>
+<link href="https://api.fontshare.com/v2/css?f[]=switzer@300,400&display=swap" rel="stylesheet" />
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="comune.css" />
+<link rel="stylesheet" href="servizi.css" />
+<style>
+  .sv { position: relative; background: var(--notte); color: var(--notte-testo); }
+  .palco { height: 100svh; display: grid; grid-template-rows: auto 1fr; row-gap: clamp(18px, 3vh, 32px); padding: calc(76px + 2vh) 0 var(--m); }
+  .capo { align-items: end; }
+  .capo .etichetta { grid-column: 1 / 4; color: var(--notte-grigio); }
+  .capo h2 { grid-column: 4 / 10; font-weight: 300; font-size: var(--t-l); line-height: 1.02; letter-spacing: -0.045em; }
+  .capo h2 em { color: var(--ghiaccio); }
+  .capo .vedi { grid-column: 11 / 13; justify-self: end; }
+  .lame { position: relative; margin-inline: var(--m); }
+  .lama { position: absolute; inset: 0; display: block; color: inherit; will-change: clip-path; }
+  .lama-foto { position: absolute; inset: 0; overflow: hidden; background: var(--notte-2); }
+  .lama-foto img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; will-change: transform; }
+  .lama-foto::after { content: ''; position: absolute; inset: 0; background: linear-gradient(to top, rgb(10 10 9 / 0.78), rgb(10 10 9 / 0.05) 55%, rgb(10 10 9 / 0.25)); }
+  .lama-segno { position: absolute; left: 0; top: 0; display: flex; gap: 14px; padding: 14px 16px; will-change: transform; }
+  .lama-segno .num { color: #fff; }
+  .lama-nome { position: absolute; left: 0; bottom: 0; padding: 16px; font-weight: 300; font-size: var(--t-m); letter-spacing: -0.03em; white-space: nowrap; writing-mode: vertical-rl; will-change: transform, opacity; }
+  .lama-testo { position: absolute; left: 0; bottom: 0; width: min(520px, 38vw); padding: 24px; display: grid; gap: 14px; will-change: transform, opacity; }
+  .lama-testo .fam { color: var(--ghiaccio); }
+  .lama-testo h3 { font-weight: 300; font-size: var(--t-xl); line-height: 0.98; letter-spacing: -0.05em; }
+  .lama-testo p { font-size: var(--t-testo); line-height: 1.5; color: #dedcd6; max-width: 44ch; }
+  .lama-testo ul { display: flex; flex-wrap: wrap; gap: 4px 18px; color: #bdbcb6; }
+  .lama-testo .vedi { justify-self: start; margin-top: 6px; }
+  .lama:focus-visible { outline: 1px solid #fff; outline-offset: -6px; }
+  @media (max-width: 820px) {
+    .capo h2 { grid-column: 1 / -1; margin-top: 10px; }
+    .capo .etichetta { grid-column: 1 / -1; }
+    .capo .vedi { display: none; }
+    .lama-nome { writing-mode: horizontal-tb; left: auto; right: 0; top: 0; bottom: auto; padding: 12px 16px; font-size: 20px; }
+    .lama-testo { width: 100%; padding: 18px; gap: 10px; }
+    .lama-testo h3 { font-size: 34px; }
+    .lama-testo p { font-size: 15px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .palco { height: auto; }
+    .lame { display: grid; gap: 8px; }
+    .lama { position: relative; aspect-ratio: 16 / 9; }
+    .lama-nome { display: none; }
+  }
+</style>
+<script src="vendor/gsap.min.js" defer></script>
+<script src="vendor/ScrollTrigger.min.js" defer></script>
+<script src="vendor/CustomEase.min.js" defer></script>
+<script type="module" src="servizi-lamelle.js"></script>
+</head>
+<body>
+<main>
+  <section class="sv" id="servizi" aria-labelledby="sv-titolo">
+    <p class="nota-lab"><b>A. Lamelle.</b> Cinque strisce come le lamelle dell'otturatore. Scorrendo, ogni servizio si prende lo spazio; un clic su una striscia ci porta lì. Su telefono le strisce sono orizzontali.</p>
+    <div class="palco" data-palco>
+      <div class="capo griglia">
+        <p class="etichetta">Servizi</p>
+        <h2 id="sv-titolo">Cinque modi di <em>guardare</em> un luogo.</h2>
+        <a class="vedi" href="#">Tutti i servizi <i class="freccia"></i></a>
+      </div>
+      <div class="lame" data-lame></div>
+    </div>
+  </section>
+</main>
+</body>
+</html>
