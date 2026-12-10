@@ -1,6 +1,6 @@
 /**
  * Il telaio di ogni pagina: testata, pannello di Servizi e Settori, menu a
- * tende, piede a sipario, titoli che salgono. Tutto registrato con onPage.
+ * tende, piede, titoli che salgono. Tutto registrato con onPage.
  */
 import { gsap, ScrollTrigger, SplitText, $, $$, attesa, blocca, onPage, puntatore, ridotto, sblocca, vai } from './motore';
 import { inCornice } from './cornice';
@@ -284,45 +284,59 @@ onPage(() => {
   };
 });
 
-// ---------------------------------------------------------------- piede a sipario
+// ---------------------------------------------------------------- piede: l'ultima inquadratura
 onPage(() => {
   const piede = $('[data-piede]');
   if (!piede) return;
-  const pagina = $('[data-pagina]')!;
-  // il sipario funziona solo se il piede sta tutto nello schermo
-  const misura = () => { piede.classList.toggle('sipario', piede.offsetHeight <= innerHeight && innerWidth > 820); };
-  misura();
-  addEventListener('resize', misura);
   const torna = $('[data-su]', piede);
   const su = () => vai(0);
   torna?.addEventListener('click', su);
-  const fine = () => { removeEventListener('resize', misura); torna?.removeEventListener('click', su); };
+  const fine = () => torna?.removeEventListener('click', su);
   if (ridotto()) return fine;
 
-  // il marchio disegnato mette a fuoco: gli anelli girano in versi opposti fino al loro posto
-  const dI = $$('[data-disegno] .interno', piede);
-  const dE = $$('[data-disegno] .esterno', piede);
-  // si gira con la proprietà CSS `rotate` attorno al centro del disegno (telaio.css):
-  // con svgOrigin GSAP sbagliava il centro e i pezzi volavano sopra i link del piede
-  gsap.timeline({ scrollTrigger: { trigger: pagina, start: 'bottom bottom', end: () => `+=${piede.offsetHeight}`, scrub: 1, invalidateOnRefresh: true } })
-    .fromTo(dI, { '--giro': '-150deg' }, { '--giro': '0deg', ease: 'none' }, 0)
-    .fromTo(dE, { '--giro': '150deg' }, { '--giro': '0deg', ease: 'none' }, 0)
-    .fromTo($('[data-piede-dentro]', piede), { yPercent: -30 }, { yPercent: 0, ease: 'none' }, 0);
-  if (!puntatore()) return fine;
+  const quadro = $('[data-piede-quadro]', piede)!;
+  const tacche = $$('[data-piede-mirino] i', piede);
+  // il mirino si apre: dalla cornice di una foto del sito a tutta larghezza,
+  // e finisce quando la foto sta tutta nello schermo
+  const apri = gsap.timeline({
+    // si ricalcola dopo le sezioni bloccate della pagina, che allungano tutto quello che sta sotto
+    scrollTrigger: { trigger: quadro, start: 'top bottom', end: 'bottom bottom', scrub: 1, invalidateOnRefresh: true, refreshPriority: -1 },
+    defaults: { ease: 'power2.inOut' },
+  });
+  apri.fromTo($('[data-piede-foto]', piede), { clipPath: 'inset(16% 22% 16% 22%)' }, { clipPath: 'inset(0% 0% 0% 0%)' }, 0)
+    .fromTo($('[data-piede-img]', piede), { scale: 1.35 }, { scale: 1 }, 0);
+  tacche.forEach((t, k) => {
+    apri.fromTo(t, { x: () => (k % 2 ? -1 : 1) * quadro.offsetWidth * 0.22, y: () => (k < 2 ? 1 : -1) * quadro.offsetHeight * 0.16 }, { x: 0, y: 0 }, 0);
+  });
 
-  // il marchio segue il puntatore, come un obiettivo che cerca l'inquadratura
-  const svg = $('[data-disegno] svg', piede)!;
-  gsap.set(svg, { transformPerspective: 900, transformOrigin: '50% 50%' });
-  const rx = gsap.quickTo(svg, 'rotationX', { duration: 1.4, ease: 'power3.out' });
-  const ry = gsap.quickTo(svg, 'rotationY', { duration: 1.4, ease: 'power3.out' });
-  const muovi = (e: PointerEvent) => {
-    rx(-((e.clientY / innerHeight) * 2 - 1) * 12);
-    ry(((e.clientX / innerWidth) * 2 - 1) * 18);
-  };
-  const lascia = () => { rx(0); ry(0); };
-  piede.addEventListener('pointermove', muovi);
-  piede.addEventListener('pointerleave', lascia);
-  return () => { fine(); piede.removeEventListener('pointermove', muovi); piede.removeEventListener('pointerleave', lascia); };
+  // i testi stanno sopra la foto: entrano solo a foto aperta e se ne vanno prima
+  // che si richiuda, così il bordo della foto non taglia mai le lettere.
+  // La maschera delle righe è più alta della riga: non taglia gambe e accenti.
+  const invito = $('[data-piede-invito]', piede)!;
+  const split = SplitText.create(invito, { type: 'lines', mask: 'lines' });
+  split.masks.forEach((m) => Object.assign((m as HTMLElement).style, { paddingBlock: '0.14em', marginBlock: '-0.14em' }));
+  // stati di partenza espliciti: un from() dentro una timeline legata allo
+  // scorrimento perde il suo stato al ricalcolo di ScrollTrigger
+  const voci = [$('[data-piede-voce]', piede)!, $('[data-piede-dida]', piede)!];
+  const azioni = $$('[data-piede-azioni] > *', piede);
+  gsap.set(split.lines, { yPercent: 130 });
+  gsap.set(voci, { autoAlpha: 0 });
+  gsap.set(azioni, { y: 16, autoAlpha: 0 });
+  const testi = gsap.timeline({
+    paused: true,
+    scrollTrigger: { trigger: quadro, start: 'bottom bottom+=2', toggleActions: 'play none none reverse', refreshPriority: -1 },
+    defaults: { ease: 'expo.out' },
+  });
+  testi.to(split.lines, { yPercent: 0, duration: 1.3, stagger: 0.08 }, 0)
+    .to(voci, { autoAlpha: 1, duration: 0.8 }, 0)
+    .to(azioni, { y: 0, autoAlpha: 1, duration: 1, stagger: 0.08 }, 0.2);
+  const colonne = $$('[data-piede-mappa] .col', piede);
+  gsap.set(colonne, { y: 20, autoAlpha: 0 });
+  gsap.to(colonne, {
+    y: 0, autoAlpha: 1, duration: 1.1, ease: 'expo.out', stagger: 0.06,
+    scrollTrigger: { trigger: $('[data-piede-mappa]', piede), start: 'top 92%', once: true, refreshPriority: -1 },
+  });
+  return () => { fine(); split.revert(); };
 });
 
 // ---------------------------------------------------------------- titoli che salgono riga per riga
@@ -332,7 +346,10 @@ onPage(() => {
   $$('[data-righe]').forEach((el) => {
     const s = SplitText.create(el, { type: 'lines', mask: 'lines' });
     split.push(s);
-    gsap.from(s.lines, { yPercent: 105, duration: 1.4, ease: 'expo.out', stagger: 0.1, scrollTrigger: { trigger: el, start: 'top 88%', once: true } });
+    // la maschera è alta quanto la riga: con l'interlinea stretta dei titoli taglierebbe
+    // le gambe di g e p e gli accenti. Si allarga sopra e sotto senza spostare nulla.
+    s.masks.forEach((m) => Object.assign((m as HTMLElement).style, { paddingBlock: '0.14em', marginBlock: '-0.14em' }));
+    gsap.from(s.lines, { yPercent: 130, duration: 1.4, ease: 'expo.out', stagger: 0.1, scrollTrigger: { trigger: el, start: 'top 88%', once: true } });
   });
   return () => split.forEach((s) => s.revert());
 });

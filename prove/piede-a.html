@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Lab Piede A: Ultima inquadratura</title>
+<link href="https://fonts.googleapis.com/css2?family=Host+Grotesk:wght@300..500&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="comune.css" />
+<link rel="stylesheet" href="piedi.css" />
+<style>
+  /* A. Il piede è l'ultima foto del sito: il mirino si apre a tutta larghezza
+     e dentro c'è l'invito. Sotto, su fondo chiaro, la mappa e la riga legale. */
+  .pa { position: relative; padding-top: clamp(20px, 4vh, 40px); }
+  .pa-quadro { position: relative; margin-inline: var(--m); height: min(calc(100svh - 2 * var(--m)), 980px); color: #fff; }
+  .pa-foto { position: absolute; inset: 0; overflow: hidden; background: #2a2a27; }
+  .pa-foto img { width: 100%; height: 100%; object-fit: cover; }
+  .pa-foto::after { content: ''; position: absolute; inset: 35% 0 0; background: linear-gradient(to top, rgb(10 10 9 / 0.62), rgb(10 10 9 / 0)); }
+  .pa-quadro > .mirino { color: var(--inchiostro); }
+  .pa-dida { position: absolute; top: 22px; left: 24px; right: 24px; display: flex; justify-content: space-between; font-size: var(--t-ui); text-shadow: 0 1px 10px rgb(10 10 9 / 0.4); }
+  .pa-sopra { position: absolute; inset: auto 0 0; padding: 0 24px 26px; display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: var(--g); align-items: end; row-gap: 26px; }
+  .pa-sopra .etichetta { grid-column: 1 / -1; color: rgb(255 255 255 / 0.75); }
+  .pa-invito { grid-column: 1 / 9; font-weight: 300; font-size: clamp(44px, 6.4vw, 118px); line-height: 0.98; letter-spacing: -0.045em; text-wrap: balance; }
+  .pa-invito em { color: var(--ghiaccio); }
+  .pa-azioni { grid-column: 9 / 13; justify-self: end; display: grid; justify-items: end; gap: 14px; }
+  .pa-bottone { display: inline-flex; align-items: center; gap: 12px; min-height: 52px; padding: 0 22px; background: #fff; color: var(--inchiostro); font-size: 16px; letter-spacing: -0.01em; transition: background 0.4s, color 0.4s; }
+  .pa-bottone .icona { width: 18px; height: 18px; transition: translate 0.6s var(--dolce); }
+  .pa-bottone:active { scale: 0.98; }
+  .pa-mail { font-size: var(--t-m); font-weight: 300; letter-spacing: -0.02em; padding-bottom: 3px; background: linear-gradient(currentColor 0 0) left bottom / 100% 1px no-repeat; transition: background-size 0.6s var(--dolce); }
+  @media (hover: hover) {
+    .pa-bottone:hover { background: var(--ghiaccio); }
+    .pa-bottone:hover .icona { translate: 4px 0; }
+    .pa-mail:hover { background-size: 0% 1px; background-position: right bottom; }
+  }
+
+  .pa-mappa { padding-top: clamp(56px, 9vh, 110px); row-gap: 36px; }
+  .pa-col { grid-column: span 3; display: grid; align-content: start; gap: 8px; font-size: 15px; line-height: 1.45; font-style: normal; }
+  .pa-col ul { display: grid; gap: 2px; }
+  .pa-col a { display: inline-block; padding: 2px 0; transition: color 0.3s; }
+  @media (hover: hover) { .pa-col a:hover { color: var(--grigio); } }
+  .pa-col .gruppo + .gruppo { margin-top: 14px; }
+  .pa-col p + p { margin-top: 6px; }
+  .pa-social { display: flex; flex-wrap: wrap; gap: 4px 16px; }
+  .pa-legale { margin-top: clamp(56px, 9vh, 100px); padding-block: 18px 24px; border-top: 1px solid var(--filo); margin-inline: var(--m); padding-inline: 0; color: var(--grigio); }
+  .pa-legale > * { grid-column: span 3; }
+  .pa-legale .legali { display: flex; gap: 18px; }
+  .pa-legale .su { justify-self: end; display: inline-flex; align-items: center; gap: 8px; }
+  @media (hover: hover) { .pa-legale a:hover, .pa-legale .su:hover { color: var(--inchiostro); } }
+
+  @media (max-width: 820px) {
+    .pa-quadro { height: 84svh; }
+    .pa-sopra { padding: 0 18px 20px; }
+    .pa-invito, .pa-azioni { grid-column: 1 / -1; }
+    .pa-invito { font-size: 44px; }
+    .pa-azioni { justify-self: start; justify-items: start; }
+    .pa-dida { left: 18px; right: 18px; top: 18px; }
+    .pa-col { grid-column: span 6; }
+    .pa-legale > * { grid-column: span 6; }
+    .pa-legale { row-gap: 8px; }
+    .pa-legale .su { justify-self: start; }
+  }
+</style>
+<script src="vendor/gsap.min.js" defer></script>
+<script src="vendor/ScrollTrigger.min.js" defer></script>
+<script src="vendor/CustomEase.min.js" defer></script>
+<script src="vendor/SplitText.min.js" defer></script>
+<script type="module" src="piede-a.js"></script>
+</head>
+<body>
+<footer class="pa" id="piede">
+  <div class="nota-lab"><b>A. Ultima inquadratura.</b> Il piede è l'ultima foto del sito: il mirino si apre fino a tutta larghezza e dentro c'è l'invito, con il preventivo in primo piano. Sotto, su fondo chiaro, la mappa del sito. Riferimenti: Anotherkind Architects (Awwwards), Terrafirma (footer.design).</div>
+  <div class="pa-quadro" data-quadro>
+    <div class="pa-foto" data-foto><img alt="" data-img /></div>
+    <div class="mirino" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+    <p class="pa-dida" data-dida><span>Laguna, Veneto</span><span>Riprese aeree e video</span></p>
+    <div class="pa-sopra">
+      <p class="etichetta">Contatti</p>
+      <h2 class="pa-invito" data-invito>Raccontateci <em>il luogo</em> da guardare.</h2>
+      <div class="pa-azioni">
+        <a class="pa-bottone" href="#"><span class="rotola"><span>Chiedi un preventivo</span><span aria-hidden="true">Chiedi un preventivo</span></span><span data-freccia></span></a>
+        <a class="pa-mail" href="#">info@uppervision.it</a>
+      </div>
+    </div>
+  </div>
+  <nav class="pa-mappa griglia" aria-label="Mappa del sito" data-mappa></nav>
+  <div class="pa-legale griglia">
+    <p>© 2026 Uppervision, Torino</p>
+    <p>P. IVA 11123700012</p>
+    <p class="legali"><a href="#">Privacy</a><a href="#">Cookie</a></p>
+    <button class="su" type="button" data-su>Torna su <span data-freccia-su></span></button>
+  </div>
+</footer>
+</body>
+</html>

@@ -369,7 +369,8 @@ html:not(.js) .sfera-dida, html:not(.js) .sfera-velo { display: none; }
   .voce-foto, .voce-segno, .voce-titolo, .voce-desc, .voce-voci, .voce-apri { grid-column: 1 / -1; }
   .voce-foto { grid-row: auto; margin-bottom: 8px; }
   .voce-titolo { font-size: 34px; }
-  .metodo .apri { margin-bottom: 40px; }
+  /* almeno quanto la fascia che la colonna ferma dipinge sopra di sé (box-shadow sotto): non copre il titolo */
+  .metodo .apri { margin-bottom: calc(var(--testa) + 24px); }
   .quaderno-lato { grid-column: 1 / -1; top: var(--testa); height: 46svh; z-index: 2; background: var(--fondo); padding-bottom: 14px; box-shadow: 0 calc(-1 * var(--testa)) 0 0 var(--fondo); }
   .fasi { grid-column: 1 / -1; }
   .fase { min-height: 54svh; grid-template-columns: 3em minmax(0, 1fr); row-gap: 16px; }

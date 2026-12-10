@@ -34,7 +34,8 @@ Screenshot:  la cornice a metà passaggio, la casa nel verde che esce e il diseg
 ```
 
 Il marchio (il quarto d'anello ciano) è l'obiettivo: apre il sito nel
-caricamento, torna disegnato in grande nel piede.
+caricamento. Il piede chiude con l'ultima inquadratura: una foto che si apre
+dal mirino a tutta larghezza.
 
 ## Palette
 
@@ -45,7 +46,7 @@ caricamento, torna disegnato in grande nel piede.
 | Grigio | `--grigio` | `#6f6e69` | etichette, didascalie (AA sul fondo) |
 | Filo | `--filo` | `#dcdad3` | righe e divisori |
 | Vuoto | `--vuoto` | `#e7e5df` | fondo delle foto mentre caricano |
-| Notte | `--notte` | `#141413` | piede e menu, la sola parte scura |
+| Notte | `--notte` | `#141413` | menu su telefono, la sola parte scura |
 | Ciano | `--ciano` | `#26b4e9` | il colore del marchio, usato quasi solo nel marchio e nella linea del metodo |
 | Ghiaccio | `--ghiaccio` | `#b9e5f8` | selezione del testo |
 
@@ -77,7 +78,7 @@ Il colore lo portano le foto: l'interfaccia resta in due toni.
 - Ritmo variato: sala a tutto schermo, provini in griglia, servizi nel mirino,
   elenco con cornice fissa, il quaderno del metodo (foto ferma, fasi che
   scorrono), palco dello studio
-  con la lente, piede scuro. Mai due sezioni di fila con lo stesso impianto.
+  con la lente, piede che si apre a foto piena. Mai due sezioni di fila con lo stesso impianto.
 - Forma: **angoli vivi ovunque**, raggio zero. L'unico tondo è il marchio.
 
 ## Composizione della home
@@ -102,8 +103,9 @@ STUDIO      palco fissato: "Prima architetti, poi piloti." al centro,
             i provini salgono davanti, il marchio si apre come lente
             su una foto a tutto schermo, il manifesto si accende sopra
             2010 | Architetti | BLK360   ·  clienti in testo
-PIEDE       Raccontateci il luogo da guardare.          (marchio grande, tagliato)
-            mappa del sito in quattro colonne  ·  legale
+PIEDE       foto a tutta larghezza nel mirino, didascalia del lavoro in alto
+            Raccontateci il luogo da guardare.     [Chiedi un preventivo]
+            (su fondo chiaro) mappa del sito in quattro colonne  ·  legale
 ```
 
 ## Pagine interne
@@ -199,14 +201,28 @@ Decisa dopo la ricerca del 10-12-2026 (sintesi in [docs/RICERCA.md](docs/RICERCA
   delle voci si aprono dal centro. Se una sezione è fissata (pin) la pagina
   resta ferma e il foglio le scende sopra. Servizi e Settori a fisarmonica,
   in fondo mail, telefono e social. Fuoco intrappolato, Esc chiude.
-- **Piede**: frase d'invito che cambia per pagina (`invito` di `Base`),
-  azione principale, mappa del sito con la stessa tassonomia del pannello,
-  indirizzo, telefoni, social, riga legale. Su schermi larghi è un sipario:
-  la pagina si solleva e il piede resta sotto, il marchio ruota a fuoco e
-  poi segue il puntatore inclinandosi, come un obiettivo che cerca
-  l'inquadratura.
+- **Piede: l'ultima inquadratura** (scelto il 10-12-2026 tra tre prove,
+  `prove/piede-a.html`; scartati l'indice e la firma col nome a tutta
+  larghezza). La foto di un lavoro (oggi la laguna) parte nella cornice del
+  mirino e, scorrendo, si apre fino a riempire il riquadro: clip, foto che si
+  assesta da 1.35, tacche che vanno agli angoli. Dentro, su due veli scuri,
+  la didascalia che porta al lavoro, la frase d'invito che cambia per pagina
+  (`invito` di `Base`), il preventivo come bottone bianco e la mail. Sotto,
+  su fondo chiaro, la mappa del sito con la stessa tassonomia del pannello,
+  recapiti, social e riga legale. Niente più sipario scuro né marchio
+  disegnato.
+- **I testi sopra una foto che si apre entrano solo a foto aperta** e se ne
+  vanno prima che si richiuda: il bordo del clip non deve mai tagliare le
+  lettere. Le maschere delle righe (SplitText `mask: 'lines'`) sono più alte
+  della riga di 0.14em sopra e sotto, con margine negativo uguale: con
+  l'interlinea stretta dei titoli tagliavano gambe e accenti.
+- **Nomi di classe**: il prefisso `p-` è condiviso da pannello (`.p-foto`),
+  pagine legali (`.p-legale`) e piede. Prima di aggiungerne uno, cercarlo in
+  tutto `src/`: due collisioni hanno rotto il piede (la foto usciva dal
+  riquadro, la riga legale aveva 90px in più). Lo stesso per `.recapiti`, che è
+  anche la colonna della pagina Contatti: nel piede si chiama `.p-recapiti`.
 - **Testata sempre chiara**: quando ricompare ha sempre il fondo chiaro,
-  anche sopra il piede scuro. Il passaggio a fondo scuro sulle sezioni
+  sopra qualunque sezione. Il passaggio a fondo scuro sulle sezioni
   `data-notte` è stato tolto il 10-12-2026: a volte restava acceso in mezzo
   alla pagina e la testata ricompariva scura.
 

@@ -1,12 +1,13 @@
 ---
 /**
- * Il piede: il finale di ogni pagina. Sta fermo sotto la pagina e si scopre
- * quando la pagina sale (sipario), il marchio disegnato mette a fuoco mentre
- * si scopre. Sopra l'invito e le due azioni, poi la mappa del sito con le due
- * tassonomie, i recapiti e la riga legale.
+ * Il piede: l'ultima inquadratura del sito. Una foto di un lavoro si apre dal
+ * mirino fino a tutta larghezza e dentro c'è l'invito, con il preventivo in
+ * primo piano. Sotto, su fondo chiaro, la mappa del sito con le due
+ * tassonomie, i recapiti e la riga legale. Scelto il 10-12-2026 dal lab
+ * (prove/piede-a.html), movimento in src/scripts/telaio.ts.
  */
-import { FAMIGLIE, STUDIO, percorso, serviziPerFamiglia, settori, nomeServizio, type Famiglia } from '../../lib/contenuti';
-import { marchioSVG } from '../../lib/marchio';
+import { FAMIGLIE, STUDIO, lavoro, percorso, serviziPerFamiglia, servizio, settori, nomeServizio, type Famiglia } from '../../lib/contenuti';
+import { FOTO, sorgenti } from '../../dati/foto';
 import Icona from '../Icona.astro';
 
 interface Props {
@@ -16,57 +17,68 @@ interface Props {
 const { invito = 'Raccontateci <em>il luogo</em> da guardare.' } = Astro.props;
 const anno = new Date().getFullYear();
 const { sede } = STUDIO;
+// la foto è quella di un lavoro: la didascalia porta lì
+const scatto = lavoro('laguna')!;
+const fatto = servizio(scatto.servizio)!;
+const foto = sorgenti(scatto.foto, 2400);
 ---
 <footer class="piede" data-piede>
-  <div class="piede-dentro" data-piede-dentro>
-    <div class="p-alto griglia">
-      <p class="etichetta">Contatti</p>
-      <h2 class="invito" data-righe set:html={invito} />
-      <div class="disegno" data-disegno aria-hidden="true" set:html={marchioSVG({ tratto: 'currentColor' })} />
-      <div class="azioni">
-        <a class="grande" href={percorso.contatti}>
+  <div class="p-quadro" data-piede-quadro>
+    <div class="p-scatto" data-piede-foto>
+      <img src={foto.src} srcset={foto.srcset} sizes="100vw" alt={FOTO[scatto.foto].alt} width={FOTO[scatto.foto].w} height={FOTO[scatto.foto].h} loading="lazy" decoding="async" data-piede-img />
+    </div>
+    <div class="mirino" aria-hidden="true" data-piede-mirino><i></i><i></i><i></i><i></i></div>
+    <p class="p-dida" data-piede-dida>
+      <a class="servizio-link" href={percorso.lavoro(scatto.slug)}>{scatto.titolo}, {scatto.luogo}</a>
+      <span>{nomeServizio(fatto)}</span>
+    </p>
+    <div class="p-sopra">
+      <p class="etichetta" data-piede-voce>Contatti</p>
+      <h2 class="invito" data-piede-invito set:html={invito} />
+      <div class="azioni" data-piede-azioni>
+        <a class="p-bottone" href={percorso.contatti}>
           <span class="rotola"><span>Chiedi un preventivo</span><span aria-hidden="true">Chiedi un preventivo</span></span>
           <Icona nome="freccia-destra" class="freccia" />
         </a>
         <a class="mail" href={`mailto:${STUDIO.email}`}>{STUDIO.email}</a>
       </div>
     </div>
+  </div>
 
-    <nav class="p-mappa griglia" aria-label="Mappa del sito">
-      <div class="col">
-        <p class="etichetta">Uppervision</p>
-        <ul>
-          <li><a class="servizio-link" href="/">Home</a></li>
-          <li><a class="servizio-link" href={percorso.lavori}>Lavori</a></li>
-          <li><a class="servizio-link" href={percorso.studio}>Studio</a></li>
-          <li><a class="servizio-link" href={percorso.contatti}>Contatti</a></li>
-        </ul>
-      </div>
-      <div class="col">
-        {(['rilievo', 'immagine'] as Famiglia[]).map((f) => (
-          <div class="gruppo">
-            <p class="etichetta">{FAMIGLIE[f].titolo}</p>
-            <ul>{serviziPerFamiglia(f).map((s) => <li><a class="servizio-link" href={percorso.servizio(s.slug)}>{nomeServizio(s)}</a></li>)}</ul>
-          </div>
-        ))}
-      </div>
-      <div class="col">
-        <p class="etichetta">Settori</p>
-        <ul>{settori().map((s) => <li><a class="servizio-link" href={percorso.settore(s.slug)}>{s.titolo}</a></li>)}</ul>
-      </div>
-      <address class="col recapiti">
-        <p class="etichetta">Dove siamo</p>
-        <p>{sede.via}<br />{sede.citta}, {sede.regione}</p>
-        <p>{STUDIO.telefoni.map((t) => <><a class="servizio-link" href={`tel:${t.numero.replaceAll(' ', '')}`}>{t.numero}</a><br /></>)}</p>
-        <p class="social">{STUDIO.social.map((s) => <a class="servizio-link" href={s.href} rel="noopener">{s.nome}</a>)}</p>
-      </address>
-    </nav>
-
-    <div class="p-legale griglia">
-      <p>© {anno} {STUDIO.nome}, {sede.citta}</p>
-      <p>P. IVA {STUDIO.piva}</p>
-      <p class="legali"><a class="servizio-link" href={percorso.privacy}>Privacy</a><a class="servizio-link" href={percorso.cookie}>Cookie</a></p>
-      <button class="su servizio-link" type="button" data-su>Torna su</button>
+  <nav class="p-mappa griglia" aria-label="Mappa del sito" data-piede-mappa>
+    <div class="col">
+      <p class="etichetta">Uppervision</p>
+      <ul>
+        <li><a class="servizio-link" href="/">Home</a></li>
+        <li><a class="servizio-link" href={percorso.lavori}>Lavori</a></li>
+        <li><a class="servizio-link" href={percorso.studio}>Studio</a></li>
+        <li><a class="servizio-link" href={percorso.contatti}>Contatti</a></li>
+      </ul>
     </div>
+    <div class="col">
+      {(['rilievo', 'immagine'] as Famiglia[]).map((f) => (
+        <div class="gruppo">
+          <p class="etichetta">{FAMIGLIE[f].titolo}</p>
+          <ul>{serviziPerFamiglia(f).map((s) => <li><a class="servizio-link" href={percorso.servizio(s.slug)}>{nomeServizio(s)}</a></li>)}</ul>
+        </div>
+      ))}
+    </div>
+    <div class="col">
+      <p class="etichetta">Settori</p>
+      <ul>{settori().map((s) => <li><a class="servizio-link" href={percorso.settore(s.slug)}>{s.titolo}</a></li>)}</ul>
+    </div>
+    <address class="col p-recapiti">
+      <p class="etichetta">Dove siamo</p>
+      <p>{sede.via}<br />{sede.citta}, {sede.regione}</p>
+      <p>{STUDIO.telefoni.map((t) => <><a class="servizio-link" href={`tel:${t.numero.replaceAll(' ', '')}`}>{t.numero}</a><br /></>)}</p>
+      <p class="social">{STUDIO.social.map((s) => <a class="servizio-link" href={s.href} rel="noopener">{s.nome}</a>)}</p>
+    </address>
+  </nav>
+
+  <div class="p-chiusa griglia">
+    <p>© {anno} {STUDIO.nome}, {sede.citta}</p>
+    <p>P. IVA {STUDIO.piva}</p>
+    <p class="legali"><a class="servizio-link" href={percorso.privacy}>Privacy</a><a class="servizio-link" href={percorso.cookie}>Cookie</a></p>
+    <button class="su servizio-link" type="button" data-su>Torna su <Icona nome="freccia-su" class="su-segno" /></button>
   </div>
 </footer>

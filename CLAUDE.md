@@ -32,7 +32,8 @@ da un **mini CMS** (testi, foto, video, lavori): il CMS si progetta dopo, ma la 
   solo a mostrare opzioni al cliente e non entra più nell'immagine Docker.
   Fatti: home completa (sala, lavori con filtri, servizi nel mirino, settori,
   metodo, studio), testata con pannello di Servizi e Settori, menu a tende su
-  telefono, piede a sipario, otturatore tra le pagine, pagina lavoro, 404.
+  telefono, piede "ultima inquadratura" (foto che si apre dal mirino),
+  otturatore tra le pagine, pagina lavoro, 404.
 - **Pagine interne fatte il 10-12-2026**: indici e pagine di servizi e
   settori (elenco con cornice condiviso con la home, `src/components/Elenco.astro`),
   studio, contatti con il preventivo guidato (`/api/preventivo/`, Resend se
