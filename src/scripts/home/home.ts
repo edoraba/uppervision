@@ -5,6 +5,7 @@
 import { gsap, ScrollTrigger, SplitText, Flip, $, $$, attesa, blocca, limita, onPage, quandoEntra, ridotto, sblocca, vai } from '../motore';
 import { FORO, LENTE } from '../../lib/marchio';
 import { entrataSala } from './sala';
+import { sfera } from './sfera';
 import '../elenco'; // settori: la cornice resta, i luoghi passano
 
 
@@ -208,6 +209,9 @@ onPage(() => {
   });
   return () => { offs.forEach((f) => f()); st.kill(); };
 });
+
+// ---------------------------------------------------------------- sfera: il panorama da dentro (src/scripts/home/sfera.ts)
+onPage(sfera);
 
 // ---------------------------------------------------------------- metodo: il filo corre sulle fasi
 onPage(() => {

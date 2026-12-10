@@ -62,7 +62,7 @@
 .p-elenco-domande details { border-bottom: 1px solid var(--filo); }
 .p-elenco-domande summary { display: flex; justify-content: space-between; align-items: center; gap: 24px; padding: clamp(16px, 2.6vh, 24px) 0; cursor: pointer; list-style: none; font-weight: 300; font-size: var(--t-m); letter-spacing: -0.03em; }
 .p-elenco-domande summary::-webkit-details-marker { display: none; }
-.p-elenco-domande details[open] .piu::after { rotate: 0deg; }
+.p-elenco-domande details[open] .piu path:last-child { rotate: 90deg; }
 .p-elenco-domande details p { padding: 0 0 clamp(18px, 3vh, 28px); max-width: 58ch; font-size: var(--t-testo); line-height: 1.55; color: #3c3b37; }
 
 /* invito al preventivo: una riga grande nel mirino */

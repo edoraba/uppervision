@@ -6,9 +6,10 @@
  */
 import { FAMIGLIE, LAVORI, SERVIZI, SETTORI, type Famiglia, type Lavoro, type Servizio, type Settore } from '../../dati/catalogo';
 import { CLIENTI, STUDIO } from '../../dati/studio';
+import { SFERE, fileSfera, type Sfera } from '../../dati/sfere';
 import { METODO, PAGINE_SERVIZI, PAGINE_SETTORI, STRUMENTI, type Domanda, type PaginaServizio, type PaginaSettore } from '../../dati/pagine';
 
-export type { Domanda, Famiglia, Lavoro, PaginaServizio, PaginaSettore, Servizio, Settore };
+export type { Sfera, Domanda, Famiglia, Lavoro, PaginaServizio, PaginaSettore, Servizio, Settore };
 export { FAMIGLIE, METODO, STRUMENTI, STUDIO };
 
 export const percorso = {
@@ -41,6 +42,9 @@ export const paginaServizio = (slug: string): PaginaServizio => PAGINE_SERVIZI[s
 export const paginaSettore = (slug: string): PaginaSettore => PAGINE_SETTORI[slug]!;
 export const lavoriDelServizio = (slug: string) => LAVORI.filter((l) => l.servizio === slug);
 export const lavoriDelSettore = (slug: string) => LAVORI.filter((l) => l.settore === slug);
+/** Panorami sferici della home (segnaposto da Wikimedia finché non arrivano quelli del cliente). */
+export const sfere = (): Sfera[] => SFERE;
+export { fileSfera };
 /** Clienti citabili: SOLO con il loro permesso (docs/PAGINE.md). Da confermare. */
 export const clienti = () => CLIENTI;
 

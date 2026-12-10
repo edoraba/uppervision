@@ -1,0 +1,75 @@
+---
+/**
+ * Il panorama sferico. Il drone resta fermo in quota e fotografa in ogni
+ * direzione: ne esce una foto equirettangolare 2:1 che si guarda da dentro.
+ *
+ * Con il movimento la sezione è un palco fermo: il panorama parte come
+ * "pianeta piccolo" dentro il mirino (lo stesso dei servizi), scorrendo il
+ * mirino si apre a tutto schermo e il pianeta si srotola. Poi ci si guarda
+ * intorno trascinando, con le frecce o, su telefono, muovendo il telefono.
+ * Senza movimento è un riquadro con il visore già aperto; senza WebGL (o
+ * senza JS) resta la fascia dell'orizzonte come foto.
+ * Nato nel lab (prove/sfera-home.html), movimento in src/scripts/home/sfera.ts.
+ *
+ * Niente nomi di luogo né crediti in pagina: la sezione è già quella che
+ * resterà con le foto del cliente. IL PANORAMA È SEGNAPOSTO (src/dati/sfere.ts).
+ */
+import { fileSfera, nomeServizio, percorso, servizio, sfere } from '../../lib/contenuti';
+import Icona from '../Icona.astro';
+
+const tutte = sfere();
+const prima = tutte[0]!;
+const anteprima = fileSfera(prima.chiave).anteprima;
+// il servizio che consegna i panorami: la sezione finisce lì
+const riprese = servizio('riprese-aeree-e-video')!;
+const dati = tutte.map((s) => ({ chiave: s.chiave, yaw: s.yaw, alt: s.alt, ...fileSfera(s.chiave) }));
+---
+<section class="sfera" id="sfera" aria-labelledby="sfera-titolo" data-sfera data-sfere={JSON.stringify(dati)}>
+  <div class="sfera-palco" data-sfera-palco>
+    <div class="sfera-capo griglia" data-sfera-capo>
+      <p class="etichetta">Panorama sferico</p>
+      <h2 id="sfera-titolo">Un punto nel cielo, <em>tutto intorno.</em></h2>
+      <p class="sfera-intro">Il drone resta fermo in quota e fotografa in ogni direzione. Ne esce una sfera da guardare da dentro, come stando lassù.</p>
+    </div>
+
+    <div class="sfera-cornice">
+    <div class="sfera-finestra" data-sfera-finestra>
+      <img class="sfera-anteprima" src={anteprima} alt={prima.alt} width="2400" height="600" loading="lazy" decoding="async" />
+      <canvas
+        class="sfera-tela"
+        data-sfera-tela
+        tabindex="0"
+        role="application"
+        aria-roledescription="panorama sferico"
+        aria-label={prima.alt}
+        aria-describedby="sfera-uso"
+      ></canvas>
+      <div class="sfera-velo" aria-hidden="true"></div>
+    </div>
+    <div class="mirino sfera-ferma" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+    </div>
+    <div class="sfera-quadro" data-sfera-quadro aria-hidden="true"><div class="mirino"><i data-sfera-tacca></i><i data-sfera-tacca></i><i data-sfera-tacca></i><i data-sfera-tacca></i></div></div>
+
+    <div class="sfera-dida griglia" data-sfera-dida>
+      <p class="sfera-uso" id="sfera-uso">
+        <span class="con-puntatore">Trascinate o usate le frecce per guardarvi intorno</span>
+        <span class="con-dito">Trascinate per guardarvi intorno</span>
+      </p>
+      <div class="sfera-destra">
+      <a class="vedi sfera-verso" href={percorso.servizio(riprese.slug)}>{nomeServizio(riprese)}</a>
+      <div class="sfera-scelte" role="group" aria-label="Comandi del panorama">
+        {tutte.length > 1 && tutte.map((s, k) => (
+          <button type="button" class="sfera-scelta" data-sfera-scelta={s.chiave} aria-pressed={k === 0 ? 'true' : 'false'}>
+            <span class="rotola"><span>{s.breve}</span><span aria-hidden="true">{s.breve}</span></span>
+          </button>
+        ))}
+        <button type="button" class="sfera-scelta sfera-freccia" data-sfera-gira="-1" aria-label="Guarda a sinistra"><Icona nome="freccia-sinistra" /></button>
+        <button type="button" class="sfera-scelta sfera-freccia" data-sfera-gira="1" aria-label="Guarda a destra"><Icona nome="freccia-destra" /></button>
+        <button type="button" class="sfera-scelta sfera-giro" data-sfera-giro aria-pressed="false" hidden>
+          <Icona nome="telefono" class="sfera-giro-segno" /><span data-sfera-giro-testo>Muovete il telefono</span>
+        </button>
+      </div>
+      </div>
+    </div>
+  </div>
+</section>

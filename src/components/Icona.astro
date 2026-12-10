@@ -1,0 +1,32 @@
+---
+/**
+ * Le icone del sito: SVG veri dalla libreria Lucide (lucide-static, licenza
+ * ISC), mai caratteri di testo né disegni in CSS. Lucide è a tratto: il
+ * tratto si fissa a 1px in globale.css (`.icona`), come i fili del sito, a
+ * qualunque misura. La misura la dà la classe di chi la usa (`.freccia`,
+ * `.piu`, ...), il colore è quello del testo.
+ *
+ * Per aggiungerne una: importarla qui sotto con ?raw e metterla in ICONE.
+ * Elenco su https://lucide.dev/icons.
+ */
+import frecciaDestra from 'lucide-static/icons/arrow-right.svg?raw';
+import frecciaSinistra from 'lucide-static/icons/arrow-left.svg?raw';
+import piu from 'lucide-static/icons/plus.svg?raw';
+import telefono from 'lucide-static/icons/smartphone.svg?raw';
+
+const ICONE = {
+  'freccia-destra': frecciaDestra,
+  'freccia-sinistra': frecciaSinistra,
+  piu,
+  telefono,
+} as const;
+
+interface Props {
+  nome: keyof typeof ICONE;
+  class?: string;
+}
+const { nome, class: classe } = Astro.props;
+// del file si tiene solo il disegno: l'involucro lo scriviamo noi
+const dentro = ICONE[nome].replace(/^[\s\S]*?<svg[^>]*>/, '').replace(/<\/svg>\s*$/, '').trim();
+---
+<svg class:list={['icona', classe]} viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false" set:html={dentro} />

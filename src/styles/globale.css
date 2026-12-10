@@ -90,6 +90,12 @@ main:focus { outline: none; }
 
 /* ------------------------------------------------ trattamenti condivisi */
 
+/* icone: SVG di Lucide (src/components/Icona.astro), tratto di 1px a ogni misura come i fili */
+.icona { display: inline-block; flex: none; width: 1em; height: 1em; max-width: none; overflow: visible; }
+.icona * { stroke-width: 1px; vector-effect: non-scaling-stroke; }
+/* più e meno: la seconda barra del più ruota attorno al suo centro */
+.icona path:last-child { transform-box: fill-box; transform-origin: center; transition: rotate 0.5s var(--dolce); }
+
 /* parola che rotola: navigazione e azioni */
 .rotola { display: inline-grid; overflow: clip; vertical-align: top; }
 .rotola > span { grid-area: 1 / 1; transition: translate 0.6s var(--dolce); }

@@ -166,6 +166,93 @@
 /* ------------------------------------------------ settori: elenco e cornice */
 .settori { padding-top: clamp(150px, 26vh, 280px); }
 
+/* ------------------------------------------------ sfera: il panorama da dentro */
+/* senza movimento: un riquadro largo con il visore già aperto */
+.sfera { padding-top: clamp(150px, 26vh, 280px); }
+.sfera-palco { position: relative; }
+.sfera-capo { align-items: end; row-gap: 18px; margin-bottom: clamp(36px, 6vh, 72px); }
+.sfera-capo .etichetta { grid-column: 1 / 3; }
+.sfera-capo h2 { grid-column: 3 / 10; font-weight: 300; font-size: clamp(32px, 4vw, 66px); line-height: 1.02; letter-spacing: -0.045em; }
+.sfera-capo h2 em { letter-spacing: -0.015em; }
+.sfera-intro { grid-column: 10 / 13; color: var(--grigio); font-size: var(--t-testo); line-height: 1.5; max-width: 34ch; }
+.sfera-cornice { position: relative; margin-inline: var(--m); }
+.sfera-finestra { position: relative; aspect-ratio: 21 / 9; overflow: hidden; background: var(--vuoto); }
+.sfera-ferma { color: var(--inchiostro); }
+.sfera-anteprima { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.sfera-tela { position: absolute; inset: 0; width: 100%; height: 100%; visibility: hidden; touch-action: pan-y; cursor: grab; outline: none; }
+.sfera-tela.tiene { cursor: grabbing; }
+.sfera-finestra.pronta { background: var(--notte); }
+.sfera-finestra.pronta .sfera-tela { visibility: visible; }
+.sfera-finestra.pronta .sfera-anteprima { visibility: hidden; }
+/* il fuoco: una cornice in due toni, leggibile sul cielo e sul verde */
+.sfera-finestra:has(.sfera-tela:focus-visible)::after {
+  content: ''; position: absolute; inset: 14px; z-index: 1; pointer-events: none;
+  border: 2px solid #fff; box-shadow: 0 0 0 1px rgb(20 20 19 / 0.55), inset 0 0 0 1px rgb(20 20 19 / 0.55);
+}
+.sfera-velo { position: absolute; inset: 45% 0 0; background: linear-gradient(to top, rgb(10 10 9 / 0.55), rgb(10 10 9 / 0)); pointer-events: none; }
+.sfera-quadro { display: none; }
+.sfera-dida { align-items: end; row-gap: 14px; }
+.sfera-uso { grid-column: 1 / 8; font-size: var(--t-testo); letter-spacing: -0.005em; text-shadow: 0 1px 12px rgb(10 10 9 / 0.35); }
+.con-dito { display: none; }
+@media (hover: none) { .con-puntatore { display: none; } .con-dito { display: inline; } }
+.sfera-destra { grid-column: 8 / 13; justify-self: end; display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 14px clamp(20px, 2.4vw, 36px); }
+.sfera-scelte { display: flex; flex-wrap: wrap; gap: 8px; }
+.sfera-verso { color: #fff; }
+.sfera-scelta {
+  display: inline-flex; align-items: center; gap: 9px; min-height: 40px; padding: 0 16px;
+  border: 1px solid rgb(255 255 255 / 0.5); color: #fff; font-size: var(--t-ui);
+  transition: background-color 0.5s var(--dolce), color 0.5s var(--dolce), border-color 0.5s var(--dolce);
+}
+.sfera-scelta[hidden] { display: none; }
+.sfera-scelta[aria-pressed='true'] { background: #fff; border-color: #fff; color: var(--inchiostro); }
+.sfera-scelta:focus-visible { outline: 1px solid #fff; outline-offset: 3px; }
+.sfera-scelta:active { scale: 0.97; }
+@media (hover: hover) { .sfera-scelta:not([aria-pressed='true']):hover { border-color: #fff; } }
+.sfera-freccia { min-width: 44px; justify-content: center; padding: 0; }
+.sfera-freccia .icona { width: 20px; height: 20px; transition: translate 0.5s var(--dolce); }
+@media (hover: hover) {
+  .sfera-freccia[data-sfera-gira='-1']:hover .icona { translate: -4px 0; }
+  .sfera-freccia[data-sfera-gira='1']:hover .icona { translate: 4px 0; }
+}
+@media (hover: none) { .sfera-freccia { display: none; } }
+.sfera-giro-segno { width: 18px; height: 18px; margin: -2px; transition: color 0.4s, rotate 0.6s var(--dolce); }
+.sfera-giro[aria-pressed='true'] .sfera-giro-segno { color: var(--ciano); rotate: -12deg; }
+.sfera-giro:disabled { opacity: 0.55; cursor: default; }
+/* senza JS non c'è niente da comandare: resta la foto */
+html:not(.js) .sfera-dida, html:not(.js) .sfera-velo { display: none; }
+/* con JS la didascalia sta dentro il riquadro, in bianco sulla foto */
+.js .sfera-dida { position: absolute; inset: auto var(--m) 0; padding: 0 20px 20px; color: #fff; pointer-events: none; }
+.js .sfera-dida > * { pointer-events: auto; }
+.js .sfera-uso { pointer-events: none; }
+
+/* con il movimento: palco fermo, il pianeta nel mirino, poi la sfera a tutto schermo */
+@media (prefers-reduced-motion: no-preference) {
+  .js .sfera-palco { height: 100svh; overflow: clip; }
+  /* il titolo resta quello delle altre sezioni, solo appeso in alto sul palco */
+  .js .sfera-capo { position: absolute; inset: calc(var(--testa) + 4vh) 0 auto; z-index: 2; margin: 0; pointer-events: none; }
+  .js .sfera-finestra:has(.sfera-tela:focus-visible)::after { inset: calc(var(--testa) + 14px) 14px 14px; }
+  .js .sfera-cornice { position: absolute; inset: 0; margin: 0; }
+  .js .sfera-ferma { display: none; }
+  .js .sfera-finestra { position: absolute; inset: 0; aspect-ratio: auto; will-change: clip-path; }
+  .js .sfera-velo { inset: 55% 0 0; }
+  .js .sfera-quadro { display: block; position: absolute; left: 34vw; width: 32vw; top: 27svh; height: 46svh; z-index: 2; color: var(--inchiostro); pointer-events: none; }
+  .js .sfera-dida { inset: auto 0 calc(var(--m) + 6px); padding: 0 var(--m); z-index: 2; }
+}
+
+@media (max-width: 820px) {
+  .sfera-capo .etichetta, .sfera-capo h2, .sfera-intro { grid-column: 1 / -1; }
+  .sfera-finestra { aspect-ratio: 4 / 5; }
+  .sfera-uso, .sfera-destra { grid-column: 1 / -1; justify-self: start; justify-content: flex-start; }
+  .js .sfera-dida { padding: 0 16px 16px; }
+  .sfera-uso { font-size: 15px; }
+}
+@media (max-width: 820px) and (prefers-reduced-motion: no-preference) {
+  .js .sfera-capo { row-gap: 10px; }
+  .js .sfera-capo .sfera-intro { font-size: 14px; max-width: 40ch; }
+  .js .sfera-quadro { left: 10vw; width: 80vw; top: 31svh; height: 50svh; }
+  .js .sfera-dida { padding: 0 var(--m); bottom: calc(var(--m) + 4px); }
+}
+
 /* ------------------------------------------------ metodo */
 .metodo { padding-top: clamp(150px, 26vh, 280px); }
 .filo-metodo { grid-column: 1 / -1; position: relative; height: 1px; background: var(--filo); margin-bottom: 26px; }

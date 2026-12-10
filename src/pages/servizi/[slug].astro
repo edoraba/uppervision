@@ -16,6 +16,7 @@ import {
 } from '../../lib/contenuti';
 import '../../styles/lavoro.css';
 import '../../styles/pagine.css';
+import Icona from '../../components/Icona.astro';
 
 export function getStaticPaths() {
   return servizi().map((s) => ({ params: { slug: s.slug }, props: { s } }));
@@ -107,7 +108,7 @@ const dati = [
       <h2 class="etichetta" id="settori-titolo">Dove si usa</h2>
       <ul class="p-righe">
         {doveSiUsa.map((x) => (
-          <li><a href={percorso.settore(x.slug)}><span class="t">{x.titolo}</span><span class="d">{x.breve}</span><i class="freccia" aria-hidden="true"></i></a></li>
+          <li><a href={percorso.settore(x.slug)}><span class="t">{x.titolo}</span><span class="d">{x.breve}</span><Icona nome="freccia-destra" class="freccia" /></a></li>
         ))}
       </ul>
     </section>

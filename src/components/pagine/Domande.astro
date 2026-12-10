@@ -4,6 +4,7 @@
  * tastiera. I dati strutturati FAQPage li costruisce la pagina.
  */
 import type { Domanda } from '../../lib/contenuti';
+import Icona from '../Icona.astro';
 
 interface Props {
   domande: Domanda[];
@@ -15,7 +16,7 @@ const { domande } = Astro.props;
   <div class="p-elenco-domande">
     {domande.map((q) => (
       <details>
-        <summary><span>{q.d}</span><i class="piu" aria-hidden="true"></i></summary>
+        <summary><span>{q.d}</span><Icona nome="piu" class="piu" /></summary>
         <p>{q.r}</p>
       </details>
     ))}

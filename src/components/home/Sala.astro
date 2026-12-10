@@ -45,7 +45,7 @@ const primo = righe[0]!;
   {['passate', 'prossime'].map((lato) => (
     <div class={lato} data-lato={lato} aria-hidden="true">
       {righe.map((l, k) => (
-        <button class="miniatura" type="button" tabindex="-1" data-vai={k}>
+        <button class="miniatura" type="button" tabindex="-1" data-vai={k} aria-label={l.titolo}>
           <img src={sorgenti(l.foto, 480).src} alt="" decoding="async" loading="lazy" />
         </button>
       ))}

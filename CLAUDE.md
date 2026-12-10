@@ -44,12 +44,13 @@ da un **mini CMS** (testi, foto, video, lavori): il CMS si progetta dopo, ma la 
 - I contenuti passano tutti da `src/lib/contenuti/` (dati in `src/dati/`):
   è lo strato che il CMS sostituirà. Lavori, clienti, testi del metodo e tre
   settori sono segnaposto da confermare.
-- **Anteprima temporanea della sfera** (10-12-2026): le prove
-  `prove/sfera-*.html` sono copiate in `public/lab/` per provarle sul telefono
-  dallo staging (`/lab/sfera-home.html`, `/lab/sfera-servizio.html`; il
-  giroscopio su iPhone vuole HTTPS). Foto di Wikimedia Commons, non del
-  cliente. **Si toglie** quando la sfera entra nel sito, e prima della
-  produzione.
+- **Panorama sferico in home** (10-12-2026): sezione tra Settori e Metodo,
+  visore WebGL nostro con giroscopio (regole in DESIGN.md, "Panorama
+  sferico"). Il panorama è un segnaposto CC0 da Wikimedia, in
+  `src/dati/sfere.ts`: si sostituisce con gli sferici DJI del cliente. Le
+  prove del lab restano copiate in `public/lab/` (`/lab/sfera-*.html`) finché
+  serve la variante per le pagine servizio; **si tolgono prima della
+  produzione**.
 - **Staging online dal 09-12-2026** su https://uppervision.redergo.net (hetzner3,
   chiuso ai motori), sul modello di `piana`. La produzione non è ancora in
   piedi.
@@ -220,6 +221,8 @@ Restano fuori dalla repo, e non servono per lavorare:
 - Accenti italiani veri nei testi del sito: `è`, `più`, `già`, `perché`. Mai
   l'apostrofo al posto dell'accento.
 - Niente `text-transform`: il maiuscolo si scrive maiuscolo.
+- Icone solo SVG di Lucide tramite `src/components/Icona.astro`, mai
+  caratteri di testo come frecce o più (regole in DESIGN.md, "Icone").
 - URL con slash finale (`trailingSlash: 'always'`).
 - Un solo orologio per il movimento: Lenis sul ticker di GSAP, niente
   `requestAnimationFrame` né listener di scroll nostri. Con reduced motion niente

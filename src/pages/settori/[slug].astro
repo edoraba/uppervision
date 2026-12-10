@@ -13,6 +13,7 @@ import { sorgenti } from '../../dati/foto';
 import { lavoriDelSettore, nomeServizio, paginaSettore, percorso, servizio, settori, type Settore } from '../../lib/contenuti';
 import '../../styles/lavoro.css';
 import '../../styles/pagine.css';
+import Icona from '../../components/Icona.astro';
 
 export function getStaticPaths() {
   return settori().map((s) => ({ params: { slug: s.slug }, props: { s } }));
@@ -72,7 +73,7 @@ const dati = [
     <h2 class="etichetta" id="tecniche-titolo">Cosa serve</h2>
     <ul class="p-righe">
       {tecniche.map((x) => (
-        <li><a href={percorso.servizio(x.slug)}><span class="t">{nomeServizio(x.s!)}</span><span class="d">{x.perche}</span><i class="freccia" aria-hidden="true"></i></a></li>
+        <li><a href={percorso.servizio(x.slug)}><span class="t">{nomeServizio(x.s!)}</span><span class="d">{x.perche}</span><Icona nome="freccia-destra" class="freccia" /></a></li>
       ))}
     </ul>
   </section>

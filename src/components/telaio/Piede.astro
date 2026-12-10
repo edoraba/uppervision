@@ -7,6 +7,7 @@
  */
 import { FAMIGLIE, STUDIO, percorso, serviziPerFamiglia, settori, nomeServizio, type Famiglia } from '../../lib/contenuti';
 import { marchioSVG } from '../../lib/marchio';
+import Icona from '../Icona.astro';
 
 interface Props {
   /** Il testo dell'invito: ogni pagina può dire la sua. */
@@ -25,7 +26,7 @@ const { sede } = STUDIO;
       <div class="azioni">
         <a class="grande" href={percorso.contatti}>
           <span class="rotola"><span>Chiedi un preventivo</span><span aria-hidden="true">Chiedi un preventivo</span></span>
-          <i class="freccia" aria-hidden="true"></i>
+          <Icona nome="freccia-destra" class="freccia" />
         </a>
         <a class="mail" href={`mailto:${STUDIO.email}`}>{STUDIO.email}</a>
       </div>

@@ -13,6 +13,7 @@ import { STUDIO, percorso, servizi, settori } from '../lib/contenuti';
 import '../styles/lavoro.css';
 import '../styles/pagine.css';
 import '../styles/contatti.css';
+import Icona from '../components/Icona.astro';
 
 const indirizzo = `${STUDIO.sede.via}, ${STUDIO.sede.citta}`;
 const mappa = `https://www.openstreetmap.org/search?query=${encodeURIComponent(indirizzo)}`;
@@ -110,7 +111,7 @@ const dati = [
         </label>
         <button class="m-invia" type="submit" data-invia>
           <span class="mirino" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
-          <span data-invia-testo>Invia la richiesta</span> <i class="freccia" aria-hidden="true"></i>
+          <span data-invia-testo>Invia la richiesta</span> <Icona nome="freccia-destra" class="freccia" />
         </button>
       </div>
       <p class="m-esito" role="status" aria-live="polite" data-esito></p>

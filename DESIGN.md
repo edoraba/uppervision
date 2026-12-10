@@ -84,6 +84,10 @@ LAVORI      [etich.]  Titolo grande con accento         [Tutti i lavori]
 SERVIZI     palco fermo: mirino al centro, i nomi dei servizi gli passano
             dietro (bianchi dentro, sulla foto); didascalia che cambia sotto
 SETTORI     [etich.] riga, riga, riga, riga ...        [cornice sticky]
+SFERA       palco fermo: titolo in alto, il panorama come pianeta piccolo
+            nel mirino dei servizi; scorrendo il mirino si apre a tutto
+            schermo e il pianeta si srotola nella vista normale. Poi dito,
+            frecce o telefono. Nessun nome di luogo: solo come si usa
 METODO      titolo centrato su 8 colonne
             01 ──── 02 ──── 03 ──── 04   (linea ciano che avanza)
             cosa consegniamo: per raccontare | per progettare
@@ -117,6 +121,56 @@ CONTATTI   [capo] / modulo a sinistra (chip dei servizi, campi a filo,
            consenso, invio nel mirino) / recapiti fermi a destra
 LEGALI     [capo] / indice fermo a sinistra che si accende / testo a misura
 ```
+
+## Panorama sferico
+
+Il drone fermo in quota fotografa in ogni direzione: l'app DJI ne fa una foto
+equirettangolare 2:1 ("Sfera"). Il sito la mostra con un visore WebGL senza
+librerie (`src/scripts/sfera/visore.ts`): un triangolo a tutto schermo e uno
+shader che per ogni pixel calcola la direzione di sguardo.
+
+- **In home** (`src/components/home/Sfera.astro`, tra Settori e Metodo): la
+  sequenza sta in una variabile sola, il progresso sul palco fermo. Il
+  pianeta piccolo (proiezione stereografica guardando giù) sta nel mirino
+  dei servizi, poi il mirino si apre a tutto schermo e il pianeta si
+  srotola. È il gesto del sito, inquadrare, fatto con la sfera. Le quattro
+  tacche viaggiano con gli angoli della foto che si apre, e scorrendo il
+  drone gira un poco su se stesso: la sequenza finisce su una vista diversa
+  da quella da cui parte. Il palco dura 1,9 schermi; a metà arrivano i
+  comandi e il link al servizio (Riprese aeree e video).
+- **Comandi**: trascinare, frecce da tastiera e due pulsanti freccia
+  (solo con il puntatore), e su telefono il giroscopio
+  dopo un tocco su "Muovete il telefono" (iOS chiede il permesso). Tutti
+  sommano passi allo sguardo, nessuno lo riscrive: così non scattano. La
+  direzione del telefono si calcola dalla rotazione completa, non dalla
+  sola bussola (che salta con il telefono dritto).
+- **Niente testo sul luogo**: né nome né autore. La sezione è già quella
+  che resterà con le foto del cliente; il panorama di prova è CC0 e non
+  chiede il credito. Con più panorami compare la scelta.
+- **Immagini**: webp in `public/sfere/`, 3072 px per gli schermi larghi
+  (circa 550 KB), 2048 per i telefoni (circa 280 KB), una fascia
+  dell'orizzonte per chi non ha WebGL. Si scaricano solo quando la
+  sezione si avvicina.
+- **Senza movimento** è un riquadro 21:9 (4:5 su telefono) con il visore già
+  aperto; senza WebGL o senza JS resta la fascia dell'orizzonte come foto.
+- In verticale l'angolo di vista si stringe (vale sul lato corto) e lo
+  sguardo scende un po': se no si vedono quasi 120 gradi e i bordi si
+  stirano. Il pianeta piccolo invece si allarga, per riempire il mirino
+  alto e stretto. Lo sguardo verso il basso si ferma prima del nadir, che
+  sotto il drone è spesso ritoccato o vuoto.
+- Il fuoco da tastiera sulla foto è una cornice in due toni, bianca con un
+  filo scuro, leggibile sul cielo e sul verde.
+
+## Icone
+
+Solo SVG veri dalla libreria **Lucide** (`lucide-static`, licenza ISC),
+attraverso `src/components/Icona.astro`. Mai caratteri di testo (→, +, ×) né
+disegni fatti in CSS. Il tratto è sempre di 1px a ogni misura, come i fili
+del sito; la misura la dà la classe di chi la usa (`.freccia`, `.piu`,
+`.segno`). Il più che si apre diventa meno ruotando la sua barra verticale.
+Per aggiungerne una si importa in `Icona.astro` (elenco su lucide.dev).
+Fanno eccezione solo il marchio e i segni che si trasformano in movimento,
+come le linee del menu che diventano la croce di Chiudi.
 
 ## Navigazione
 
@@ -169,8 +223,10 @@ Decisa dopo la ricerca del 10-12-2026 (sintesi in [docs/RICERCA.md](docs/RICERCA
 - **Secondo atto**: nello Studio il marchio diventa una maschera (i sei
   pezzi più il foro pieno) e si apre come una lente fino a riempire lo
   schermo. È lo stesso gesto del caricamento, ripreso a metà pagina.
-- **A riposo** la pagina è ferma per scelta: la vita sta nella sala, negli
-  hover e nello scorrimento. Niente oscillazioni decorative.
+- **A riposo** la pagina è quasi ferma per scelta: la vita sta nella sala,
+  negli hover e nello scorrimento. L'unica cosa che si muove da sola è la
+  sfera, che gira piano come un drone in hovering (mai con il giroscopio
+  acceso, mai con reduced motion). Niente oscillazioni decorative.
 - Reduced motion: niente scroll morbido, niente scrub, niente caricamento,
   niente otturatore; tutto visibile e statico.
 

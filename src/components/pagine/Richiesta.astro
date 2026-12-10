@@ -1,4 +1,5 @@
 ---
+import Icona from '../Icona.astro';
 /**
  * L'invito al preventivo dentro le pagine di servizio e di settore: una riga
  * grande che porta ai contatti con il modulo già compilato (?servizio= o
@@ -16,6 +17,6 @@ const { frase, href } = Astro.props;
     <span class="mirino" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
     <span class="etichetta">Preventivo</span>
     <span class="t" set:html={frase} />
-    <span class="vai">Chiedi un preventivo <i class="freccia" aria-hidden="true"></i></span>
+    <span class="vai">Chiedi un preventivo <Icona nome="freccia-destra" class="freccia" /></span>
   </a>
 </section>

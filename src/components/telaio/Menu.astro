@@ -7,6 +7,7 @@
  */
 import { sorgenti } from '../../dati/foto';
 import { FAMIGLIE, STUDIO, navigazione, percorso, serviziPerFamiglia, settori, titoloServizio, type Famiglia } from '../../lib/contenuti';
+import Icona from '../Icona.astro';
 
 const FOTO_VOCE = { lavori: 'landArt', servizi: 'fiumeOrto', settori: 'yachtZenit', studio: 'villa', contatti: 'laguna' } as const;
 const qui = Astro.url.pathname;
@@ -32,7 +33,7 @@ const tel = STUDIO.telefoni[0]!;
               {figli ? (
                 <button class="copia" type="button" aria-expanded="false" aria-controls={`menu-${v.chiave}`} data-apri-sotto>
                   <small><span class="cala">{v.frase}</span></small>
-                  <b><span class="cala">{v.titolo}<i class="piu" aria-hidden="true"></i></span></b>
+                  <b><span class="cala">{v.titolo}<Icona nome="piu" class="piu" /></span></b>
                 </button>
               ) : (
                 <a class="copia" href={v.href} aria-current={qui.startsWith(v.href) ? 'page' : undefined}>
