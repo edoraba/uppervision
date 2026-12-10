@@ -163,11 +163,34 @@ let navigato = false;
 /** Vero se la pagina è arrivata dal router (l'otturatore la sta riaprendo), falso al primo caricamento. */
 export const daNavigazione = () => navigato;
 
+/**
+ * Al refresh la pagina riparte dall'alto (deciso il 10-12-2026). Al ricarico
+ * la posizione la rimettono in due: il browser, perché il router di Astro
+ * lascia `scrollRestoration` su 'auto' prima di uscire, e il router stesso,
+ * che rilegge `history.state.scrollY`. Qui si azzerano entrambi, solo quando
+ * la pagina è stata ricaricata: avanti e indietro tra le pagine restano come
+ * li gestisce il router.
+ */
+const dopoIlLoad = (fn: () => void) => (document.readyState === 'complete' ? fn() : addEventListener('load', fn, { once: true }));
+
+function inCimaSeRicarica() {
+  const voce = performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined;
+  if (voce?.type === 'reload') {
+    if (history.state) history.replaceState({ ...history.state, scrollX: 0, scrollY: 0 }, '');
+    scrollTo({ top: 0, left: 0, behavior: 'instant' });
+    // il browser può riapplicare la posizione fino al load: si azzera anche lì
+    dopoIlLoad(() => vai(0, true));
+  }
+  // registrato dopo il load, gira dopo quello del router e vince: niente ripristino nativo al prossimo refresh
+  dopoIlLoad(() => addEventListener('beforeunload', () => { history.scrollRestoration = 'manual'; }));
+}
+
 /** Una volta sola, dal layout. */
 export function avvia() {
   if (avviato) return;
   avviato = true;
   history.scrollRestoration = 'manual';
+  inCimaSeRicarica();
   accendiLenis();
   costruisciOtturatore(0);
   addEventListener('resize', () => costruisciOtturatore(lamelle.length ? Number(gsap.getProperty(lamelle[0]!, 'scaleX')) : 0));

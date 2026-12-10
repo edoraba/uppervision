@@ -42,6 +42,16 @@
 
 *, *::before, *::after { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; background: var(--fondo); scrollbar-gutter: stable; }
+/* la barra di scorrimento: un filo d'inchiostro di 6px, senza frecce né binario.
+   Chrome, Edge e Safari leggono le pseudo-classi; Firefox solo le proprietà standard,
+   che in Chrome le scavalcherebbero: per questo stanno solo dove le altre mancano. */
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track, ::-webkit-scrollbar-corner { background: transparent; }
+::-webkit-scrollbar-thumb { background: rgb(20 20 19 / 0.22); }
+::-webkit-scrollbar-thumb:hover { background: rgb(20 20 19 / 0.45); }
+@supports not selector(::-webkit-scrollbar) {
+  html { scrollbar-width: thin; scrollbar-color: rgb(20 20 19 / 0.3) transparent; }
+}
 body {
   margin: 0; min-height: 100svh; background: var(--fondo); color: var(--inchiostro);
   font: 400 var(--t-ui) / 1.5 var(--sans); -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale;
