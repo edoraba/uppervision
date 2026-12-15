@@ -43,6 +43,15 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # La prova di continuita' (Redo status, ogni notte alle 04:30 UTC su OVH)
+      # ricostruisce l'immagine di produzione dai sorgenti del server con il
+      # solo app.env come secret e nessun build-arg. Se la build regge solo coi
+      # build-arg del deploy, il drill diventa rosso la notte dopo il rilascio
+      # (piana, 15/12/2026: SITE_URL vuoto, "Invalid URL"). Qui la stessa build,
+      # senza build-arg e anche senza secret, prima del deploy.
+      - name: Build come la prova di continuita' (senza build-arg)
+        run: docker build --progress=plain -t uppervision-drill-check .
+
       - name: Sync source + app.env
         env:
           SSH_KEY: ${{ secrets.SSH_KEY }}

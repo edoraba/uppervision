@@ -9,7 +9,12 @@ name: Deploy Uppervision (produzione)
 #   2. creare l'environment GitHub "production" nel repo, con "Deployment
 #      branches" limitato a main, e i secret:
 #        APP_ENV   contenuto di app.env, KEY=VALUE per riga (SITE_URL,
-#                  RESEND_API_KEY, PREVENTIVI_A, PREVENTIVI_DA...)
+#                  RESEND_API_KEY, PREVENTIVI_A, PREVENTIVI_DA...). Dentro ci
+#                  vanno anche SITE_URL=https://<dominio> e PUBLIC_ENV=prod
+#                  (prima in Envergo prod, poi copiati qui): la prova di
+#                  continuita' su OVH ricostruisce l'immagine con il solo
+#                  app.env e nessun build-arg, e senza quei due la copia di
+#                  emergenza uscirebbe chiusa ai motori
 #        SSH_KEY   chiave dedicata a questo repo, solo per il deploy
 #        SSH_HOST, SSH_USER, SSH_PORT  del server di produzione (hetzner4,
 #                  deciso il 10-12-2026; lo staging resta su hetzner3)

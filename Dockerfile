@@ -8,13 +8,16 @@ COPY package.json pnpm-lock.yaml ./
 RUN pnpm install --frozen-lockfile
 COPY . .
 # SITE_URL: base per canonical, OG, sitemap, robots. PUBLIC_ENV: "prod" solo in produzione.
-ARG SITE_URL
-ENV SITE_URL=$SITE_URL
-ARG PUBLIC_ENV
-ENV PUBLIC_ENV=$PUBLIC_ENV
 # PUBLIC_VETRINA=lavori: lo staging mostra solo home e lavori (src/lib/vetrina.ts).
+# Solo ARG, mai `ENV X=$X`: un ARG non passato resta non impostato, un ENV lo rende stringa
+# vuota. La prova di continuita' su OVH (Redo status) ricostruisce l'immagine di produzione
+# dai sorgenti del server con il solo app.env come secret e NESSUN build-arg: la build deve
+# passare cosi', leggendo SITE_URL e PUBLIC_ENV dal .env (vedi astro.config.ts). Con `ENV`
+# SITE_URL arrivava vuoto e Astro si fermava con "Invalid URL" (piana, 15/12/2026).
+# deploy-dev.yml lo verifica a ogni push.
+ARG SITE_URL
+ARG PUBLIC_ENV
 ARG PUBLIC_VETRINA
-ENV PUBLIC_VETRINA=$PUBLIC_VETRINA
 # Segreti di build da Envergo montati come .env: mai copiati nell'immagine.
 # Il contenuto di un secret montato non entra nella cache di BuildKit: senza APPENV_SHA
 # un cambio dei secret con lo stesso codice riuserebbe la build vecchia. Si passa

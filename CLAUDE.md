@@ -183,8 +183,8 @@ chiuso ai motori. Nessun `.env` committato, mai: il `.gitignore` lo blocca.
 
 | Variabile | Dove serve |
 |---|---|
-| `SITE_URL` | build: canonical, OG, sitemap, robots. In locale `http://localhost:4321` |
-| `PUBLIC_ENV` | build: `prod` solo in produzione, accende indicizzazione e sitemap |
+| `SITE_URL` | build: canonical, OG, sitemap, robots. In locale `http://localhost:4321`. Build-arg del deploy; in produzione anche in Envergo `prod` (vedi "Prova di continuità") |
+| `PUBLIC_ENV` | build: `prod` solo in produzione, accende indicizzazione e sitemap. In produzione anche in Envergo `prod` |
 | `RESEND_API_KEY` | runtime: consegna per email delle richieste di preventivo (Resend). Senza, il modulo ripiega su un'email già compilata |
 | `PREVENTIVI_A` | runtime: a chi arrivano le richieste (più indirizzi separati da virgola) |
 | `PREVENTIVI_DA` | runtime, facoltativa: mittente, su un dominio verificato in Resend |
@@ -243,6 +243,25 @@ Repo: [edoraba/uppervision](https://github.com/edoraba/uppervision), **pubblico*
 - L'anteprima temporanea della Cornice (copiata da `prove/` a fine build) è
   stata tolta il 10-12-2026: la home è quella di `src/pages/index.astro` e
   `prove/` è escluso da `.dockerignore`.
+
+### Prova di continuità (Redo status)
+
+Quando la produzione gira su hetzner4, ogni notte alle 04:30 UTC OVH ne
+ricostruisce l'immagine dai sorgenti del server (`~/sites/uppervision/prod`,
+copia delle 02:30) e la accende in una rete chiusa: è il "Continuity drill" di
+Redo status. Il drill monta l'`app.env` come secret `appenv` ma **non passa
+build-arg**. Per questo:
+
+- nel `Dockerfile` solo `ARG`, mai `ENV X=$X`, che renderebbe un ARG non
+  passato una stringa vuota (su piana, il 15/12/2026, `SITE_URL` vuoto fermava
+  la build con "Invalid URL" e il drill era rosso);
+- `astro.config.ts` legge `SITE_URL` dall'ambiente o, se manca, dal `.env`
+  montato (`daBuild`); vuoto vale come assente;
+- `SITE_URL` e `PUBLIC_ENV=prod` vanno anche nell'ambiente `prod` di Envergo
+  (e quindi nell'`APP_ENV` di `production`), così l'immagine del drill esce
+  uguale a quella vera;
+- `deploy-dev.yml` costruisce l'immagine senza build-arg né secret prima del
+  deploy: se la build non regge così, si ferma lo staging invece del drill.
 
 ## Skill di design installate
 

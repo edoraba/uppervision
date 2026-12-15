@@ -1,12 +1,26 @@
+import { existsSync, readFileSync } from 'node:fs';
+import { parseEnv } from 'node:util';
 import { defineConfig } from 'astro/config';
 import node from '@astrojs/node';
 import vetrina from './src/integrazioni/vetrina';
+
+// Una variabile di build: prima l'ambiente (i build-arg del deploy), poi il
+// .env che il Dockerfile monta come secret (l'app.env). Vuota vale come
+// assente. La prova di continuita' su OVH ricostruisce l'immagine con il solo
+// app.env e nessun build-arg: con `??` un SITE_URL vuoto arrivava ad Astro
+// come "" e la build moriva con "Invalid URL".
+function daBuild(nome: string): string | undefined {
+  const valore = process.env[nome];
+  if (valore) return valore;
+  if (!existsSync('.env')) return undefined;
+  return parseEnv(readFileSync('.env', 'utf8'))[nome] || undefined;
+}
 
 // SITE_URL e' l'indirizzo pubblico del sito; in locale vale il server di sviluppo.
 // PUBLIC_ENV vale 'prod' solo nella build di produzione: e' quello che
 // accende indicizzazione e sitemap (src/pages/sitemap-index.xml.ts, su richiesta
 // perché elenca i lavori del CMS). Lo staging resta chiuso ai motori.
-const SITE = process.env.SITE_URL ?? 'http://localhost:4321';
+const SITE = daBuild('SITE_URL') || 'http://localhost:4321';
 
 /**
  * Statico dove il contenuto non cambia, dinamico dove cambia (stesso
