@@ -90,10 +90,67 @@
 /* ------------------------------------------------ studio */
 .p-differenza .p-due { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--g); row-gap: 20px; }
 .p-differenza .p-due p { font-size: var(--t-testo); line-height: 1.6; max-width: 46ch; }
+/* la differenza in quattro tempi (src/scripts/studio.ts). Senza movimento:
+   frase, tre immagini in riga, colonne. Con il movimento il palco si ferma e
+   gli strati stanno uno sopra l'altro: colonne (0), ripresa spettacolare (1),
+   prima frase (2), fessura di carta (3), tre immagini (4), seconda frase
+   divisa in due metà (5). */
+.p-dif-palco { display: contents; }
+.p-dif-palco > .etichetta { grid-column: 1 / 4; padding-top: 0.5em; }
+.p-dif-palco > :not(.etichetta) { grid-column: 4 / 13; }
+.p-dif-spettacolo, .p-dif-fessura { display: none; }
+.p-dif-tre { display: grid; row-gap: 12px; margin-block: 14px 10px; }
+.p-dif-tre ul { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--g); }
+.p-dif-tre figure { display: grid; gap: 10px; }
+.p-dif-tre .f { display: block; aspect-ratio: 4 / 3; overflow: hidden; background: var(--vuoto); }
+.p-dif-tre img { width: 100%; height: 100%; object-fit: cover; }
+.p-dif-tre figcaption { font-size: var(--t-ui); color: var(--grigio); }
+.p-differenza.vivo .p-dif-palco { display: grid; grid-column: 1 / -1; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: var(--g); row-gap: 22px; align-content: center; align-items: start; position: relative; height: 100svh; padding-inline: var(--m); overflow: hidden; }
+/* il palco va da bordo a bordo senza margini negativi (il pin li sposta sul
+   pin-spacer e sbaglia la larghezza): la sezione perde il margine e lo
+   rimette in due colonne laterali, così le 12 di mezzo restano quelle della
+   pagina. Il pin-spacer prende le colonne del palco. */
+.p-differenza.vivo { padding-inline: 0; grid-template-columns: calc(var(--m) - var(--g)) repeat(12, minmax(0, 1fr)) calc(var(--m) - var(--g)); }
+.p-differenza.vivo > .p-numeri { grid-column: 5 / 14; }
+.p-differenza.vivo > .pin-spacer { grid-column: 1 / -1; }
+.p-differenza.vivo .p-dif-palco > .etichetta { grid-row: 1; }
+.p-differenza.vivo .p-due { grid-column: 5 / 13; grid-row: 1; }
+.p-differenza.vivo .p-frase { display: contents; }
+/* uno strato assoluto con una colonna di griglia prende quell'area come riquadro: si azzera */
+.p-differenza.vivo :is(.p-dif-spettacolo, .p-dif-fessura, .p-dif-tre, .p-dif-f1, .p-dif-f2) { grid-area: auto; }
+.p-differenza.vivo .p-dif-spettacolo { display: block; position: absolute; inset: 0; z-index: 1; margin: 0; overflow: hidden; background: var(--notte); }
+.p-differenza.vivo .p-dif-spettacolo img { width: 100%; height: 100%; object-fit: cover; will-change: transform; }
+.p-differenza.vivo .p-dif-spettacolo::after { content: ''; position: absolute; inset: 0; background: rgb(0 0 0 / 0.3); }
+.p-differenza.vivo :is(.p-dif-f1, .p-dif-f2) { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding-inline: max(var(--m), calc((100% - 16ch) / 2)); text-align: center; font-size: var(--t-xl); line-height: 1.04; letter-spacing: -0.042em; text-wrap: balance; }
+.p-differenza.vivo .p-dif-f1 { z-index: 2; color: #fff; }
+.p-differenza.vivo .p-dif-fessura { display: block; position: absolute; inset: 0; z-index: 3; background: var(--fondo); }
+.p-differenza.vivo .p-dif-tre { position: absolute; inset: 0; z-index: 4; align-content: center; margin: 0; padding-inline: calc(var(--m) + 5vw); }
+.p-differenza.vivo .p-dif-f2 { z-index: 5; background: var(--fondo); color: var(--inchiostro); }
 .p-numeri { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: var(--g); border-top: 1px solid var(--filo); }
 .p-numeri div { padding-top: 16px; display: grid; gap: 8px; }
 .p-numeri dt { color: var(--grigio); }
 .p-numeri dd { font-weight: 300; font-size: var(--t-xl); line-height: 1; letter-spacing: -0.042em; }
+
+/* i luoghi (src/scripts/studio.ts): righe di provini che si allargano salendo.
+   Senza movimento una griglia dei lavori veri, i doppioni non ci sono. --s0 e
+   --s1 sono la scala di una riga quando entra dal basso e quando arriva in
+   cima: lo script le legge da qui. */
+.p-luoghi { --s0: 1.15; --s1: 3.2; }
+.p-luoghi .p-tutti { justify-self: start; }
+.p-luoghi .lg-campo { grid-column: 1 / -1; display: grid; gap: clamp(30px, 4vw, 56px); margin-top: clamp(30px, 6vh, 60px); }
+.lg-riga { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--g); }
+.lg-doppia, .lg-voce:not(.lg-vera) { display: none; }
+.lg-voce { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 10px; }
+.lg-foto { display: block; aspect-ratio: 4 / 3; overflow: hidden; background: var(--vuoto); }
+.lg-foto img { width: 100%; height: 100%; object-fit: cover; transition: scale 1.2s var(--dolce); }
+.lg-info { display: flex; justify-content: space-between; gap: 12px; font-size: var(--t-ui); }
+.lg-info span + span { color: var(--grigio); font-variant-numeric: tabular-nums; }
+@media (hover: hover) { .lg-voce:hover img { scale: 1.06; } }
+.p-luoghi.vivo .lg-campo { position: relative; display: block; margin-inline: calc(-1 * var(--m)); overflow: clip; }
+.p-luoghi.vivo .lg-riga { position: absolute; left: 0; top: 0; width: 100%; display: flex; gap: calc(14px / var(--s0)); transform-origin: 50% 0; }
+.p-luoghi.vivo .lg-voce { display: grid; flex: 1 1 0; min-width: 0; gap: calc(8px / var(--s0)); }
+.p-luoghi.vivo .lg-info { font-size: calc(12px / var(--s0)); }
+.p-luoghi.vivo .lg-info { align-items: start; line-height: 1.25; }
 .p-strumenti { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: var(--g); row-gap: 30px; }
 .p-strumenti li { border-top: 1px solid var(--filo); padding-top: 14px; display: grid; gap: 10px; align-content: start; }
 .p-strumenti h3 { font-weight: 300; font-size: var(--t-m); letter-spacing: -0.03em; }
@@ -127,6 +184,15 @@
   .p-richiesta-link .t, .p-richiesta-link .vai { grid-column: 1 / -1; justify-self: start; }
   .p-famiglia-capo .etichetta, .p-famiglia-capo h2, .p-famiglia-capo p { grid-column: 1 / -1; }
   .p-differenza .p-due, .p-numeri, .p-strumenti { grid-template-columns: 1fr; }
+  .p-dif-palco > .etichetta, .p-dif-palco > :not(.etichetta) { grid-column: 1 / -1; }
+  .p-differenza.vivo .p-due { grid-column: 1 / -1; grid-row: 2; }
+  .p-differenza.vivo > .p-numeri { grid-column: 2 / 14; }
+  .p-differenza.vivo .p-dif-tre { padding-inline: calc(var(--m) + 8vw); }
+  .p-differenza.vivo .p-dif-tre ul { grid-template-columns: 1fr; row-gap: 14px; }
+  .p-differenza.vivo .p-dif-tre .f { aspect-ratio: 2 / 1; }
+  .p-luoghi .p-tutti { grid-column: 1 / -1; }
+  .p-luoghi { --s0: 2.2; --s1: 4.6; }
+  .p-luoghi.vivo .lg-info { flex-direction: column; gap: 0; font-size: calc(11px / var(--s0)); }
   .p-numeri div { border-bottom: 1px solid var(--filo); padding-bottom: 16px; }
   .p-indice { position: static; grid-column: 1 / -1; margin-bottom: 30px; }
   .p-testo { grid-column: 1 / -1; }

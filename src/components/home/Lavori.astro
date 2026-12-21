@@ -3,6 +3,12 @@
  * I lavori come provini: filtri per famiglia di servizio (con il conteggio),
  * griglia che si riordina con Flip, il provino porta alla pagina del lavoro.
  * Lo stesso blocco serve alla home e all'indice /lavori/.
+ *
+ * Nell'indice c'è anche la scelta della vista (idea da CodegridPro, "Hypnotic
+ * gallery"): Provini, la griglia, o Indice, una riga per lavoro con la foto
+ * piccola, numero, titolo, servizio, luogo e anno. Le foto passano da una
+ * vista all'altra con Flip (src/scripts/home/home.ts); i filtri valgono in
+ * tutte e due. Senza JS resta la griglia.
  */
 import { sorgenti, altDi, misure } from '../../dati/foto';
 import { FAMIGLIE, due, lavori, nomeServizio, percorso, servizio, type Famiglia } from '../../lib/contenuti';
@@ -38,6 +44,15 @@ const filtri = [
       ))}
     </div>
     <p class="conto etichetta" aria-live="polite" data-conto>{elenco.length} lavori</p>
+    {!inHome && (
+      <div class="viste" role="group" aria-label="Vista" data-viste hidden>
+        {['Provini', 'Indice'].map((v, k) => (
+          <button class="vista-tasto" type="button" data-vista={v.toLowerCase()} aria-pressed={k === 0 ? 'true' : 'false'}>
+            <span class="rotola"><span>{v}</span><span aria-hidden="true">{v}</span></span>
+          </button>
+        ))}
+      </div>
+    )}
   </div>
 
   <div class="griglia">
@@ -48,8 +63,8 @@ const filtri = [
             <div class="foto" data-flip-id={`p-${l.slug}`}>
               <img src={sorgenti(l.foto, 800).src} srcset={sorgenti(l.foto, 1200).srcset} sizes="(min-width: 821px) 25vw, 50vw" alt={altDi(l.foto)} {...misure(l.foto)} loading="lazy" decoding="async" />
             </div>
-            <p class="t">{l.titolo}<span>{l.n}</span></p>
-            <p class="s">{l.nomeServizio}, {l.luogo}</p>
+            <p class="t"><span class="ti">{l.titolo}</span><span class="n">{l.n}</span></p>
+            <p class="s"><span class="sv">{l.nomeServizio}</span>{l.luogo && <span class="lg"><span class="vg">, </span>{l.luogo}</span>}{!inHome && l.anno && <span class="an"><span class="vg">, </span>{l.anno}</span>}</p>
           </a>
         </li>
       ))}

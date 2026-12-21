@@ -80,6 +80,8 @@ Il colore lo portano le foto: l'interfaccia resta in due toni.
   elenco con cornice fissa, il quaderno del metodo (foto ferma, fasi che
   scorrono), palco dello studio
   con la lente, piede che si apre a foto piena. Mai due sezioni di fila con lo stesso impianto.
+  Nella pagina lavoro il prossimo lavoro a strati e il piede sono due foto
+  piene di fila: la prima è un link e sale, la seconda si apre dal mirino.
 - Forma: **angoli vivi ovunque**, raggio zero. L'unico tondo è il marchio.
 
 ## Composizione della home
@@ -124,9 +126,11 @@ SERVIZIO   [capo + foto] / cosa consegniamo (righe) / formati (solo rilievo)
 SETTORE    [capo + foto] / il punto (frase grande) / cosa serve (righe verso
            i servizi) / lavori del settore / preventivo / prossimo settore
 INDICI     [capo] / elenco con cornice (lo stesso dei settori in home), per
-           famiglia nei servizi
-STUDIO     [capo + foto] / la differenza (frase + due colonne + numeri veri)
-           / metodo / strumenti / clienti in tipografia / preventivo
+           famiglia nei servizi. I lavori: provini con filtri e la scelta
+           della vista, Provini o Indice
+STUDIO     [capo + foto] / la differenza in quattro tempi + numeri veri /
+           luoghi (campo di provini) / metodo / strumenti / clienti in
+           tipografia / preventivo
 CONTATTI   [capo] / modulo a sinistra (chip dei servizi, campi a filo,
            consenso, invio nel mirino) / recapiti fermi a destra
 LEGALI     [capo] / indice fermo a sinistra che si accende / testo a misura
@@ -158,9 +162,81 @@ sotto il mirino. Si apre al passaggio, al fuoco o col clic; quella aperta va a
 tutto schermo nel visore (fondo notte, frecce, Esc). Le foto "larga" e
 "piena" del testo entrano a strisce verticali che si ritirano.
 
+In fondo alla pagina, il **prossimo lavoro** (`src/scripts/blocchi/dopo.ts`,
+21-12-2026) è una soglia, non una riga con miniatura:
+
+```
+PROSSIMO   palco fermo color carta: "Prossimo lavoro", il titolo grande in
+           basso a sinistra, servizio e luogo, "Apri il lavoro". Dal bordo
+           basso salgono quattro cornici ad angoli vivi con le proporzioni
+           dello schermo, una dentro l'altra (vuoto, filo, grigio,
+           inchiostro); dentro l'ultima sale la foto del prossimo lavoro,
+           che si assesta da 1.18 e si ferma con il titolo bianco dove stava
+           quello scuro. La foto è il link.
+```
+
+Una variabile sola, il progresso del palco: le cornici con `scaleX` e
+`scaleY` da un `quickSetter`, la foto con un `clip-path: inset()` calcolato
+per fotogramma. Il palco non aggiunge spazio: la foto parte sotto di lui a
+`corsa - H` e arriva in cima quando il palco si libera. Sul telefono le
+cornici sono strette e alte, come una porta che si apre. Servizi e settori
+tengono il loro "prossimo" a riga (`.l-prossimo`).
+
 Senza movimento ogni blocco ha il suo impaginato statico (foto intera con
 punti e fasi sotto, rotta già disegnata, foto in colonna col nome, provini in
-griglia). Sorgenti: fondo di [docs/CONCEPT.md](docs/CONCEPT.md).
+griglia, la foto del prossimo lavoro con il titolo). Sorgenti: fondo di
+[docs/CONCEPT.md](docs/CONCEPT.md).
+
+### L'indice dei lavori (21-12-2026)
+
+`/lavori/` ha la scelta della vista accanto ai filtri: **Provini** (la
+griglia della home) o **Indice**, una riga con filo per lavoro: numero, foto
+piccola, titolo, servizio, luogo, anno. Le foto passano da una vista
+all'altra con Flip (curva `scatto`, stagger 20ms, `scale` e non larghezza,
+perché le foto restano 4:3), i testi si spengono e si riaccendono al loro
+posto nuovo. I filtri valgono in tutte e due. La scelta resta per la sessione
+(`sessionStorage`), così tornando da un lavoro si ritrova la stessa vista.
+Nell'Indice il passaggio del puntatore fa scivolare il titolo di 10px e
+spegne le altre righe, come negli elenchi. Senza JS la scelta non compare e
+resta la griglia; con reduced motion la vista cambia senza Flip. Sul telefono
+la riga è foto, titolo e numero, sotto servizio, luogo e anno.
+
+### Lo Studio (21-12-2026)
+
+```
+DIFFERENZA palco fermo in quattro tempi (src/scripts/studio.ts):
+           1. i gommoni a tutto schermo, la foto si assesta, sopra in bianco
+              "Un videomaker cerca la ripresa spettacolare."
+           2. una fessura di carta: riga verticale al centro, poi tutto
+           3. lo stesso fiume tre volte, in riga: la foto, l'ortofoto, il
+              disegno (cava, fiumeOrto, restituzione); ognuna si apre dal
+              suo centro, in cascata
+           4. "Un architetto cerca quella che spiega il luogo." si apre dal
+              centro sopra le tre, poi si divide in due metà che escono ai
+              lati e scoprono etichetta e due colonne
+           poi i numeri, a scorrimento normale
+LUOGHI     etichetta, frase, "Tutti i lavori"; sotto un campo di provini
+           dei lavori (foto, titolo, anno) in cinque righe da bordo a
+           bordo: entrano piccole dal basso e si allargano salendo, come
+           in un volo radente
+```
+
+- **La differenza**: senza movimento è frase, tre immagini in riga con la
+  didascalia, colonne, numeri. Con il movimento il palco è a strati con
+  `z-index` (colonne sotto, poi foto, prima frase, fessura, tre immagini,
+  seconda frase divisa). La metà destra della frase è una copia muta.
+- **I luoghi**: ogni riga ha `scale` e `y` calcolate dall'alto in basso,
+  così quella sotto parte dove finisce quella sopra; il campo è alto quanto
+  le righe tutte aperte, e quando il suo bordo basso entra nello schermo lo
+  sono già (niente vuoto in fondo). La scala d'ingresso e d'arrivo sta in
+  CSS (`--s0`, `--s1`: 1.15 e 3.2, sul telefono 2.2 e 4.6), testi e spazi
+  sono divisi per `--s0` perché all'ingresso abbiano la misura giusta. Le tre
+  caselle centrali di ogni riga tengono i lavori veri, una volta sola e come
+  link; gli altri sono doppioni con `aria-hidden` e `tabindex=-1`. Senza
+  movimento resta una griglia dei soli lavori veri, tre per riga. Esce solo
+  con almeno quattro lavori.
+- Il modulo dello Studio si importa **prima** di `lavoro.ts`: i suoi due
+  palchi devono nascere prima dei trigger che stanno sotto.
 
 ## Panorama sferico
 
@@ -285,6 +361,14 @@ Decisa dopo la ricerca del 10-12-2026 (sintesi in [docs/RICERCA.md](docs/RICERCA
   acceso, mai con reduced motion). Niente oscillazioni decorative.
 - Reduced motion: niente scroll morbido, niente scrub, niente caricamento,
   niente otturatore; tutto visibile e statico.
+- **Trappole trovate il 21-12-2026**: `gsap.quickSetter(el, 'scale')` non
+  fa niente, servono `scaleX` e `scaleY`; uno strato `position: absolute`
+  dentro una griglia con una `grid-column` prende quell'area come riquadro
+  (va azzerata con `grid-area: auto`); un elemento fissato con il pin non
+  deve avere margini negativi, perché il pin li sposta sul pin-spacer e
+  sbaglia la larghezza (lo Studio rimette il margine in due colonne laterali
+  della sezione), e il pin-spacer dentro un `.p-blocco` va riportato a
+  `grid-column: 1 / -1`.
 
 ## Cose da non fare
 

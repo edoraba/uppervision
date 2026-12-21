@@ -127,11 +127,11 @@ da un **mini CMS** (testi, foto, video, lavori): il CMS si progetta dopo, ma la 
 
 ## Prossimi passi (ripresa dopo il 10-12-2026)
 
-0. **Ripresa (21-12-2026)**: quattro sorgenti CodegridPro nuove da portare,
-   destinazioni e conti in fondo a [docs/CONCEPT.md](docs/CONCEPT.md)
-   ("Quarto giro"): prossimo lavoro a strati, indice lavori con Flip,
-   Studio con i luoghi e la differenza in quattro tempi. Gli esempi sullo
-   staging sono caricati.
+0. **Quarto giro portato (21-12-2026)**: prossimo lavoro a strati, indice
+   lavori con Provini/Indice e Flip, Studio con la differenza in quattro
+   tempi e i luoghi (regole in DESIGN.md, sorgenti in fondo a
+   [docs/CONCEPT.md](docs/CONCEPT.md)). Restano in sospeso `jeskojets` e
+   `adaline` (serve un girato vero). Gli esempi sullo staging sono caricati.
 1. Sorgenti CodegridPro: i sei di priorità alta sono arrivati e portati il
    10-12-2026 (dove sono finiti: fondo di [docs/CONCEPT.md](docs/CONCEPT.md)).
    Gli altri della lista in [docs/RICERCA.md](docs/RICERCA.md) si chiedono

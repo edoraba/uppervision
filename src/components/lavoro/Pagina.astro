@@ -30,6 +30,8 @@ const se = settore(lavoro.settore);
 const foto = sorgenti(lavoro.foto);
 const galleria = lavoro.galleria ?? [];
 const scheda = lavoro.scheda ?? [];
+const sDopo = dopo ? servizio(dopo.servizio) : null;
+const fotoDopo = dopo ? sorgenti(dopo.foto) : null;
 const breadcrumb = {
   '@context': 'https://schema.org',
   '@type': 'BreadcrumbList',
@@ -130,12 +132,27 @@ const descrizione =
     </section>
   )}
 
-  {dopo && (
-    <a class="l-prossimo griglia" href={percorso.lavoro(dopo.slug)}>
-      <span class="etichetta">Prossimo lavoro</span>
-      <span class="t">{dopo.titolo}</span>
-      <span class="f"><img {...misure(dopo.foto)} src={sorgenti(dopo.foto, 1200).src} style={stileFuoco(dopo.foto)} alt="" loading="lazy" decoding="async" /></span>
-    </a>
+  {dopo && sDopo && (
+    <section class="l-dopo" data-dopo aria-label="Prossimo lavoro">
+      <div class="l-dopo-soglia" data-dopo-soglia aria-hidden="true">
+        <div class="l-dopo-capo griglia">
+          <span class="etichetta">Prossimo lavoro</span>
+          <span class="l-dopo-t">{dopo.titolo}</span>
+          <span class="l-dopo-s">{nomeServizio(sDopo)}{dopo.luogo && `, ${dopo.luogo}`}</span>
+          <span class="l-dopo-vai">Apri il lavoro <Icona nome="freccia-destra" class="freccia" /></span>
+        </div>
+        <div class="l-dopo-strati" data-dopo-strati><i></i><i></i><i></i><i></i></div>
+      </div>
+      <a class="l-dopo-vista" href={percorso.lavoro(dopo.slug)} data-dopo-vista>
+        <span class="l-dopo-foto"><img {...misure(dopo.foto)} src={fotoDopo!.src} srcset={fotoDopo!.srcset} sizes="100vw" style={stileFuoco(dopo.foto)} alt="" loading="lazy" decoding="async" /></span>
+        <span class="l-dopo-capo griglia">
+          <span class="etichetta">Prossimo lavoro</span>
+          <span class="l-dopo-t">{dopo.titolo}</span>
+          <span class="l-dopo-s">{nomeServizio(sDopo)}{dopo.luogo && `, ${dopo.luogo}`}</span>
+          <span class="l-dopo-vai">Apri il lavoro <Icona nome="freccia-destra" class="freccia" /></span>
+        </span>
+      </a>
+    </section>
   )}
 </Base>
 

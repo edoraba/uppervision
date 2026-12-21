@@ -111,26 +111,67 @@ onPage(() => {
   };
   const clic = (e: Event) => filtra((e.currentTarget as HTMLButtonElement).dataset.filtro!);
   filtri.forEach((f) => f.addEventListener('click', clic));
-  const fine = () => filtri.forEach((f) => f.removeEventListener('click', clic));
-  if (piano) return fine;
+  const pulizie = [() => filtri.forEach((f) => f.removeEventListener('click', clic))];
+  const fine = () => pulizie.reverse().forEach((f) => f());
 
   // la foto sale dentro il suo riquadro
   const provini = $$('.provino', ul);
   const parti = (p: HTMLElement) => [$('.t', p)!, $('.s', p)!];
-  gsap.set(provini.map((p) => $('.foto', p)), { clipPath: 'inset(100% 0% 0% 0%)' });
-  gsap.set(provini.map((p) => $('img', p)), { scale: 1.3 });
-  gsap.set(provini.flatMap(parti), { opacity: 0, y: 14 });
-  ScrollTrigger.batch(provini, {
-    start: 'top 92%',
-    once: true,
-    onEnter: (g) => {
-      const els = g as HTMLElement[];
-      gsap.to(els.map((p) => $('.foto', p)), { clipPath: 'inset(0% 0% 0% 0%)', duration: 1.4, ease: 'expo.out', stagger: 0.09, clearProps: 'clipPath' });
-      gsap.to(els.map((p) => $('img', p)), { scale: 1, duration: 1.9, ease: 'expo.out', stagger: 0.09, clearProps: 'transform' });
-      gsap.to(els.flatMap(parti), { opacity: 1, y: 0, duration: 1.1, ease: 'expo.out', stagger: 0.04, delay: 0.25 });
-    },
+  let entrate: ScrollTrigger[] = [];
+  if (!piano) {
+    gsap.set(provini.map((p) => $('.foto', p)), { clipPath: 'inset(100% 0% 0% 0%)' });
+    gsap.set(provini.map((p) => $('img', p)), { scale: 1.3 });
+    gsap.set(provini.flatMap(parti), { opacity: 0, y: 14 });
+    entrate = ScrollTrigger.batch(provini, {
+      start: 'top 92%',
+      once: true,
+      onEnter: (g) => {
+        const els = g as HTMLElement[];
+        gsap.to(els.map((p) => $('.foto', p)), { clipPath: 'inset(0% 0% 0% 0%)', duration: 1.4, ease: 'expo.out', stagger: 0.09, clearProps: 'clipPath' });
+        gsap.to(els.map((p) => $('img', p)), { scale: 1, duration: 1.9, ease: 'expo.out', stagger: 0.09, clearProps: 'transform' });
+        gsap.to(els.flatMap(parti), { opacity: 1, y: 0, duration: 1.1, ease: 'expo.out', stagger: 0.04, delay: 0.25 });
+      },
+    });
+    gsap.from(filtri, { opacity: 0, y: 12, duration: 1, ease: 'expo.out', stagger: 0.06, scrollTrigger: { trigger: box, start: 'top 75%', once: true } });
+  }
+
+  // ---- le viste, solo nell'indice: Provini (la griglia) o Indice (una riga
+  // per lavoro). Idea da CodegridPro, "Hypnotic gallery": le foto passano da
+  // una vista all'altra con Flip, curva scatto, stagger piccolo; i testi
+  // cambiano posto spenti e si riaccendono. La scelta resta per la sessione.
+  const viste = $('[data-viste]', box);
+  if (!viste) return fine;
+  const bottoni = $$<HTMLButtonElement>('[data-vista]', viste);
+  const testi = $$('.ti, .n, .sv, .lg, .an', ul);
+  viste.hidden = false;
+  let vista = 'provini';
+  const scegli = (nuova: string, subito = false) => {
+    if (nuova === vista) return;
+    vista = nuova;
+    bottoni.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.vista === nuova)));
+    try { sessionStorage.setItem('uv-vista-lavori', nuova); } catch { /* niente memoria: pazienza */ }
+    // cambiata la vista, le entrate a scorrimento non hanno più senso: tutto a vista
+    entrate.forEach((t) => t.kill());
+    entrate = [];
+    gsap.set(provini.flatMap((p) => [$('.foto', p)!, $('img', p)!, ...parti(p)]), { clearProps: 'clipPath,transform,opacity' });
+    const foto = $$('li:not([hidden]) .foto', ul);
+    const stato = subito || piano ? null : Flip.getState(foto);
+    const prima = ul.offsetHeight;
+    ul.classList.toggle('indice', nuova === 'indice');
+    if (!stato) { ScrollTrigger.refresh(); return; }
+    gsap.fromTo(ul, { height: prima }, { height: ul.offsetHeight, duration: 1.2, ease: 'scatto', clearProps: 'height' });
+    Flip.from(stato, { duration: 1.2, ease: 'scatto', scale: true, stagger: 0.02, onComplete: () => ScrollTrigger.refresh() });
+    gsap.fromTo(testi, { opacity: 0 }, { opacity: 1, duration: 0.7, ease: 'power2.out', stagger: 0.008, delay: 0.45, clearProps: 'opacity' });
+  };
+  const clicVista = (e: Event) => scegli((e.currentTarget as HTMLButtonElement).dataset.vista!);
+  bottoni.forEach((b) => b.addEventListener('click', clicVista));
+  pulizie.push(() => {
+    bottoni.forEach((b) => b.removeEventListener('click', clicVista));
+    ul.classList.remove('indice');
   });
-  gsap.from(filtri, { opacity: 0, y: 12, duration: 1, ease: 'expo.out', stagger: 0.06, scrollTrigger: { trigger: box, start: 'top 75%', once: true } });
+  let ricordata: string | null = null;
+  try { ricordata = sessionStorage.getItem('uv-vista-lavori'); } catch { /* idem */ }
+  if (ricordata === 'indice') scegli('indice', true);
   return fine;
 });
 

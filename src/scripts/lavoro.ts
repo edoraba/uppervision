@@ -3,8 +3,8 @@
  * mentre l'otturatore si riapre, la foto si scopre dal basso e rallenta
  * mentre la pagina sale.
  *
- * Poi i blocchi animati del testo (luogo, volo, sequenza, foto a strisce) e
- * la galleria a provini, in src/scripts/blocchi/. Nascono nell'ordine della
+ * Poi i blocchi animati del testo (luogo, volo, sequenza, foto a strisce),
+ * la galleria a provini e il prossimo lavoro a strati, in src/scripts/blocchi/. Nascono nell'ordine della
  * pagina, in un giro solo: ogni pin sposta i trigger creati dopo di lui, e
  * il cliente può mettere i blocchi in qualunque ordine.
  */
@@ -14,8 +14,9 @@ import { volo } from './blocchi/volo';
 import { sequenza } from './blocchi/sequenza';
 import { provini } from './blocchi/provini';
 import { strisce } from './blocchi/strisce';
+import { dopo } from './blocchi/dopo';
 
-const BLOCCHI = '[data-luogo], [data-volo], [data-sequenza], .l-ricco .c-larga .c-foto-dentro, .l-ricco .c-piena .c-foto-dentro, [data-provini-lavoro]';
+const BLOCCHI = '[data-luogo], [data-volo], [data-sequenza], .l-ricco .c-larga .c-foto-dentro, .l-ricco .c-piena .c-foto-dentro, [data-provini-lavoro], [data-dopo]';
 
 onPage(() => {
   const fermo = ridotto();
@@ -47,6 +48,7 @@ onPage(() => {
     else if (fermo) continue;
     else if (el.matches('[data-luogo]')) pulizie.push(luogo(el));
     else if (el.matches('[data-sequenza]')) pulizie.push(sequenza(el));
+    else if (el.matches('[data-dopo]')) pulizie.push(dopo(el));
     else pulizie.push(strisce(el));
   }
 

@@ -88,14 +88,41 @@
 .provino .foto { aspect-ratio: 4 / 3; overflow: hidden; background: var(--vuoto); clip-path: inset(0); transition: clip-path 0.9s var(--dolce); }
 .provino img { width: 100%; height: 100%; object-fit: cover; transition: scale 1.2s var(--dolce); }
 .provino .t { display: flex; justify-content: space-between; gap: 12px; padding-top: 12px; font-size: 15px; letter-spacing: -0.01em; }
-.provino .t span { color: var(--grigio); font-size: var(--t-ui); font-variant-numeric: tabular-nums; }
+.provino .t .n { color: var(--grigio); font-size: var(--t-ui); font-variant-numeric: tabular-nums; }
 .provino .s { color: var(--grigio); }
+.provino .s .an { display: none; }
 @media (hover: hover) {
   .provini:has(.provino:hover) .provino:not(:hover) { opacity: 0.38; }
   .provino:hover .foto { clip-path: inset(10px); }
   .provino:hover img { scale: 1.07; }
 }
 .provino:focus-visible .foto { clip-path: inset(10px); }
+
+/* indice dei lavori: la scelta della vista. Indice è una riga per lavoro,
+   righe con filo; le foto ci arrivano con Flip (home.ts, "lavori: le viste") */
+.filtri .viste { grid-column: 11 / 13; justify-self: end; display: flex; gap: 18px; }
+.pagina-lavori .filtri-dentro { grid-column: 3 / 9; }
+.pagina-lavori .filtri .conto { grid-column: 9 / 11; justify-self: start; }
+.vista-tasto { padding: 6px 0; font-size: var(--t-ui); color: var(--grigio); transition: color 0.4s; }
+.vista-tasto[aria-pressed='true'] { color: var(--inchiostro); background: linear-gradient(currentColor 0 0) left bottom / 100% 1px no-repeat; }
+@media (hover: hover) { .vista-tasto:hover { color: var(--inchiostro); } }
+.provini.indice { display: block; border-bottom: 1px solid var(--filo); }
+.provini.indice .provino { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: var(--g); align-items: center; padding: 12px 0; border-top: 1px solid var(--filo); }
+.provini.indice .t, .provini.indice .s { display: contents; }
+.provini.indice .vg { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.provini.indice .n { grid-column: 1; grid-row: 1; }
+.provini.indice .foto { grid-column: 2; grid-row: 1; }
+.provini.indice .ti { grid-column: 3 / 7; grid-row: 1; font-weight: 300; font-size: var(--t-m); line-height: 1.15; letter-spacing: -0.025em; transition: translate 0.6s var(--dolce); }
+.provini.indice .sv { grid-column: 7 / 10; grid-row: 1; }
+.provini.indice .lg { grid-column: 10 / 12; grid-row: 1; }
+.provini.indice .s .an { display: block; grid-column: 12; grid-row: 1; justify-self: end; font-variant-numeric: tabular-nums; }
+@media (hover: hover) {
+  .provini.indice .provino:hover .foto { clip-path: inset(0); }
+  .provini.indice .provino:hover img { scale: 1.12; }
+  .provini.indice .provino:hover .ti { translate: 10px 0; }
+}
+.provini.indice .provino:focus-visible .foto { clip-path: inset(0); }
+.provini.indice .provino:focus-visible .ti { translate: 10px 0; }
 
 /* ------------------------------------------------ servizi: il mirino */
 /* senza movimento: un elenco, foto a sinistra e testo a destra */
@@ -364,6 +391,17 @@ html:not(.js) .sfera-dida, html:not(.js) .sfera-velo { display: none; }
   .filtri-dentro { grid-column: 1 / -1; }
   .filtri .conto { grid-column: 1 / -1; justify-self: start; margin-top: 8px; }
   .provini { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .pagina-lavori .filtri-dentro { grid-column: 1 / -1; }
+  .pagina-lavori .filtri .conto { grid-column: 1 / 7; margin-top: 8px; }
+  .filtri .viste { grid-column: 7 / 13; margin-top: 8px; }
+  /* indice sul telefono: foto, titolo e numero sopra, il resto in una riga sotto */
+  .provini.indice .provino { grid-template-columns: 76px minmax(0, 1fr) auto; column-gap: 14px; row-gap: 2px; }
+  .provini.indice .foto { grid-column: 1; grid-row: 1 / 3; align-self: center; }
+  .provini.indice .ti { grid-column: 2; grid-row: 1; align-self: end; }
+  .provini.indice .n { grid-column: 3; grid-row: 1; align-self: end; }
+  .provini.indice .s { display: block; grid-column: 2 / 4; grid-row: 2; align-self: start; }
+  .provini.indice .vg { position: static; width: auto; height: auto; overflow: visible; clip-path: none; }
+  .provini.indice .s .an { display: inline; }
   .servizi-capo .etichetta, .servizi-capo h2 { grid-column: 1 / -1; }
   .servizi-capo .vedi { grid-column: 1 / -1; justify-self: start; }
   .voce-foto, .voce-segno, .voce-titolo, .voce-desc, .voce-voci, .voce-apri { grid-column: 1 / -1; }

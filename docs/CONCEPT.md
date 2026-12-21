@@ -241,8 +241,10 @@ vuole due foto allineate: torna buono per un futuro blocco "prima e dopo".
 
 ### Quarto giro: sei sorgenti in attesa (21-12-2026)
 
-Arrivati il 21-12-2026, estratti in `../codegrid/` (fuori dalla repo), non
-ancora portati. Destinazione decisa:
+Arrivati il 21-12-2026, estratti in `../codegrid/` (fuori dalla repo). I
+primi quattro sono **portati il 21-12-2026**, riscritti (dove sono finiti:
+sotto la tabella e in DESIGN.md); gli ultimi due restano in sospeso.
+Destinazione decisa:
 
 | Sorgente | Dove va | Idea riscritta |
 |---|---|---|
@@ -252,3 +254,12 @@ ancora portati. Destinazione decisa:
 | `codegrid-fameestate-scroll-animation` | Studio, "La differenza" | quattro tempi in un pin: foto spettacolare (`gommoni`) con "Un videomaker cerca la ripresa spettacolare."; una fessura di carta si apre dal centro; tre immagini dello stesso fiume entrano dal centro (`cava`, `fiume`, `restituzione`: foto, ortofoto, disegno); "Un architetto cerca quella che spiega il luogo." si divide in due metà che scoprono le due colonne. Ridotto: frase, tre immagini in riga, colonne |
 | `codegrid-jeskojets-scroll-animation` | in sospeso | la cornice che si apre a tutto schermo è già il gesto di sala, sfera, piede e luogo: un quinto sarebbe ripetizione. Possibile apertura delle pagine servizio, quando si aprono |
 | `cg-adaline-scroll-animation` | in sospeso | sequenza di fotogrammi su canvas mossa dallo scorrimento: serve un girato vero del cliente (Mux, fase 4, i fotogrammi dalle miniature di Mux) |
+
+Portati il 21-12-2026:
+
+| Sorgente | Dove è finito |
+|---|---|
+| `chandebootcamp` | `src/scripts/blocchi/dopo.ts`, fondo di `src/components/lavoro/Pagina.astro` (`.l-dopo-*` in `lavoro.css`). Le cornici con `scaleX`/`scaleY`, la foto con `inset()` |
+| `hypnotic-gallery` | vista Provini/Indice in `src/components/home/Lavori.astro` (solo `inHome={false}`), modulo "lavori" di `src/scripts/home/home.ts`, `.provini.indice` in `home.css` |
+| `fameestate` | "La differenza" in `src/pages/studio.astro`, `src/scripts/studio.ts`, `.p-dif-*` in `pagine.css`. Le tre immagini restano in riga invece di andare a tutto schermo: si legge che è lo stesso fiume |
+| `ingamana` | "Luoghi" in `src/pages/studio.astro`, `src/scripts/studio.ts`, `.lg-*` in `pagine.css` |
