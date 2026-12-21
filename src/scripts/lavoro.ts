@@ -2,30 +2,61 @@
  * Pagina di un lavoro e pagine interne: il titolo sale lettera per lettera
  * mentre l'otturatore si riapre, la foto si scopre dal basso e rallenta
  * mentre la pagina sale.
+ *
+ * Poi i blocchi animati del testo (luogo, volo, sequenza, foto a strisce) e
+ * la galleria a provini, in src/scripts/blocchi/. Nascono nell'ordine della
+ * pagina, in un giro solo: ogni pin sposta i trigger creati dopo di lui, e
+ * il cliente può mettere i blocchi in qualunque ordine.
  */
 import { gsap, SplitText, $, $$, daNavigazione, onPage, quandoEntra, ridotto } from './motore';
+import { luogo } from './blocchi/luogo';
+import { volo } from './blocchi/volo';
+import { sequenza } from './blocchi/sequenza';
+import { provini } from './blocchi/provini';
+import { strisce } from './blocchi/strisce';
+
+const BLOCCHI = '[data-luogo], [data-volo], [data-sequenza], .l-ricco .c-larga .c-foto-dentro, .l-ricco .c-piena .c-foto-dentro, [data-provini-lavoro]';
 
 onPage(() => {
+  const fermo = ridotto();
+  const pulizie: (() => void)[] = [];
+
   const titolo = $('[data-l-titolo]');
-  if (!titolo || ridotto()) return;
   const foto = $('[data-l-foto]');
-  const img = foto ? $('img', foto) : null;
-  const lettere = SplitText.create(titolo, { type: 'words,chars', mask: 'words' });
-  const tl = gsap.timeline({ paused: true })
-    .from(lettere.chars, { yPercent: 110, duration: 1.4, ease: 'expo.out', stagger: 0.02 }, 0.1)
-    .from($$('[data-l-entra]'), { opacity: 0, y: 14, duration: 1.1, ease: 'expo.out', stagger: 0.07 }, 0.25);
-  if (foto && img) {
-    tl.from(foto, { clipPath: 'inset(100% 0% 0% 0%)', duration: 1.6, ease: 'expo.inOut' }, 0.2)
-      .from(img, { scale: 1.35, duration: 2.2, ease: 'expo.out' }, 0.5);
-    gsap.to(img, { yPercent: 10, ease: 'none', scrollTrigger: { trigger: foto, start: 'top top', end: 'bottom top', scrub: true } });
+  if (titolo && !fermo) {
+    const img = foto ? $('img', foto) : null;
+    const lettere = SplitText.create(titolo, { type: 'words,chars', mask: 'words' });
+    const tl = gsap.timeline({ paused: true })
+      .from(lettere.chars, { yPercent: 110, duration: 1.4, ease: 'expo.out', stagger: 0.02 }, 0.1)
+      .from($$('[data-l-entra]'), { opacity: 0, y: 14, duration: 1.1, ease: 'expo.out', stagger: 0.07 }, 0.25);
+    if (foto && img) {
+      tl.from(foto, { clipPath: 'inset(100% 0% 0% 0%)', duration: 1.6, ease: 'expo.inOut' }, 0.2)
+        .from(img, { scale: 1.35, duration: 2.2, ease: 'expo.out' }, 0.5);
+      gsap.to(img, { yPercent: 10, ease: 'none', scrollTrigger: { trigger: foto, start: 'top top', end: 'bottom top', scrub: true } });
+    }
+    // primo arrivo: parte subito; da un'altra pagina: con l'otturatore che si apre
+    const via = daNavigazione() ? quandoEntra(() => tl.play()) : (tl.play(), undefined);
+    pulizie.push(() => { via?.(); lettere.revert(); });
   }
-  $$('.l-galleria figure, .l-prossimo .f, .arrivo figure, [data-scopri]').forEach((f) => {
-    if (f === foto) return;
-    gsap.timeline({ scrollTrigger: { trigger: f, start: 'top 88%', once: true } })
-      .from(f, { clipPath: 'inset(100% 0% 0% 0%)', duration: 1.4, ease: 'expo.out' }, 0)
-      .from($('img', f), { scale: 1.3, duration: 1.9, ease: 'expo.out' }, 0);
-  });
-  // primo arrivo: parte subito; da un'altra pagina: con l'otturatore che si apre
-  const via = daNavigazione() ? quandoEntra(() => tl.play()) : (tl.play(), undefined);
-  return () => { via?.(); lettere.revert(); };
+
+  // i blocchi, dall'alto in basso; senza movimento restano statici, tranne
+  // volo e provini che hanno un loro percorso fermo
+  for (const el of $$(BLOCCHI)) {
+    if (el.matches('[data-volo]')) pulizie.push(volo(el));
+    else if (el.matches('[data-provini-lavoro]')) pulizie.push(provini(el));
+    else if (fermo) continue;
+    else if (el.matches('[data-luogo]')) pulizie.push(luogo(el));
+    else if (el.matches('[data-sequenza]')) pulizie.push(sequenza(el));
+    else pulizie.push(strisce(el));
+  }
+
+  if (!fermo) {
+    $$('.l-galleria figure, .l-prossimo .f, .arrivo figure, [data-scopri]').forEach((f) => {
+      if (f === foto) return;
+      gsap.timeline({ scrollTrigger: { trigger: f, start: 'top 88%', once: true } })
+        .from(f, { clipPath: 'inset(100% 0% 0% 0%)', duration: 1.4, ease: 'expo.out' }, 0)
+        .from($('img', f), { scale: 1.3, duration: 1.9, ease: 'expo.out' }, 0);
+    });
+  }
+  return () => pulizie.reverse().forEach((f) => f());
 });

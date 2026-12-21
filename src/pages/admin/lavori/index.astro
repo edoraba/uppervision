@@ -14,6 +14,7 @@ import { inSospeso } from '../../../lib/server/cache';
 import { quando } from '../../../lib/server/formato';
 import { creaLavoro, elencoLavori, modificheDaPubblicare, ordinaLavori } from '../../../lib/server/lavori/deposito';
 import { avviaImportazione, siPuoImportare, statoImportazione } from '../../../lib/server/lavori/importa';
+import { avviaEsempi, lavoriPerEsempi, statoEsempi } from '../../../lib/server/lavori/esempi';
 import { miniatura, trovaFoto } from '../../../lib/server/media/deposito';
 import { ipDi, testo } from '../../../lib/server/richiesta';
 
@@ -32,6 +33,10 @@ if (Astro.request.method === 'POST') {
   if (azione === 'importa') {
     if (await avviaImportazione(ipHash)) return Astro.redirect('/admin/lavori/?importa=1', 303);
     errore = 'L’importazione si fa una volta sola, con l’elenco vuoto.';
+  }
+  if (azione === 'esempi') {
+    if (await avviaEsempi(ipHash)) return Astro.redirect('/admin/lavori/?esempi=1', 303);
+    errore = 'Non c’è più nessun lavoro di prova da riempire: gli esempi vanno solo dove il testo è ancora quello dell’importazione.';
   }
   if (azione === 'ordina' || azione === 'su' || azione === 'giu') {
     const attuali = (await elencoLavori()).map((l) => l.id);
@@ -62,12 +67,14 @@ const copertine = new Map(
 );
 const importazione = statoImportazione();
 const importabile = await siPuoImportare();
+const esempi = statoEsempi();
+const perEsempi = esempi.inCorso ? [] : await lavoriPerEsempi();
 const sospesi = await inSospeso();
 const conta = { pubblicato: 0, bozza: 0, archiviato: 0 };
 for (const l of lavori) conta[l.stato]++;
 const nomi = { pubblicato: 'Pubblicato', bozza: 'Bozza', archiviato: 'Archiviato' } as const;
 ---
-<Pannello titolo="Lavori" sezione="lavori" aggiorna={importazione.inCorso ? 4 : undefined}>
+<Pannello titolo="Lavori" sezione="lavori" aggiorna={importazione.inCorso || esempi.inCorso ? 4 : undefined}>
   <div class="testa-pagina">
     <div>
       <h1>Lavori</h1>
@@ -91,6 +98,24 @@ const nomi = { pubblicato: 'Pubblicato', bozza: 'Bozza', archiviato: 'Archiviato
   {!importazione.inCorso && importazione.errore && <p class="avviso errore" role="alert">L’importazione si è fermata: {importazione.errore}. Si può riprovare.</p>}
   {!importazione.inCorso && importazione.finitaIl && !importazione.errore && Astro.url.searchParams.has('importa') && (
     <p class="avviso ok" role="status">Importati {importazione.totale} lavori di prova, già pubblicati. Ognuno resta segnato "di prova" finché non lo correggi.</p>
+  )}
+
+  {esempi.inCorso && (
+    <p class="avviso info" role="status">Preparo i lavori di esempio: {esempi.fatte} di {esempi.totale || 'più'} passi. La pagina si aggiorna da sola.</p>
+  )}
+  {!esempi.inCorso && esempi.errore && <p class="avviso errore" role="alert">Il caricamento degli esempi si è fermato: {esempi.errore}. Si può riprovare.</p>}
+  {!esempi.inCorso && esempi.finitaIl && !esempi.errore && Astro.url.searchParams.has('esempi') && (
+    <p class="avviso ok" role="status">Lavori di esempio pronti e già pubblicati. Testi e numeri sono inventati: restano segnati "di prova".</p>
+  )}
+  {perEsempi.length > 0 && !importazione.inCorso && (
+    <form method="post" class="riquadro esempi-lavori">
+      <input type="hidden" name="azione" value="esempi" />
+      <div>
+        <h2>Lavori di esempio</h2>
+        <p class="nota">{perEsempi.length === 1 ? 'Un lavoro di prova può' : `${perEsempi.length} lavori di prova possono`} ricevere un testo completo, con i blocchi animati (luogo, volo, sequenza), la galleria e la scheda tecnica: {perEsempi.map((l) => l.bozza.titolo).join(', ')}. Servono a vedere il sito pieno. Testi e numeri sono inventati; quello che hai già scritto non si tocca.</p>
+      </div>
+      <button class="bottone secondo" type="submit">Carica gli esempi</button>
+    </form>
   )}
 
   {lavori.length === 0 && !importazione.inCorso ? (

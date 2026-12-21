@@ -15,7 +15,7 @@ import { ListItem } from '@tiptap/extension-list';
 import { CharacterCount, Placeholder } from '@tiptap/extensions';
 import { hrefValido } from '../../../lib/corpo/link';
 import { scegliFoto } from '../selettore';
-import { Citazione, Dati, Foto } from './nodi';
+import { Citazione, Dati, Foto, Luogo, Sequenza, Volo } from './nodi';
 
 /** Ctrl+K apre il campo del link, come nei programmi di scrittura. */
 const ScorciatoieNostre = (apriLink: () => void) =>
@@ -108,6 +108,9 @@ export function creaEditor(radice: HTMLElement, cambiato: () => void): Editor | 
       Citazione,
       Foto,
       Dati,
+      Luogo,
+      Volo,
+      Sequenza,
       Placeholder.configure({
         placeholder: 'Racconta il lavoro: il luogo, la quota scelta, la luce e che cosa avete consegnato. Il primo paragrafo esce grande.',
         emptyEditorClass: 'vuoto-segno',
@@ -152,6 +155,21 @@ export function creaEditor(radice: HTMLElement, cambiato: () => void): Editor | 
       },
     },
     dati: { fai: () => editor.chain().focus().inserisciDati().run() },
+    luogo: {
+      fai: async () => {
+        const scelte = await scegliFoto({ titolo: 'La foto del luogo: una, presa dall’alto', massimo: 1, scelte: [] });
+        if (scelte?.[0]) editor.chain().focus().inserisciLuogo(scelte[0]).run();
+        else editor.commands.focus();
+      },
+    },
+    volo: { fai: () => editor.chain().focus().inserisciVolo().run() },
+    sequenza: {
+      fai: async () => {
+        const scelte = await scegliFoto({ titolo: 'Le foto della sequenza, da due a otto', massimo: 8, scelte: [] });
+        if (scelte && scelte.length >= 2) editor.chain().focus().inserisciSequenza(scelte).run();
+        else editor.commands.focus();
+      },
+    },
   };
   const bottoni = [...barra.querySelectorAll<HTMLButtonElement>('button[data-comando]')];
   const stato = () => {

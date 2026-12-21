@@ -56,8 +56,9 @@ da un **mini CMS** (testi, foto, video, lavori): il CMS si progetta dopo, ma la 
 - **Staging online dal 09-12-2026** su https://uppervision.redergo.net (hetzner3,
   chiuso ai motori), sul modello di `piana`. La produzione non è ancora in
   piedi.
-- **Lo staging è in vetrina: home e lavori** (prima solo la home, aperta ai
-  lavori con la fase 2 del CMS, 10-12-2026). `VETRINA="lavori"` in
+- **Lo staging è in vetrina: home, lavori e Studio** (prima solo la home,
+  aperta ai lavori con la fase 2 del CMS, 10-12-2026, e a Studio il
+  21-12-2026). `VETRINA="lavori"` in
   [deploy/staging.sh](deploy/staging.sh) passa `PUBLIC_VETRINA=lavori` alla
   build. Le regole stanno in `src/lib/vetrina.ts`: `src/integrazioni/vetrina.ts`
   cancella le pagine statiche tranne 404 e 500, `src/middleware.ts` risponde
@@ -114,6 +115,15 @@ da un **mini CMS** (testi, foto, video, lavori): il CMS si progetta dopo, ma la 
   `src/lib/server/vivo.ts`). Per questo il sito si lascia mostrare in un
   iframe dallo stesso dominio: `frame-ancestors 'self'` e X-Frame-Options
   SAMEORIGIN nei due script di deploy.
+
+- **Racconto dei lavori** (21-12-2026): tre blocchi animati nel testo di un
+  lavoro (luogo, volo, sequenza), galleria a provini con visore, foto a
+  strisce; script in `src/scripts/blocchi/`, regole in DESIGN.md ("Il
+  racconto di un lavoro"), sorgenti CodegridPro in fondo a
+  [docs/CONCEPT.md](docs/CONCEPT.md). Sei lavori di esempio, ricchi e
+  **inventati**, in `src/dati/esempi.ts`: sullo staging si caricano dalla
+  dashboard con **Carica gli esempi** (in Lavori), vedi
+  [docs/CMS.md](docs/CMS.md).
 
 ## Prossimi passi (ripresa dopo il 10-12-2026)
 

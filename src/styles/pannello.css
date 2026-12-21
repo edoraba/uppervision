@@ -173,6 +173,9 @@ details.pericoloso[open] summary { margin-bottom: 14px; }
 .nuovo-lavoro { display: flex; gap: 8px; align-items: center; }
 .nuovo-lavoro input { width: 260px; }
 .vuoto-lavori { display: grid; gap: 14px; justify-items: start; }
+.esempi-lavori { display: flex; flex-wrap: wrap; gap: 14px 28px; align-items: center; justify-content: space-between; margin-bottom: 20px; }
+.esempi-lavori > div { flex: 1 1 420px; }
+.esempi-lavori h2 { margin-bottom: 6px; }
 .elenco-lavori ol { list-style: none; margin: 0; padding: 0; background: var(--carta); border: 1px solid var(--filo); border-radius: 6px; }
 .elenco-lavori li { display: grid; grid-template-columns: 20px 28px 64px minmax(0, 1fr) auto auto auto; gap: 14px; align-items: center; padding: 10px 14px; border-bottom: 1px solid var(--filo); }
 .elenco-lavori li:last-child { border-bottom: 0; }
@@ -308,6 +311,26 @@ dialog.scegli::backdrop { background: rgb(20 20 19 / 0.45); }
 .ed-dati-voci { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 8px; }
 .ed-dati-voci .voce { display: grid; gap: 4px; padding: 8px; border: 1px solid var(--filo); border-radius: 4px; background: #fff; }
 .ed-dati-voci .voce input:first-child { font-size: 22px; font-weight: 300; }
+/* blocchi animati: luogo, volo, sequenza */
+.ed-blocco .sezione { margin: 14px 0 6px; font-size: 12px; color: var(--grigio); }
+.ed-blocco .aiuto { margin: 6px 0 0; font-size: 12px; color: var(--grigio); }
+.ed-blocco textarea { width: 100%; padding: 6px 8px; font: inherit; font-size: 14px; resize: vertical; }
+.ed-righe { display: grid; gap: 6px; margin-bottom: 8px; }
+.ed-riga { display: flex; flex-wrap: wrap; gap: 6px; align-items: start; padding: 8px; border: 1px solid var(--filo); border-radius: 4px; background: #fff; }
+.ed-riga .n { flex: none; width: 2.2em; padding-top: 7px; font-size: 12px; color: var(--grigio); font-variant-numeric: tabular-nums; }
+.ed-riga input[type='text'] { flex: 1; min-width: 140px; }
+.ed-riga input.numero { width: 5.5em; }
+.ed-riga textarea { flex: 1 1 100%; margin-left: calc(2.2em + 6px); }
+.ed-volo .ed-riga input[data-campo='quando'] { flex: 0 0 7em; min-width: 0; }
+/* la cornice stretta sulla foto, senza bande: il clic si legge sulla foto vera */
+.ed-luogo-foto { position: relative; width: fit-content; max-width: 100%; margin-top: 10px; cursor: crosshair; line-height: 0; }
+.ed-luogo-foto img { display: block; width: auto; max-width: 100%; height: auto; max-height: 420px; background: var(--filo); border-radius: 4px; }
+.ed-luogo-segni { position: absolute; inset: 0; pointer-events: none; }
+.ed-segno { position: absolute; display: grid; place-items: center; width: 20px; height: 20px; translate: -50% -50%; background: var(--ciano, #26b4e9); outline: 2px solid #fff; color: #141413; font-size: 11px; line-height: 1; }
+.ed-sequenza-voci { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; margin-top: 10px; }
+.ed-sequenza-voci .voce { display: grid; gap: 4px; }
+.ed-sequenza-voci img { width: 100%; aspect-ratio: 3 / 2; object-fit: cover; border-radius: 4px; background: var(--filo); }
+.ed-sequenza-voci input { width: 100%; }
 
 @media (max-width: 1000px) {
   .lavoro-modulo { grid-template-columns: 1fr; }

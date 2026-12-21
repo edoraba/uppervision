@@ -132,6 +132,36 @@ CONTATTI   [capo] / modulo a sinistra (chip dei servizi, campi a filo,
 LEGALI     [capo] / indice fermo a sinistra che si accende / testo a misura
 ```
 
+### Il racconto di un lavoro (21-12-2026)
+
+Il testo di un lavoro, scritto dalla dashboard, alterna paragrafi a tre
+blocchi animati che escono dalla colonna e vanno da bordo a bordo. Mai due di
+fila: tra uno e l'altro ci vuole testo o una foto.
+
+```
+LUOGO      palco fermo: la foto scende dal tutto schermo dentro una finestra
+           con le sue proporzioni (colonne 5-12), il passe-partout color
+           carta le si chiude attorno col mirino agli angoli; griglia, punti
+           ciano con il nome, fasi una alla volta a sinistra. Sul telefono i
+           punti hanno un numero e i nomi vanno in legenda.
+VOLO       tappe a zig zag (colonne 3-8 e 6-10), la rotta del drone scende
+           dritta da ogni segno e curva solo nel vuoto tra due tappe, come
+           una linea di metropolitana; il tratto fatto è ciano, il drone un
+           quadratino ciano in testa. Le tappe spente sono invisibili.
+SEQUENZA   palco fermo: le foto salgono in colonna dentro un mirino fisso
+           al centro, numero grande in basso a sinistra, nomi in basso a
+           destra; scatta una foto alla volta.
+```
+
+La galleria in fondo è una **striscia di provini**: tante strisce, una aperta
+sotto il mirino. Si apre al passaggio, al fuoco o col clic; quella aperta va a
+tutto schermo nel visore (fondo notte, frecce, Esc). Le foto "larga" e
+"piena" del testo entrano a strisce verticali che si ritirano.
+
+Senza movimento ogni blocco ha il suo impaginato statico (foto intera con
+punti e fasi sotto, rotta già disegnata, foto in colonna col nome, provini in
+griglia). Sorgenti: fondo di [docs/CONCEPT.md](docs/CONCEPT.md).
+
 ## Panorama sferico
 
 Il drone fermo in quota fotografa in ogni direzione: l'app DJI ne fa una foto

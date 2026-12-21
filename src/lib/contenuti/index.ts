@@ -22,6 +22,10 @@ import {
   METODO, PAGINE_SERVIZI, PAGINE_SETTORI, STRUMENTI, type Domanda, type Metodo, type PaginaServizio, type PaginaSettore, type Strumento,
 } from '../../dati/pagine';
 import { vivi, type Persona } from './vivi';
+import { ESEMPI } from '../../dati/esempi';
+import { FOTO, altDi, misure, sorgenti, type ChiaveFoto } from '../../dati/foto';
+import { inHtml, type MisuraFoto } from '../corpo/documento';
+import { CAMPI_SCHEDA } from '../server/lavori/dati';
 
 export type { Sfera, Domanda, Famiglia, Lavoro, Metodo, PaginaServizio, PaginaSettore, Persona, Servizio, Settore, Strumento };
 export { FAMIGLIE, STUDIO };
@@ -38,9 +42,34 @@ const dalDatabase = () => Boolean(process.env.DATABASE_URL);
  */
 export const scattoDelPiede = (): Lavoro => LAVORI.find((l) => l.slug === 'laguna') ?? LAVORI[0]!;
 
+/**
+ * Senza database i lavori di prova prendono il contenuto degli esempi
+ * (src/dati/esempi.ts): nei documenti gli id dei media sono chiavi Wix.
+ */
+const fotoWix = (id: string, misura: MisuraFoto, quante: number) => {
+  if (!(id in FOTO)) return null;
+  const k = id as ChiaveFoto;
+  return { ...sorgenti(k, misura === 'colonna' || quante > 1 ? 1600 : 2400), ...misure(k), alt: altDi(k), fuoco: undefined };
+};
+let diProva: Lavoro[] | null = null;
+function lavoriDiProva(): Lavoro[] {
+  diProva ??= LAVORI.map((l) => {
+    const e = ESEMPI[l.slug];
+    if (!e) return l;
+    return {
+      ...l,
+      anno: e.anno,
+      galleria: e.galleria,
+      corpo: inHtml(e.corpo, fotoWix) || null,
+      scheda: CAMPI_SCHEDA.flatMap((c) => (e.scheda[c.chiave] ? [{ titolo: c.titolo, valore: e.scheda[c.chiave]! }] : [])),
+    };
+  });
+  return diProva;
+}
+
 /** I lavori pubblicati, nell'ordine dell'indice. */
 export async function lavori(): Promise<Lavoro[]> {
-  if (!dalDatabase()) return LAVORI;
+  if (!dalDatabase()) return lavoriDiProva();
   // import dinamico: le pagine statiche non caricano il codice del database
   const { lavoriPubblicati } = await import('../server/lavori/lettura');
   return lavoriPubblicati();

@@ -215,3 +215,26 @@ In Astro: `src/components/home/Servizi.astro`, stili in `home.css`
 `src/scripts/home/home.ts`. Senza movimento la sezione è un elenco con foto.
 La sezione passa da fondo scuro a fondo chiaro: la testata non va più in
 modalità notte sopra i servizi, solo sopra il piede.
+
+### Terzo giro: il racconto dei lavori (21-12-2026)
+
+Dodici sorgenti nei download del cliente, estratti in `../codegrid/` (fuori
+dalla repo, mai committati). Servivano a riempire la pagina di un lavoro.
+Portati riscritti, con il gesto del sito (inquadrare) e le regole di sempre:
+un orologio, reduced motion con un impaginato statico, niente trasformazioni
+CSS sugli elementi che anima GSAP.
+
+| Sorgente | Dove è finito |
+|---|---|
+| `inversa` (maschera che si stringe su una foto) | blocco **luogo**, `src/scripts/blocchi/luogo.ts`: la maschera è il passe-partout color carta col mirino, la finestra prende le proporzioni della foto |
+| `two26` (timeline che si disegna) | blocco **volo**, `src/scripts/blocchi/volo.ts`: la linea è la rotta del drone, misurata sui segni delle tappe |
+| `prototypestudio` (colonna di foto con nome fisso) | blocco **sequenza**, `src/scripts/blocchi/sequenza.ts`, con lo scatto del mirino dei servizi in home |
+| `next-accordion-frames` | galleria a **provini** e visore, `src/scripts/blocchi/provini.ts` |
+| `doordennis` (rivelazione a strisce) | foto "larga" e "piena" del testo, `src/scripts/blocchi/strisce.ts` |
+
+Scartati: `and2es` (slider 3D) e `glitchandgrit` (slider infinito) prendono la
+rotella; `crency` (FAQ a bolle) e `absolute-cards` (carte ruotate) vanno
+contro "righe con filo, mai carte"; `ethnocare` (carte ad arco) somiglia al
+giro scartato; `nvg8` (icone nel testo) è decorazione; `smudge revealer`
+vuole due foto allineate: torna buono per un futuro blocco "prima e dopo".
+

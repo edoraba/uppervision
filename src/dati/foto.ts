@@ -68,6 +68,124 @@ export const FOTO = {
     alt: 'Canali d’acqua che disegnano isole di sabbia in una laguna',
     w: 2292, h: 1284,
   },
+  // Le altre foto del sito attuale (21-12-2026), per i lavori d'esempio
+  // (src/dati/esempi.ts): stesse regole, stesso CDN, da sostituire con gli
+  // originali.
+  squadraGnss: {
+    file: 'adfa9a_e154645a658f47fc9e38232cf64714d4~mv2_d_3000_1459_s_2.jpg',
+    alt: 'Quattro tecnici con casco e giubbotto attorno a un ricevitore GNSS su treppiede, il drone posato sul prato',
+    w: 3000, h: 1459,
+  },
+  squadraAlto: {
+    file: 'adfa9a_9fd616129d3c4d4bb81126724c5fc789~mv2.jpg',
+    alt: 'Tre tecnici visti dalla verticale sul prato, con il drone, un tablet e un’antenna GNSS',
+    w: 1679, h: 1106,
+  },
+  gnssCava: {
+    file: 'adfa9a_e7615eb7ab6e434aa175bf6b6658d37f~mv2_d_3000_1686_s_2.jpg',
+    alt: 'Un topografo con il controller in mano accanto a un ricevitore GNSS, in una cava con un escavatore al lavoro',
+    w: 3000, h: 1686,
+  },
+  restituzione: {
+    file: 'adfa9a_f9128d7bb0ce497486e4b7aa799d5230~mv2_d_2500_1488_s_2.jpg',
+    alt: 'Disegno tecnico in rosso: curve di livello, edifici e l’alveo di un fiume restituiti dal rilievo',
+    w: 2500, h: 1488,
+  },
+  cartografia: {
+    file: 'adfa9a_3ce917fce3e949a3b9b746fe8760af4e~mv2_d_2500_1411_s_2.jpg',
+    alt: 'Cartografia a colori di un abitato: edifici in rosso, lotti e aree verdi',
+    w: 2500, h: 1411,
+  },
+  yachtFianco: {
+    file: 'adfa9a_b948c7faa7ec4869a99eff71123658c7~mv2_d_3283_1847_s_2.jpg',
+    alt: 'Uno yacht bianco in navigazione sull’acqua verde, visto di tre quarti dall’alto',
+    w: 3283, h: 1847,
+  },
+  gommoni: {
+    file: 'adfa9a_a70f9417ab344c2e80fc5df4a3101368~mv2_d_2500_1320_s_2.jpg',
+    alt: 'Due gommoni in corsa affiancati lasciano scie bianche sul mare blu, con la costa dietro',
+    w: 2500, h: 1320,
+  },
+  palazzina: {
+    file: 'adfa9a_84aa920b734045038bbe1aa1b0a71b8a~mv2_d_2500_1398_s_2.jpg',
+    alt: 'Una palazzina barocca con le maniche basse e il viale alberato, vista dall’alto',
+    w: 2500, h: 1398,
+  },
+  castello: {
+    file: 'adfa9a_66423cb6c0c84deab4e333aecec64f33~mv2_d_2540_1342_s_2.jpg',
+    alt: 'Un castello in mattoni tra gli alberi, con le Alpi innevate sullo sfondo',
+    w: 2540, h: 1342,
+  },
+  facciata: {
+    file: 'adfa9a_786e992ed9554c7989af81f8cc7138ab~mv2_d_2800_1250_s_2.jpg',
+    alt: 'La facciata lunga di una reggia nella luce calda della sera',
+    w: 2800, h: 1250,
+  },
+  cupola: {
+    file: 'adfa9a_4e4b80c01e6f4ce0abd024c74864c57f~mv2_d_2749_1532_s_2.jpg',
+    alt: 'Una cupola vista dalla verticale: la lanterna al centro, le falde in rame e le tegole',
+    w: 2749, h: 1532,
+  },
+  isolato: {
+    file: 'adfa9a_e3e575689ee24cbc9d0ac3fb58ccd4f7~mv2_d_2500_1875_s_2.jpg',
+    alt: 'Un isolato storico con la corte interna, visto dall’alto sopra i tetti in coppi',
+    w: 2500, h: 1875,
+  },
+  abbazia: {
+    file: 'adfa9a_35ac6436c1ef4817adbb0713852bd34a~mv2_d_2000_1333_s_2.jpg',
+    alt: 'Un’abbazia romanica in mattoni con il chiostro, tra gli alberi',
+    w: 2000, h: 1333,
+  },
+  corteRurale: {
+    file: 'adfa9a_9c042a68c9c843eb82acd45972052d98~mv2_d_2500_1395_s_2.jpg',
+    alt: 'Una corte rurale con i lunghi tetti in coppi attorno al cortile',
+    w: 2500, h: 1395,
+  },
+  casale: {
+    file: 'adfa9a_0dd2a70bf8e440c48758a2f7ff7e894c~mv2_d_2500_1640_s_2.jpg',
+    alt: 'Un casale con il tetto in coppi tra gli alberi in primavera',
+    w: 2500, h: 1640,
+  },
+  rudere: {
+    file: 'adfa9a_dfb113a010164d2ba997bd9b1149a5b8~mv2_d_2800_1566_s_2.jpg',
+    alt: 'Un edificio in mattoni senza tetto, invaso dalla vegetazione',
+    w: 2800, h: 1566,
+  },
+  nuvola: {
+    file: 'adfa9a_745f88fe815b4e14b4694fccf2727110~mv2_d_2504_1316_s_2.jpg',
+    alt: 'Nuvola di punti di una torre in pietra con gli alberi del parco, su fondo nero',
+    w: 2504, h: 1316,
+  },
+  lamiere: {
+    file: 'adfa9a_ec2c034adf4b44f48674f47723fde393~mv2_d_2500_1433_s_2.jpg',
+    alt: 'Le falde in lamiera di un tetto viste da vicino, con le grondaie e i balconi',
+    w: 2500, h: 1433,
+  },
+  ponteggi: {
+    file: 'adfa9a_6cf15974fb8f4093b978b65c3707de80~mv2_d_2500_1460_s_2.jpg',
+    alt: 'Un edificio in pietra sotto i ponteggi, con una gru e la neve attorno',
+    w: 2500, h: 1460,
+  },
+  zonaIndustriale: {
+    file: 'adfa9a_129553e04f994a338fe1b5a567ae1488~mv2.jpg',
+    alt: 'Una zona industriale vista dalla verticale, con i pannelli solari sui tetti dei capannoni',
+    w: 1920, h: 1080,
+  },
+  stabilimento: {
+    file: 'adfa9a_9d3d776710a540fc948ad7c6432a9c88~mv2_d_2500_1667_s_2.jpg',
+    alt: 'Un lungo stabilimento bianco accanto a un viale, con la città e le ciminiere dietro',
+    w: 2500, h: 1667,
+  },
+  robot: {
+    file: 'adfa9a_7457c27df9f744f98d0f9ec2e16d7934~mv2_d_2500_1401_s_2.jpg',
+    alt: 'L’interno di una fabbrica con bracci robotici arancioni e macchine gialle',
+    w: 2500, h: 1401,
+  },
+  fila: {
+    file: 'adfa9a_51e3e061fefd4925bda66e1a0c74ee16~mv2.jpg',
+    alt: 'Una lunga fila di persone disegna un segno sul prato di un parco',
+    w: 1500, h: 826,
+  },
 } as const;
 
 export type ChiaveFoto = keyof typeof FOTO;

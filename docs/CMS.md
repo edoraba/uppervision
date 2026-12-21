@@ -419,3 +419,23 @@ Fatta e provata in locale (25 prove in `.jury/testi.mjs` e 15 in
   visibile, e le persone entrano nel JSON-LD di Studio come `employee`.
 - **Manca**: che il cliente rilegga i testi di prova dalla dashboard e
   scriva la squadra vera.
+
+## Blocchi animati ed esempi (21-12-2026)
+
+- Tre blocchi nuovi nel testo di un lavoro: **luogo** (una foto, fino a
+  cinque punti messi col clic sulla foto, da una a quattro fasi), **volo**
+  (da due a sette tappe con ora, titolo e testo), **sequenza** (da due a otto
+  foto, ognuna col suo nome). Schema e HTML in `src/lib/corpo/documento.ts`
+  (`BLOCCHI_ANIMATI`), nodi dell'editor in `src/scripts/pannello/editor/nodi.ts`,
+  bottoni Luogo, Volo e Sequenza nella barra. L'anteprima dal vivo li mostra
+  fermi (`data-quieto`).
+- **Lavori di esempio**: `src/dati/esempi.ts` scrive testi completi per sei
+  lavori di prova (rilievo fluviale, yacht a motore, residenza storica,
+  cascina a corte, coperture industriali, disegno nel campo), con galleria,
+  anno e scheda. Senza `DATABASE_URL` il sito li mostra da sé. Con il
+  database li carica la dashboard: in Lavori il riquadro "Lavori di esempio",
+  bottone **Carica gli esempi** (`src/lib/server/lavori/esempi.ts`). Tocca
+  solo i lavori di prova col testo dell'importazione e la galleria vuota,
+  riusa le foto già in archivio e scarica le altre da Wix, in sottofondo.
+  Testi e numeri sono inventati: i lavori restano "di prova".
+

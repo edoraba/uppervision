@@ -93,8 +93,8 @@ export async function fotoSenzaAlt(d: DatiLavoro): Promise<string[]> {
 
 // ── Scrittura ────────────────────────────────────────────────────────────
 
-/** Ricalcola gli usi dei media del lavoro: quelli della bozza più quelli della pubblicata. */
-async function aggiornaUsi(tx: Esecutore, id: string, bozza: DatiLavoro, pubblicato: DatiLavoro | null) {
+/** Ricalcola gli usi dei media del lavoro: quelli della bozza più quelli della pubblicata. Lo usa anche il caricatore degli esempi. */
+export async function aggiornaUsi(tx: Esecutore, id: string, bozza: DatiLavoro, pubblicato: DatiLavoro | null) {
   const usi = new Map<string, { mediaId: string; ruolo: string }>();
   for (const d of [bozza, pubblicato]) {
     if (!d) continue;

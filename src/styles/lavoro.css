@@ -88,13 +88,172 @@
 .l-scheda dl div { display: grid; grid-template-columns: minmax(120px, 40%) 1fr; gap: 12px; border-top: 1px solid var(--filo); padding: 12px 0 16px; }
 .l-scheda dt { color: var(--grigio); }
 
-/* galleria vera: larga, stretta, media, come un provino a contatto */
-.l-galleria-vera { row-gap: clamp(40px, 8vh, 110px); align-items: start; }
-.l-galleria-vera figure { overflow: hidden; background: var(--vuoto); }
-.l-galleria-vera img { width: 100%; height: 100%; object-fit: cover; }
-.l-galleria-vera .gv-larga { grid-column: 1 / 9; aspect-ratio: 3 / 2; }
-.l-galleria-vera .gv-stretta { grid-column: 9 / 13; aspect-ratio: 4 / 5; margin-top: clamp(60px, 16vh, 200px); }
-.l-galleria-vera .gv-media { grid-column: 3 / 10; aspect-ratio: 16 / 10; }
+/* ── galleria: la striscia di provini (src/scripts/blocchi/provini.ts) ──
+   Senza JavaScript è un foglio di provini in griglia; con, strisce strette e
+   una aperta, larga --aperta, sotto il mirino. Ogni striscia è larga quanto
+   la foto aperta: il clip-path ne lascia vedere la fetta centrale. */
+.l-provini { padding-top: clamp(110px, 18vh, 200px); overflow-x: clip; }
+.l-provini-capo { align-items: end; row-gap: 8px; }
+.l-provini-capo h2 { grid-column: 1 / 3; }
+.l-provini-aiuto { grid-column: 3 / 9; }
+.l-provini-conto { grid-column: 9 / 13; justify-self: end; font-weight: 300; font-size: var(--t-l); line-height: 1; letter-spacing: -0.04em; font-variant-numeric: tabular-nums; }
+.l-provini-pista { margin: clamp(22px, 4vh, 40px) var(--m) 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: var(--g); }
+.l-provino { display: block; padding: 0; border: 0; aspect-ratio: 3 / 2; overflow: hidden; background: var(--vuoto); cursor: zoom-in; }
+.l-provino img { width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
+.l-provino:focus-visible { outline: 1px solid var(--inchiostro); outline-offset: 3px; }
+.l-provini-mirino { display: none; }
+.l-provini-dida { margin: 18px var(--m) 0; min-height: 3em; max-width: 46em; color: var(--grigio); font-size: var(--t-testo); line-height: 1.45; }
+.l-provini-pista.vivo { display: block; position: relative; height: clamp(280px, 62svh, 740px); }
+.l-provini-pista.vivo .l-provino { position: absolute; left: 0; top: 0; width: var(--aperta, 60vw); height: 100%; aspect-ratio: auto; will-change: transform, clip-path; }
+.l-provini-pista.vivo .l-provino:not([aria-current]) { cursor: pointer; }
+.l-provini-pista.vivo .l-provino:focus-visible { outline: none; }
+.l-provini-pista.vivo .l-provini-mirino { display: block; left: 0; top: 0; width: var(--aperta, 60vw); height: 100%; color: var(--inchiostro); will-change: transform; }
+.l-provini-pista.vivo:has(.l-provino:focus-visible) .l-provini-mirino { outline: 1px solid var(--inchiostro); outline-offset: 5px; }
+
+/* il visore: la foto a tutto schermo sul fondo notte */
+.l-visore { position: fixed; inset: 0; width: 100%; max-width: none; height: 100%; max-height: none; margin: 0; padding: 0; border: 0; background: var(--notte); color: #fff; overflow: hidden; }
+.l-visore[open] { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; }
+.l-visore::backdrop { background: rgb(10 10 9 / 0.6); }
+.l-visore-testa { display: flex; justify-content: space-between; align-items: center; padding: var(--m); }
+.l-visore-conto { font-weight: 300; font-size: var(--t-m); letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+.l-visore-chiudi { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 4px; border: 0; background: none; color: #fff; font: inherit; font-size: var(--t-ui); cursor: pointer; }
+.l-visore-chiudi .icona { width: 20px; height: 20px; stroke-width: 1px; transition: rotate 0.6s var(--dolce); }
+.l-visore-chiudi:hover .icona, .l-visore-chiudi:focus-visible .icona { rotate: 90deg; }
+.l-visore-chiudi:focus-visible, .l-visore-freccia:focus-visible { outline: 1px solid #fff; outline-offset: 4px; }
+.l-visore figure { display: grid; place-items: center; min-height: 0; padding: 0 calc(var(--m) + 64px); overflow: hidden; }
+.l-visore figure img { max-width: 100%; max-height: 100%; width: auto; height: auto; object-fit: contain; }
+.l-visore-dida { padding: 16px var(--m) calc(var(--m) + 6px); max-width: 60em; color: var(--notte-testo, #d9d7d0); font-size: var(--t-ui); line-height: 1.5; }
+.l-visore-freccia { position: absolute; top: 50%; translate: 0 -50%; display: grid; place-items: center; width: 52px; height: 52px; border: 1px solid rgb(255 255 255 / 0.35); background: none; color: #fff; cursor: pointer; transition: border-color 0.4s var(--dolce); }
+.l-visore-freccia .icona { width: 20px; height: 20px; stroke-width: 1px; transition: translate 0.5s var(--dolce); }
+.l-visore-freccia:hover { border-color: #fff; }
+.l-visore-prima { left: var(--m); }
+.l-visore-dopo { right: var(--m); }
+.l-visore-prima:hover .icona { translate: -5px 0; }
+.l-visore-dopo:hover .icona { translate: 5px 0; }
+
+/* ── blocchi animati del testo (src/lib/corpo/documento.ts) ──
+   Escono dalla colonna del testo e vanno da bordo a bordo, come le foto
+   "piena". Le regole dei testi e degli elenchi di .l-ricco qui non valgono. */
+/* larghezza scritta e solo il margine sinistro negativo: ScrollTrigger, nel
+   fissare un blocco, azzera i margini e ne rilegge la larghezza */
+.l-ricco :is(.c-luogo, .c-volo, .c-sequenza) {
+  --fuori: calc((100vw - 2 * var(--m)) / 12 * 2 + var(--m));
+  width: calc(100% + 2 * var(--fuori));
+  margin: clamp(90px, 15vh, 170px) 0 clamp(90px, 15vh, 170px) calc(-1 * var(--fuori));
+}
+.l-ricco :is(.c-luogo, .c-volo, .c-sequenza) :is(ol, ul) { padding-left: 0; }
+.l-ricco :is(.c-luogo, .c-volo, .c-sequenza) li { list-style: none; margin-top: 0; max-width: none; font-size: inherit; color: inherit; line-height: inherit; }
+.l-ricco :is(.c-luogo, .c-volo, .c-sequenza) :is(h2, h3) { margin-top: 0; }
+.l-ricco :is(.c-luogo, .c-volo, .c-sequenza) p { max-width: none; }
+.l-ricco :is(.c-luogo-titolo, .c-volo-titolo, .c-seq-titolo) { font-weight: 300; font-size: var(--t-l); line-height: 1.05; letter-spacing: -0.035em; }
+
+/* il luogo: senza movimento, la foto intera con griglia e punti, le fasi sotto */
+.c-luogo-palco { display: grid; gap: clamp(18px, 3vh, 28px); padding: 0 var(--m); }
+.c-luogo-titolo { order: -1; }
+.c-luogo-foto { position: relative; aspect-ratio: var(--r); overflow: hidden; background: var(--vuoto); }
+.c-luogo-tela { position: absolute; inset: 0; container-type: size; }
+.c-luogo-tela img { width: 100%; height: 100%; object-fit: cover; }
+.c-luogo-griglia {
+  position: absolute; inset: 0; z-index: 1; --cella: 6.25cqw;
+  background:
+    linear-gradient(rgb(255 255 255 / 0.24) 1px, transparent 1px) 0 0 / var(--cella) var(--cella),
+    linear-gradient(90deg, rgb(255 255 255 / 0.24) 1px, transparent 1px) 0 0 / var(--cella) var(--cella),
+    rgb(10 10 9 / 0.14);
+}
+.c-luogo-punti { position: absolute; inset: 0; z-index: 2; }
+.l-ricco .c-luogo .c-luogo-punto { position: absolute; display: flex; align-items: center; gap: 12px; translate: -6px -50%; }
+/* oltre il 62% l'etichetta va a sinistra del segno, dentro la foto */
+.l-ricco .c-luogo .c-luogo-punto.c-luogo-sx { flex-direction: row-reverse; translate: calc(-100% + 6px) -50%; }
+.c-luogo-segno { position: relative; flex: none; width: 12px; height: 12px; background: var(--ciano); outline: 1px solid #fff; }
+.c-luogo-segno::before { content: ''; position: absolute; inset: -10px; border: 1px solid #fff; animation: c-luogo-impulso 2.6s var(--dolce) infinite; }
+@keyframes c-luogo-impulso { 0% { scale: 0.35; opacity: 1; } 75%, 100% { scale: 1.5; opacity: 0; } }
+/* senza movimento niente impulso: a durata quasi zero, all'infinito, sfarfalla */
+@media (prefers-reduced-motion: reduce) { .c-luogo-segno::before { display: none; } }
+html[data-quieto] .c-luogo-segno::before { display: none; }
+.c-luogo-nome { padding: 4px 9px 5px; background: #fff; color: var(--inchiostro); font-size: var(--t-ui); line-height: 1.25; white-space: nowrap; }
+.c-luogo-pp, .c-luogo-legenda { display: none; }
+.l-ricco .c-luogo-fasi { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: var(--g); padding: clamp(18px, 3vh, 28px) var(--m) 0; }
+.c-luogo-fase { border-top: 1px solid var(--filo); padding-top: 14px; }
+.c-luogo-n { display: block; color: var(--grigio); font-size: var(--t-ui); font-variant-numeric: tabular-nums; }
+.l-ricco .c-luogo-fase h3 { margin-top: 10px; font-weight: 300; font-size: var(--t-m); line-height: 1.15; letter-spacing: -0.02em; }
+.l-ricco .c-luogo-fase p { margin-top: 10px; font-size: var(--t-testo); line-height: 1.5; letter-spacing: 0; color: color-mix(in srgb, var(--inchiostro) 84%, var(--fondo)); }
+
+/* il luogo con il movimento: palco fermo. La finestra prende le
+   proporzioni della foto (la foto resta intera, i punti tutti dentro) e sta
+   nelle colonne 5-12; il passe-partout color carta è un'ombra enorme attorno
+   alla finestra. Lo script parte con finestra e foto grandi quanto basta a
+   coprire lo schermo e le porta giù insieme. Titolo e fasi sulla carta, a
+   sinistra. */
+.c-luogo.vivo {
+  --pt: clamp(84px, 13svh, 130px); --pb: 9svh;
+  --aw: calc((100vw - 2 * var(--m)) / 3 * 2); --ah: calc(100svh - var(--pt) - var(--pb));
+  --fw: min(var(--aw), var(--ah) * var(--r)); --fh: calc(var(--fw) / var(--r));
+  position: relative; height: 100svh; overflow: clip; background: var(--fondo);
+}
+.c-luogo.vivo .c-luogo-palco { position: absolute; inset: 0; display: block; padding: 0; }
+.c-luogo.vivo :is(.c-luogo-foto, .c-luogo-pp) {
+  position: absolute; left: auto; bottom: auto; right: calc(var(--m) + (var(--aw) - var(--fw)) / 2);
+  top: calc(var(--pt) + (var(--ah) - var(--fh)) / 2); width: var(--fw); height: var(--fh); aspect-ratio: auto; will-change: transform;
+}
+.c-luogo.vivo .c-luogo-pp { display: block; z-index: 3; pointer-events: none; box-shadow: 0 0 0 200vmax var(--fondo); }
+.c-luogo-pp .mirino { color: #fff; inset: 14px; }
+.c-luogo.vivo .c-luogo-titolo { position: absolute; z-index: 4; left: var(--m); top: clamp(84px, 13svh, 130px); width: calc((100vw - 2 * var(--m)) / 12 * 3.3); }
+.l-ricco .c-luogo.vivo .c-luogo-fasi { position: absolute; z-index: 4; left: var(--m); bottom: 9svh; width: calc((100vw - 2 * var(--m)) / 12 * 3.3); display: grid; padding: 0; }
+.c-luogo.vivo .c-luogo-fase { grid-area: 1 / 1; align-self: end; }
+.c-luogo.vivo .c-luogo-fase h3 { font-size: var(--t-l); line-height: 1.05; letter-spacing: -0.035em; }
+
+/* il volo: le tappe a zig zag, la traccia che passa dai segni */
+.c-volo { padding: 0 var(--m); }
+.c-volo-campo { position: relative; margin-top: clamp(50px, 9vh, 100px); }
+.c-volo-svg { display: none; position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+.c-volo.vivo .c-volo-svg { display: block; }
+.c-volo-traccia { fill: none; stroke: var(--filo); stroke-width: 1px; stroke-dasharray: 3 7; }
+.c-volo-fatto { fill: none; stroke: var(--ciano); stroke-width: 1.5px; }
+.c-volo-drone { fill: var(--ciano); }
+.l-ricco .c-volo-tappe { display: grid; gap: clamp(70px, 15vh, 170px); }
+.l-ricco .c-volo-tappa { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: var(--g); align-items: start; }
+.c-volo-segno { position: relative; z-index: 2; grid-row: 1; width: 15px; height: 15px; margin-top: 3px; border: 1px solid var(--inchiostro); background: var(--fondo); transition: background-color 0.5s var(--dolce), border-color 0.5s var(--dolce), scale 0.6s var(--dolce); }
+.c-volo-tappa.accesa .c-volo-segno { background: var(--ciano); border-color: var(--ciano); scale: 1.25; }
+.c-volo-testo { grid-row: 1; position: relative; z-index: 2; }
+.c-volo-sx .c-volo-segno { grid-column: 3; justify-self: end; }
+.c-volo-sx .c-volo-testo { grid-column: 4 / 8; }
+.c-volo-dx .c-volo-testo { grid-column: 6 / 10; }
+.c-volo-dx .c-volo-segno { grid-column: 10; justify-self: start; }
+.l-ricco .c-volo-quando { color: var(--grigio); font-size: var(--t-ui); font-variant-numeric: tabular-nums; }
+.l-ricco .c-volo-testo h3 { margin-top: 6px; font-weight: 300; font-size: var(--t-l); line-height: 1.05; letter-spacing: -0.035em; }
+.l-ricco .c-volo-testo p:last-child { margin-top: 12px; font-size: var(--t-testo); line-height: 1.5; letter-spacing: 0; color: color-mix(in srgb, var(--inchiostro) 84%, var(--fondo)); max-width: 30em; }
+
+/* la sequenza: senza movimento, foto in colonna con il nome */
+.c-sequenza { padding: 0 var(--m); }
+.c-seq-palco { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: var(--g); row-gap: clamp(22px, 4vh, 40px); }
+.c-seq-titolo { grid-column: 1 / -1; }
+.c-seq-conto, .c-seq-nomi, .c-seq-mirino { display: none; }
+.l-ricco .c-seq-foto { grid-column: 3 / 11; display: grid; gap: clamp(40px, 8vh, 90px); }
+.c-seq-foto figure { margin: 0; }
+.c-seq-foto img { width: 100%; aspect-ratio: 3 / 2; height: auto; object-fit: cover; background: var(--vuoto); }
+.c-seq-foto figcaption { display: flex; gap: 14px; margin-top: 12px; font-size: var(--t-ui); }
+.c-seq-foto figcaption span { color: var(--grigio); font-variant-numeric: tabular-nums; }
+
+/* la sequenza con il movimento: palco fermo, il mirino al centro, la
+   colonna che sale; numero in basso a sinistra, nomi in basso a destra */
+.c-sequenza.vivo { --sw: clamp(300px, 36vw, 640px); position: relative; height: 100svh; padding: 0; overflow: clip; }
+.c-sequenza.vivo .c-seq-palco { position: absolute; inset: 0; display: block; }
+.c-sequenza.vivo .c-seq-titolo { position: absolute; left: var(--m); top: clamp(84px, 13svh, 130px); width: calc((100vw - 2 * var(--m)) / 12 * 3.3); }
+.l-ricco .c-sequenza.vivo .c-seq-foto { position: absolute; left: calc(50% - var(--sw) / 2); top: 0; width: var(--sw); gap: 3vh; will-change: transform; }
+.c-sequenza.vivo .c-seq-foto figcaption { display: none; }
+.c-sequenza.vivo .c-seq-foto li { will-change: opacity; }
+.c-sequenza.vivo .c-seq-mirino { display: block; left: calc(50% - var(--sw) / 2); width: var(--sw); top: calc(50% - var(--sw) / 3); bottom: auto; height: calc(var(--sw) / 1.5); color: var(--inchiostro); }
+.c-sequenza.vivo .c-seq-conto { display: block; position: absolute; left: var(--m); bottom: 9svh; font-weight: 300; font-size: clamp(44px, 6vw, 110px); line-height: 1; letter-spacing: -0.045em; font-variant-numeric: tabular-nums; }
+.c-sequenza.vivo .c-seq-conto { color: var(--grigio); }
+.c-sequenza.vivo .c-seq-ora { color: var(--inchiostro); }
+.l-ricco .c-sequenza.vivo .c-seq-nomi { display: grid; position: absolute; right: var(--m); bottom: 9svh; justify-items: end; gap: 4px; }
+.l-ricco .c-sequenza.vivo .c-seq-nomi li { font-weight: 300; font-size: var(--t-m); line-height: 1.2; letter-spacing: -0.02em; color: var(--grigio); transition: color 0.5s var(--dolce), translate 0.6s var(--dolce); }
+.l-ricco .c-sequenza.vivo .c-seq-nomi li.attivo { color: var(--inchiostro); translate: -10px 0; }
+
+/* foto a strisce (src/scripts/blocchi/strisce.ts) */
+.l-ricco .c-foto-dentro.con-strisce { position: relative; overflow: hidden; }
+.c-strisce { position: absolute; inset: -1px; z-index: 1; display: flex; pointer-events: none; }
+.c-strisce i { flex: 1; margin-right: -1px; background: var(--fondo); transform-origin: right center; will-change: transform; }
 
 /* fascia dell'anteprima del pannello */
 .l-anteprima { position: fixed; z-index: 60; left: 50%; bottom: 16px; translate: -50% 0; display: flex; gap: 18px; align-items: center; padding: 10px 12px 10px 18px; border-radius: 999px; background: var(--inchiostro); color: var(--fondo); font-size: var(--t-ui); box-shadow: 0 8px 30px rgb(0 0 0 / 0.18); }
@@ -107,8 +266,38 @@
   .l-scheda dl { grid-template-columns: 1fr; }
   .l-ricco .c-larga, .l-ricco .c-piena { margin-left: calc(-1 * var(--m)); margin-right: calc(-1 * var(--m)); }
   .l-ricco .c-foto.c-3 .c-foto-dentro { grid-template-columns: 1fr 1fr; }
-  .l-galleria-vera .gv-larga, .l-galleria-vera .gv-media { grid-column: 1 / -1; }
-  .l-galleria-vera .gv-stretta { grid-column: 4 / -1; margin-top: 0; }
+  .l-ricco :is(.c-luogo, .c-volo, .c-sequenza) { --fuori: var(--m); }
+  .l-provini-capo h2, .l-provini-aiuto { grid-column: 1 / 9; }
+  .l-provini-conto { grid-column: 9 / -1; grid-row: 1 / 3; align-self: end; }
+  .l-provini-pista { grid-template-columns: 1fr 1fr; }
+  .l-provini-pista.vivo { height: clamp(220px, 46svh, 420px); }
+  .l-visore figure { padding: 0; }
+  .l-visore-freccia { top: auto; bottom: calc(var(--m) + 4px); translate: none; }
+  .l-visore-dida { padding-right: calc(var(--m) + 130px); }
+  .c-luogo.vivo { --pt: 17svh; --pb: 40svh; --aw: calc(100vw - 2 * var(--m)); }
+  /* segni numerati, nomi nella legenda sotto la foto */
+  .c-luogo-punti { counter-reset: punto; }
+  .l-ricco .c-luogo .c-luogo-punto, .l-ricco .c-luogo .c-luogo-punto.c-luogo-sx { counter-increment: punto; translate: -50% -50%; }
+  .c-luogo-nome { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .c-luogo-segno { display: grid; place-items: center; width: 18px; height: 18px; color: var(--inchiostro); font-size: 10px; line-height: 1; font-variant-numeric: tabular-nums; }
+  .c-luogo-segno::after { content: counter(punto); }
+  .l-ricco .c-luogo .c-luogo-legenda { display: flex; flex-wrap: wrap; gap: 4px 16px; counter-reset: voce; }
+  .l-ricco .c-luogo .c-luogo-legenda li { counter-increment: voce; font-size: var(--t-ui); color: var(--grigio); }
+  .l-ricco .c-luogo .c-luogo-legenda li::before { content: counter(voce) '  '; white-space: pre; color: var(--inchiostro); }
+  .c-luogo.vivo .c-luogo-legenda { position: absolute; z-index: 4; left: var(--m); right: var(--m); top: calc(var(--pt) + (var(--ah) + var(--fh)) / 2 + 14px); }
+  .c-luogo.vivo .c-luogo-titolo { top: 7svh; width: auto; right: var(--m); font-size: var(--t-m); }
+  .l-ricco .c-luogo.vivo .c-luogo-fasi { width: auto; right: var(--m); bottom: 6svh; }
+  .c-luogo.vivo .c-luogo-fase h3 { font-size: var(--t-m); }
+  .l-ricco .c-volo-tappe { gap: clamp(56px, 10vh, 100px); }
+  .c-volo-sx .c-volo-segno, .c-volo-dx .c-volo-segno { grid-column: 1; justify-self: start; }
+  .c-volo-sx .c-volo-testo, .c-volo-dx .c-volo-testo { grid-column: 3 / -1; }
+  .l-ricco .c-seq-foto { grid-column: 1 / -1; }
+  .c-sequenza.vivo { --sw: 76vw; }
+  .c-sequenza.vivo .c-seq-titolo { top: 7svh; width: auto; right: var(--m); font-size: var(--t-m); }
+  .c-sequenza.vivo .c-seq-conto { bottom: 6svh; font-size: 44px; }
+  .l-ricco .c-sequenza.vivo .c-seq-nomi { left: var(--m); bottom: calc(6svh + 58px); justify-items: start; }
+  .l-ricco .c-sequenza.vivo .c-seq-nomi li { grid-area: 1 / 1; opacity: 0; transition: opacity 0.4s var(--dolce); }
+  .l-ricco .c-sequenza.vivo .c-seq-nomi li.attivo { opacity: 1; translate: none; }
   .l-foto { height: 72svh; }
   .l-galleria .g1 { grid-column: 1 / -1; }
   .l-galleria .g2, .l-galleria .nota { grid-column: 4 / -1; }

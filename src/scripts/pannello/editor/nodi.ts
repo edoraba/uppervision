@@ -1,7 +1,7 @@
 /**
  * I blocchi nostri dell'editor, oltre a quelli di Tiptap: citazione con la
- * fonte, foto dalla libreria (una, due o tre, in tre misure) e numeri in
- * evidenza. Nomi e attributi devono restare quelli dello schema in
+ * fonte, foto dalla libreria (una, due o tre, in tre misure), numeri in
+ * evidenza e i tre blocchi animati (luogo, volo, sequenza). Nomi e attributi devono restare quelli dello schema in
  * src/lib/corpo/documento.ts, che li valida al salvataggio e li trasforma in
  * HTML per il sito.
  *
@@ -18,6 +18,9 @@ declare module '@tiptap/core' {
     citazione: { attivaCitazione: () => ReturnType };
     foto: { inserisciFoto: (media: string[]) => ReturnType };
     dati: { inserisciDati: () => ReturnType };
+    luogo: { inserisciLuogo: (media: string) => ReturnType };
+    volo: { inserisciVolo: () => ReturnType };
+    sequenza: { inserisciSequenza: (media: string[]) => ReturnType };
   }
 }
 
@@ -332,6 +335,444 @@ export const Dati = Node.create({
           return true;
         },
         stopEvent: (e: Event) => (e.target as HTMLElement).closest('input, button') !== null,
+        ignoreMutation: () => true,
+      };
+    };
+  },
+});
+
+// ── Blocchi animati: luogo, volo, sequenza ───────────────────────────────
+// Sul sito si muovono (src/scripts/blocchi/); qui sono moduli. Le misure
+// dei campi sono quelle dello schema.
+
+type Valore = string | number;
+type Riga = Record<string, Valore>;
+
+interface Campo {
+  chiave: string;
+  etichetta: string;
+  segnaposto: string;
+  max?: number;
+  /** testo su più righe */
+  lungo?: boolean;
+  /** percentuale da 0 a 100, per la posizione dei punti */
+  numero?: boolean;
+}
+
+/** Invio in un campo di un blocco conferma il campo, non invia la scheda intera. */
+function soloCampo(f: HTMLInputElement | HTMLTextAreaElement) {
+  if (f instanceof HTMLTextAreaElement) return;
+  f.addEventListener('keydown', (e) => {
+    if (e.key !== 'Enter') return;
+    e.preventDefault();
+    f.dispatchEvent(new Event('change'));
+  });
+}
+
+const percento = (v: string) => Math.round(Math.min(100, Math.max(0, Number(v) || 0)) * 10) / 10;
+
+/**
+ * Righe di campi che si aggiungono e si tolgono: fasi, tappe, punti. Come per
+ * i numeri, a parità di righe si aggiornano i valori e i campi restano gli
+ * stessi, così non si perde quello che si sta scrivendo.
+ */
+function righe(o: { campi: Campo[]; nome: string; min: number; max: number; vuota: () => Riga; salva: (l: Riga[]) => void }) {
+  const lista = el('div', 'ed-righe');
+  const aggiungi = el('button', undefined, `Aggiungi ${o.nome}`);
+  aggiungi.type = 'button';
+  const leggi = (): Riga[] =>
+    [...lista.children].map((r) => {
+      const out: Riga = {};
+      for (const c of o.campi) {
+        const f = r.querySelector<HTMLInputElement | HTMLTextAreaElement>(`[data-campo="${c.chiave}"]`);
+        out[c.chiave] = c.numero ? percento(f?.value ?? '0') : (f?.value ?? '').trim();
+      }
+      return out;
+    });
+  aggiungi.addEventListener('click', () => {
+    const l = leggi();
+    if (l.length < o.max) o.salva([...l, o.vuota()]);
+  });
+  const disegna = (valori: Riga[]) => {
+    aggiungi.disabled = valori.length >= o.max;
+    if (lista.children.length === valori.length) {
+      valori.forEach((v, k) => {
+        for (const c of o.campi) {
+          const f = lista.children[k]!.querySelector<HTMLInputElement | HTMLTextAreaElement>(`[data-campo="${c.chiave}"]`);
+          const nuovo = String(v[c.chiave] ?? '');
+          if (f && f !== document.activeElement && f.value !== nuovo) f.value = nuovo;
+        }
+      });
+      return;
+    }
+    lista.replaceChildren(
+      ...valori.map((v, k) => {
+        const r = el('div', 'ed-riga');
+        r.append(el('span', 'n', String(k + 1).padStart(2, '0')));
+        for (const c of o.campi) {
+          const f = c.lungo ? el('textarea') : el('input');
+          if (f instanceof HTMLInputElement) {
+            f.type = c.numero ? 'number' : 'text';
+            if (c.numero) {
+              f.min = '0';
+              f.max = '100';
+              // il clic sulla foto dà un decimale: qualunque passo, o il
+              // modulo intero non si invia
+              f.step = 'any';
+              f.className = 'numero';
+            }
+          } else f.rows = 2;
+          f.dataset.campo = c.chiave;
+          f.value = String(v[c.chiave] ?? '');
+          if (c.max) f.maxLength = c.max;
+          f.placeholder = c.segnaposto;
+          f.setAttribute('aria-label', `${c.etichetta} ${String(k + 1)}`);
+          f.addEventListener('change', () => o.salva(leggi()));
+          soloCampo(f);
+          r.append(f);
+        }
+        const t = el('button', 'via', 'Togli');
+        t.type = 'button';
+        t.disabled = valori.length <= o.min;
+        t.addEventListener('click', () => o.salva(leggi().filter((_, j) => j !== k)));
+        r.append(t);
+        return r;
+      })
+    );
+  };
+  return { lista, aggiungi, disegna, leggi };
+}
+
+/** Il titolo facoltativo di un blocco animato. */
+function campoTitolo(salva: (v: string | null) => void, segnaposto: string) {
+  const f = el('input', 'largo');
+  f.type = 'text';
+  f.maxLength = 120;
+  f.placeholder = segnaposto;
+  f.setAttribute('aria-label', 'Titolo del blocco');
+  f.addEventListener('change', () => salva(f.value.trim() || null));
+  soloCampo(f);
+  return f;
+}
+
+function testaBlocco(tipo: string, ...bottoni: HTMLElement[]) {
+  const testa = el('div', 'riga');
+  testa.append(el('span', 'tipo', tipo), ...bottoni);
+  return testa;
+}
+
+function bottone(testo: string, classe?: string) {
+  const b = el('button', classe, testo);
+  b.type = 'button';
+  return b;
+}
+
+const campiFermi = (e: Event) => (e.target as HTMLElement).closest('input, textarea, button, select, .ed-luogo-foto') !== null;
+
+const FASE = (): Riga => ({ titolo: '', testo: '' });
+const TAPPA = (): Riga => ({ quando: '', titolo: '', testo: '' });
+
+export const Luogo = Node.create({
+  name: 'luogo',
+  group: 'block',
+  atom: true,
+  selectable: true,
+  draggable: true,
+  addAttributes() {
+    return {
+      media: { default: '' },
+      titolo: { default: null },
+      fasi: { default: [FASE()] },
+      punti: { default: [] },
+    };
+  },
+  parseHTML() {
+    return [{ tag: 'section[data-luogo]' }];
+  },
+  renderHTML() {
+    return ['section', { 'data-luogo': '' }];
+  },
+  addCommands() {
+    return {
+      inserisciLuogo:
+        (media) =>
+        (props) =>
+          inserisci(props, { type: this.name, attrs: { media, titolo: null, fasi: [FASE(), FASE(), FASE()], punti: [] } }),
+    };
+  },
+  addNodeView() {
+    return ({ node, getPos, editor }) => {
+      let attuale = node;
+      const salva = (attrs: Record<string, unknown>) => aggiorna(editor, getPos(), attrs);
+      const dom = el('div', 'ed-blocco ed-luogo');
+      const cambia = bottone('Cambia la foto');
+      cambia.addEventListener('click', async () => {
+        const scelte = await scegliFoto({ titolo: 'La foto del luogo', massimo: 1, scelte: [attuale.attrs.media] });
+        if (scelte?.[0]) salva({ media: scelte[0] });
+        editor.commands.focus();
+      });
+      const via = bottone('Togli', 'via');
+      via.addEventListener('click', () => togli(editor, getPos()));
+      const titolo = campoTitolo((v) => salva({ titolo: v }), 'Titolo (facoltativo), per esempio: Il tratto rilevato');
+
+      // la foto: un clic mette un punto dove si è cliccato
+      const quadro = el('div', 'ed-luogo-foto');
+      const img = el('img');
+      const segni = el('div', 'ed-luogo-segni');
+      quadro.append(img, segni);
+      const punti = righe({
+        campi: [
+          { chiave: 'etichetta', etichetta: 'Nome del punto', segnaposto: 'Confluenza', max: 40 },
+          { chiave: 'x', etichetta: 'Da sinistra, in percento, punto', segnaposto: '50', numero: true },
+          { chiave: 'y', etichetta: "Dall'alto, in percento, punto", segnaposto: '50', numero: true },
+        ],
+        nome: 'un punto',
+        min: 0,
+        max: 5,
+        vuota: () => ({ etichetta: '', x: 50, y: 50 }),
+        salva: (l) => salva({ punti: l }),
+      });
+      quadro.addEventListener('click', (e) => {
+        const r = img.getBoundingClientRect();
+        if (!r.width) return;
+        const l = punti.leggi();
+        if (l.length >= 5) return;
+        const x = percento(String(((e.clientX - r.left) / r.width) * 100));
+        const y = percento(String(((e.clientY - r.top) / r.height) * 100));
+        salva({ punti: [...l, { etichetta: '', x, y }] });
+        // il fuoco sul nome del punto appena messo (la vista si aggiorna subito)
+        punti.lista.lastElementChild?.querySelector('input')?.focus();
+      });
+      const aiutoPunti = el('p', 'aiuto', 'Clicca sulla foto per mettere un punto, fino a cinque. Sul sito compaiono quando il passe-partout si chiude.');
+      const fasi = righe({
+        campi: [
+          { chiave: 'titolo', etichetta: 'Titolo della fase', segnaposto: "L'asse del torrente", max: 80 },
+          { chiave: 'testo', etichetta: 'Testo della fase', segnaposto: 'Due o tre righe: che cosa si vede, che cosa si è misurato.', max: 420, lungo: true },
+        ],
+        nome: 'una fase',
+        min: 1,
+        max: 4,
+        vuota: FASE,
+        salva: (l) => salva({ fasi: l }),
+      });
+      const sezione = (testo: string) => el('p', 'sezione', testo);
+      const rigaTitolo = el('div', 'riga');
+      rigaTitolo.append(titolo);
+      dom.append(
+        testaBlocco('Il luogo: la foto, i punti, le fasi', cambia, via),
+        rigaTitolo,
+        quadro,
+        aiutoPunti,
+        sezione('Punti sulla foto'),
+        punti.lista,
+        punti.aggiungi,
+        sezione('Fasi, una alla volta accanto alla foto'),
+        fasi.lista,
+        fasi.aggiungi
+      );
+
+      const disegna = (n: PMNode) => {
+        const f = fotoDi(n.attrs.media);
+        img.src = f?.mini ?? '';
+        img.alt = f?.alt ?? 'Foto non trovata';
+        const lista = n.attrs.punti as { x: number; y: number; etichetta: string }[];
+        segni.replaceChildren(
+          ...lista.map((p, k) => {
+            const s = el('span', 'ed-segno', String(k + 1));
+            s.style.left = `${String(p.x)}%`;
+            s.style.top = `${String(p.y)}%`;
+            return s;
+          })
+        );
+        punti.disegna(lista);
+        fasi.disegna(n.attrs.fasi);
+        if (document.activeElement !== titolo) titolo.value = n.attrs.titolo ?? '';
+      };
+      disegna(node);
+      return {
+        dom,
+        update: (n: PMNode) => {
+          if (n.type !== attuale.type) return false;
+          attuale = n;
+          disegna(n);
+          return true;
+        },
+        stopEvent: campiFermi,
+        ignoreMutation: () => true,
+      };
+    };
+  },
+});
+
+export const Volo = Node.create({
+  name: 'volo',
+  group: 'block',
+  atom: true,
+  selectable: true,
+  draggable: true,
+  addAttributes() {
+    return { titolo: { default: null }, tappe: { default: [TAPPA(), TAPPA()] } };
+  },
+  parseHTML() {
+    return [{ tag: 'section[data-volo]' }];
+  },
+  renderHTML() {
+    return ['section', { 'data-volo': '' }];
+  },
+  addCommands() {
+    return {
+      inserisciVolo:
+        () =>
+        (props) =>
+          inserisci(props, { type: this.name, attrs: { titolo: null, tappe: [TAPPA(), TAPPA(), TAPPA()] } }),
+    };
+  },
+  addNodeView() {
+    return ({ node, getPos, editor }) => {
+      let attuale = node;
+      const salva = (attrs: Record<string, unknown>) => aggiorna(editor, getPos(), attrs);
+      const dom = el('div', 'ed-blocco ed-volo');
+      const via = bottone('Togli', 'via');
+      via.addEventListener('click', () => togli(editor, getPos()));
+      const titolo = campoTitolo((v) => salva({ titolo: v }), 'Titolo (facoltativo), per esempio: Una giornata in mare');
+      const tappe = righe({
+        campi: [
+          { chiave: 'quando', etichetta: 'Quando, tappa', segnaposto: '06:40', max: 24 },
+          { chiave: 'titolo', etichetta: 'Titolo della tappa', segnaposto: "All'alba", max: 80 },
+          { chiave: 'testo', etichetta: 'Testo della tappa', segnaposto: 'Una o due righe.', max: 320, lungo: true },
+        ],
+        nome: 'una tappa',
+        min: 2,
+        max: 7,
+        vuota: TAPPA,
+        salva: (l) => salva({ tappe: l }),
+      });
+      const riga = el('div', 'riga');
+      riga.append(titolo);
+      dom.append(
+        testaBlocco('Il volo: le tappe, da due a sette, che la traccia tocca scorrendo', via),
+        riga,
+        tappe.lista,
+        tappe.aggiungi
+      );
+      const disegna = (n: PMNode) => {
+        tappe.disegna(n.attrs.tappe);
+        if (document.activeElement !== titolo) titolo.value = n.attrs.titolo ?? '';
+      };
+      disegna(node);
+      return {
+        dom,
+        update: (n: PMNode) => {
+          if (n.type !== attuale.type) return false;
+          attuale = n;
+          disegna(n);
+          return true;
+        },
+        stopEvent: campiFermi,
+        ignoreMutation: () => true,
+      };
+    };
+  },
+});
+
+interface VoceSequenza {
+  media: string;
+  titolo: string;
+}
+
+export const Sequenza = Node.create({
+  name: 'sequenza',
+  group: 'block',
+  atom: true,
+  selectable: true,
+  draggable: true,
+  addAttributes() {
+    return { titolo: { default: null }, voci: { default: [] as VoceSequenza[] } };
+  },
+  parseHTML() {
+    return [{ tag: 'section[data-sequenza]' }];
+  },
+  renderHTML() {
+    return ['section', { 'data-sequenza': '' }];
+  },
+  addCommands() {
+    return {
+      inserisciSequenza:
+        (media) =>
+        (props) =>
+          inserisci(props, { type: this.name, attrs: { titolo: null, voci: media.map((m) => ({ media: m, titolo: '' })) } }),
+    };
+  },
+  addNodeView() {
+    return ({ node, getPos, editor }) => {
+      let attuale = node;
+      const salva = (attrs: Record<string, unknown>) => aggiorna(editor, getPos(), attrs);
+      const dom = el('div', 'ed-blocco ed-sequenza');
+      const cambia = bottone('Cambia le foto');
+      const avviso = el('span', 'aiuto');
+      avviso.setAttribute('role', 'status');
+      cambia.addEventListener('click', async () => {
+        const prima: VoceSequenza[] = attuale.attrs.voci;
+        const scelte = await scegliFoto({ titolo: 'Le foto della sequenza, da due a otto', massimo: 8, scelte: prima.map((v) => v.media) });
+        if (scelte && scelte.length >= 2) {
+          // i nomi già scritti restano alle loro foto
+          salva({ voci: scelte.map((m) => ({ media: m, titolo: prima.find((v) => v.media === m)?.titolo ?? '' })) });
+          avviso.textContent = '';
+        } else if (scelte) avviso.textContent = 'Servono almeno due foto.';
+        editor.commands.focus();
+      });
+      const via = bottone('Togli', 'via');
+      via.addEventListener('click', () => togli(editor, getPos()));
+      const titolo = campoTitolo((v) => salva({ titolo: v }), 'Titolo (facoltativo), per esempio: Dal campo alla tavola');
+      const voci = el('div', 'ed-sequenza-voci');
+      const leggi = (): VoceSequenza[] =>
+        [...voci.children].map((v) => ({ media: (v as HTMLElement).dataset.media ?? '', titolo: v.querySelector('input')!.value.trim() }));
+      const riga = el('div', 'riga');
+      riga.append(titolo);
+      dom.append(testaBlocco('La sequenza: foto che salgono nel mirino, ognuna col suo nome', avviso, cambia, via), riga, voci);
+
+      const disegna = (n: PMNode) => {
+        const lista: VoceSequenza[] = n.attrs.voci;
+        const stesse = voci.children.length === lista.length && lista.every((v, k) => (voci.children[k] as HTMLElement).dataset.media === v.media);
+        if (stesse) {
+          lista.forEach((v, k) => {
+            const f = voci.children[k]!.querySelector('input')!;
+            if (f !== document.activeElement && f.value !== v.titolo) f.value = v.titolo;
+          });
+        } else {
+          voci.replaceChildren(
+            ...lista.map((v, k) => {
+              const box = el('div', 'voce');
+              box.dataset.media = v.media;
+              const f = fotoDi(v.media);
+              const img = el('img');
+              img.src = f?.mini ?? '';
+              img.alt = f?.alt ?? 'Foto non trovata';
+              const nome = el('input');
+              nome.type = 'text';
+              nome.maxLength = 60;
+              nome.value = v.titolo;
+              nome.placeholder = `Nome della foto ${String(k + 1)}`;
+              nome.setAttribute('aria-label', `Nome della foto ${String(k + 1)}`);
+              nome.addEventListener('change', () => salva({ voci: leggi() }));
+              soloCampo(nome);
+              box.append(img, nome);
+              return box;
+            })
+          );
+        }
+        if (document.activeElement !== titolo) titolo.value = n.attrs.titolo ?? '';
+      };
+      disegna(node);
+      return {
+        dom,
+        update: (n: PMNode) => {
+          if (n.type !== attuale.type) return false;
+          attuale = n;
+          disegna(n);
+          return true;
+        },
+        stopEvent: campiFermi,
         ignoreMutation: () => true,
       };
     };
