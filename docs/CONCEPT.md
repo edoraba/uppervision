@@ -238,3 +238,17 @@ contro "righe con filo, mai carte"; `ethnocare` (carte ad arco) somiglia al
 giro scartato; `nvg8` (icone nel testo) è decorazione; `smudge revealer`
 vuole due foto allineate: torna buono per un futuro blocco "prima e dopo".
 
+
+### Quarto giro: sei sorgenti in attesa (21-12-2026)
+
+Arrivati il 21-12-2026, estratti in `../codegrid/` (fuori dalla repo), non
+ancora portati. Destinazione decisa:
+
+| Sorgente | Dove va | Idea riscritta |
+|---|---|---|
+| `codegrid-chandebootcamp-scroll-animation` | fondo della pagina lavoro, al posto di `.l-prossimo` | una soglia color carta fissata con il titolo del prossimo lavoro; dal bordo basso salgono 4 cornici rettangolari (non cerchi: angoli vivi) con le proporzioni dello schermo, in toni dal vuoto all'inchiostro; dentro l'ultima si scopre la foto del prossimo lavoro, che sale e si ferma con il titolo bianco nello stesso punto. Conti come l'originale: `passo = max(vw*0.06875, 48)`, la vista sotto con `margin-top = distanza - H`, pin senza spaziatura, `clip-path: inset()` per fotogramma, strati con `scale` da un `quickSetter`. Ridotto: solo la vista ferma |
+| `cg--hypnotic-gallery-gsap-flip` | indice `/lavori/` (`components/home/Lavori.astro` con `inHome={false}`) | scelta della vista Provini / Indice: con Flip le foto passano da griglia a miniature in riga (numero, titolo, servizio, luogo, anno), curva `scatto`, stagger piccolo; i filtri valgono in tutte e due |
+| `codegrid-ingamana-scroll-animation` | Studio, dopo i numeri: "Luoghi" | righe di provini dei lavori (titolo e anno) che si allargano passando verso l'alto, come un volo radente. Con `scale` e `y` calcolati per riga, non con `width` come l'originale. Doppioni con `aria-hidden` e `tabindex=-1` |
+| `codegrid-fameestate-scroll-animation` | Studio, "La differenza" | quattro tempi in un pin: foto spettacolare (`gommoni`) con "Un videomaker cerca la ripresa spettacolare."; una fessura di carta si apre dal centro; tre immagini dello stesso fiume entrano dal centro (`cava`, `fiume`, `restituzione`: foto, ortofoto, disegno); "Un architetto cerca quella che spiega il luogo." si divide in due metà che scoprono le due colonne. Ridotto: frase, tre immagini in riga, colonne |
+| `codegrid-jeskojets-scroll-animation` | in sospeso | la cornice che si apre a tutto schermo è già il gesto di sala, sfera, piede e luogo: un quinto sarebbe ripetizione. Possibile apertura delle pagine servizio, quando si aprono |
+| `cg-adaline-scroll-animation` | in sospeso | sequenza di fotogrammi su canvas mossa dallo scorrimento: serve un girato vero del cliente (Mux, fase 4, i fotogrammi dalle miniature di Mux) |
