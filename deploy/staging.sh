@@ -18,8 +18,8 @@ cd "$SITE_PATH"
 test -f app.env || { echo "manca app.env in $SITE_PATH"; exit 1; }
 echo "DEPLOY_TARGET_HOST=$(hostname) CONTAINER=$CONTAINER"
 
-# VETRINA=lavori: lo staging mostra al cliente solo la home e i lavori, le
-# altre pagine rispondono 404 (src/lib/vetrina.ts). Vuota: sito completo.
+# VETRINA=lavori: lo staging mostra al cliente solo la home, i lavori e Studio,
+# le altre pagine rispondono 404 (src/lib/vetrina.ts). Vuota: sito completo.
 VETRINA="lavori"
 # APPENV_SHA: un cambio dei secret in Envergo ricostruisce anche con lo stesso codice.
 # Niente PUBLIC_ENV: senza, la build resta in modalita' staging e si chiude ai motori.
@@ -104,16 +104,18 @@ grep -qiE '<meta name="robots" content="[^"]*noindex' <<<"$home" \
   || { echo "manca meta robots noindex: build partita con PUBLIC_ENV=prod?"; fail=1; }
 grep -qx 'Disallow: /' <<<"$robots" \
   || { echo "robots.txt non chiude lo staging"; fail=1; }
-# In vetrina home e indice dei lavori rispondono, ogni altra pagina 404; nella
-# home i soli link interni sono verso la home e i lavori.
+# In vetrina home, indice dei lavori e Studio rispondono, ogni altra pagina 404;
+# nella home i soli link interni sono verso la home, i lavori e Studio.
 if [ "$VETRINA" = "lavori" ]; then
-  c=$(curl -s -o /dev/null -w "%{http_code}" -H "Host: $DOMAIN_NAME" "http://127.0.0.1/lavori/")
-  [ "$c" = "200" ] || { echo "vetrina: /lavori/ risponde $c invece di 200"; fail=1; }
-  for u in /servizi/ /settori/ /studio/ /contatti/ /privacy/ /cookie/ /llms.txt /lab/sfera-home.html /servizi/fotografia/ /settori/yachting/ /api/preventivo/ /lavori/non-esiste/; do
+  for u in /lavori/ /studio/; do
+    c=$(curl -s -o /dev/null -w "%{http_code}" -H "Host: $DOMAIN_NAME" "http://127.0.0.1$u")
+    [ "$c" = "200" ] || { echo "vetrina: $u risponde $c invece di 200"; fail=1; }
+  done
+  for u in /servizi/ /settori/ /contatti/ /privacy/ /cookie/ /llms.txt /lab/sfera-home.html /servizi/fotografia/ /settori/yachting/ /api/preventivo/ /lavori/non-esiste/; do
     c=$(curl -s -o /dev/null -w "%{http_code}" -H "Host: $DOMAIN_NAME" "http://127.0.0.1$u")
     [ "$c" = "404" ] || { echo "vetrina: $u risponde $c invece di 404"; fail=1; }
   done
-  if grep -oE 'href="/[a-z0-9][a-z0-9/-]*/(#[^"]*)?"' <<<"$home" | grep -qvE '^href="/lavori/([a-z0-9-]+/)?"$'; then echo "vetrina: link a una pagina chiusa nella home"; fail=1; fi
+  if grep -oE 'href="/[a-z0-9][a-z0-9/-]*/(#[^"]*)?"' <<<"$home" | grep -qvE '^href="/(lavori/([a-z0-9-]+/)?|studio/)"$'; then echo "vetrina: link a una pagina chiusa nella home"; fail=1; fi
   if grep -oE 'href="#[^"]*"' <<<"$home" | grep -qv 'href="#contenuto"'; then echo "vetrina: ancora nella home"; fail=1; fi
 fi
 # Con il CMS acceso il pannello deve rispondere: la pagina di accesso tocca il

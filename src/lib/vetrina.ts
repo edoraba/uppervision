@@ -3,7 +3,8 @@
  *
  * Dal 10-12-2026 (fase 2 del CMS) la parte aperta è la home più i lavori:
  * l'indice e la pagina di ogni lavoro, che il cliente pubblica dal pannello.
- * Servizi, settori, studio, contatti e le pagine legali restano chiuse.
+ * Dal 21-12-2026 anche Studio. Servizi, settori, contatti e le pagine legali
+ * restano chiuse.
  *
  * Si accende con PUBLIC_VETRINA=lavori nella build (deploy/staging.sh) e
  * lavora in due punti con le stesse regole, quelle di questo file:
@@ -17,9 +18,12 @@
 
 export const VETRINA = 'lavori';
 
-/** Le pagine aperte: la home, l'indice dei lavori e ogni lavoro. */
+/** Le pagine aperte: la home, Studio, l'indice dei lavori e ogni lavoro. */
 export const aperta = (percorso: string): boolean =>
-  percorso === '/' || percorso === '/lavori/' || /^\/lavori\/[a-z0-9]+(?:-[a-z0-9]+)*\/$/.test(percorso);
+  percorso === '/' ||
+  percorso === '/studio/' ||
+  percorso === '/lavori/' ||
+  /^\/lavori\/[a-z0-9]+(?:-[a-z0-9]+)*\/$/.test(percorso);
 
 // un indirizzo di pagina interno: comincia e finisce con lo slash
 const PAGINA = String.raw`/(?:[a-z0-9][a-z0-9/-]*/)?`;
