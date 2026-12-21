@@ -99,7 +99,8 @@ const dati = z
 // Blocchi animati (21-12-2026), idee portate da CodegridPro e riscritte:
 // - luogo: la foto a tutto schermo, il passe-partout si chiude attorno a
 //   un'inquadratura, compaiono la griglia e i punti, le fasi scorrono a lato;
-// - volo: la traccia del volo si disegna scorrendo e tocca le tappe;
+// - volo: le tappe in elenco, con l'ora grande ferma a lato che gira cifra
+//   per cifra a ogni tappa (rifatto il 21-12-2026: la traccia a zig zag no);
 // - sequenza: le foto salgono dentro un mirino fermo, nome e numero cambiano.
 // Testi brevi e misure chiuse: sono blocchi da impaginato, non da romanzo.
 const riga = (max: number) => z.string().max(max);
@@ -323,20 +324,21 @@ export function inHtml(d: Documento | null | undefined, immagine: (id: string, m
         break;
       }
       case 'volo': {
-        // Le tappe sono un elenco vero; la traccia la disegna lo script
-        // (src/scripts/blocchi/volo.ts) passando dai loro segni.
+        // Le tappe sono un elenco vero, con la loro ora. Con il movimento
+        // (src/scripts/blocchi/volo.ts) l'ora grande resta ferma a lato e
+        // gira cifra per cifra a ogni tappa; senza, resta l'elenco.
         const titolo = titoloDi(b.attrs.titolo, 'Il volo');
-        const tappe = b.attrs.tappe
-          .filter((t) => t.titolo.trim() || t.testo.trim())
+        const voci = b.attrs.tappe.filter((t) => t.titolo.trim() || t.testo.trim());
+        const tappe = voci
           .map(
-            (t, k) =>
-              `<li class="c-volo-tappa ${k % 2 ? 'c-volo-dx' : 'c-volo-sx'}"><span class="c-volo-segno" aria-hidden="true"></span><div class="c-volo-testo"><p class="c-volo-quando">${esc(
-                t.quando
-              )}</p><h3>${esc(t.titolo)}</h3><p>${esc(t.testo)}</p></div></li>`
+            (t) =>
+              `<li class="c-volo-tappa"><p class="c-volo-quando">${esc(t.quando)}</p><div class="c-volo-testo"><h3>${esc(t.titolo)}</h3>${
+                t.testo.trim() ? `<p>${esc(t.testo)}</p>` : ''
+              }</div></li>`
           )
           .join('');
         out.push(
-          `<section class="c-volo" data-volo aria-label="${titolo}"><h2 class="c-volo-titolo">${titolo}</h2><div class="c-volo-campo"><svg class="c-volo-svg" aria-hidden="true" focusable="false"><path class="c-volo-traccia"/><path class="c-volo-fatto"/><rect class="c-volo-drone" width="9" height="9" x="-4.5" y="-4.5"/></svg><ol class="c-volo-tappe">${tappe}</ol></div></section>`
+          `<section class="c-volo" data-volo aria-label="${titolo}"><h2 class="c-volo-titolo">${titolo}</h2><div class="c-volo-campo"><div class="c-volo-orologio" aria-hidden="true"><p class="c-volo-ora"></p><div class="c-volo-giorno"><i></i></div><p class="c-volo-conto"><span>01</span> / ${due(voci.length)}</p></div><ol class="c-volo-tappe">${tappe}</ol></div></section>`
         );
         break;
       }

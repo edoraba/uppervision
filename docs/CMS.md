@@ -438,4 +438,10 @@ Fatta e provata in locale (25 prove in `.jury/testi.mjs` e 15 in
   solo i lavori di prova col testo dell'importazione e la galleria vuota,
   riusa le foto già in archivio e scarica le altre da Wix, in sottofondo.
   Testi e numeri sono inventati: i lavori restano "di prova".
+- **Esempi aggiornati** (21-12-2026, via le didascalie delle foto): quando
+  `src/dati/esempi.ts` cambia, il riquadro torna con **Aggiorna gli esempi**
+  per i lavori che hanno già l'esempio, si aprono ancora con la sua prima
+  frase e hanno un testo diverso dall'ultima versione (confronto senza gli
+  id delle foto). Aggiornando, quello che ci era stato cambiato si perde: lo
+  dice il riquadro.
 

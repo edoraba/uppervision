@@ -94,7 +94,6 @@ const descrizione =
     <section class="l-provini" data-provini-lavoro aria-labelledby="provini-titolo">
       <div class="l-provini-capo griglia">
         <h2 class="etichetta" id="provini-titolo">Provini</h2>
-        <p class="l-provini-aiuto etichetta">{galleria.length} foto. Si aprono una alla volta; quella aperta va a tutto schermo.</p>
         <p class="l-provini-conto" aria-hidden="true"><span data-provini-ora>01</span> / {due(galleria.length)}</p>
       </div>
       <div class="l-provini-pista" data-provini-pista role="group" aria-label="Le foto del lavoro">
@@ -108,7 +107,6 @@ const descrizione =
         })}
         <div class="l-provini-mirino mirino" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
       </div>
-      <p class="l-provini-dida" data-provini-dida aria-live="polite">{altDi(galleria[0]!)}</p>
     </section>
     <dialog class="l-visore" data-visore aria-label="Foto a tutto schermo">
       <div class="l-visore-testa">
@@ -116,7 +114,6 @@ const descrizione =
         <button type="button" class="l-visore-chiudi" data-visore-chiudi aria-label="Chiudi"><span>Chiudi</span><Icona nome="chiudi" /></button>
       </div>
       <figure><img data-visore-img alt="" decoding="async" /></figure>
-      <p class="l-visore-dida" data-visore-dida></p>
       <button type="button" class="l-visore-freccia l-visore-prima" data-visore-prima aria-label="Foto precedente"><Icona nome="freccia-sinistra" /></button>
       <button type="button" class="l-visore-freccia l-visore-dopo" data-visore-dopo aria-label="Foto successiva"><Icona nome="freccia-destra" /></button>
     </dialog>

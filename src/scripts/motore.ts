@@ -36,6 +36,38 @@ export const $$ = <T extends Element = HTMLElement>(s: string, r: ParentNode = d
 export const limita = (v: number, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 export const due = (n: number) => String(n).padStart(2, '0');
 
+/**
+ * Un ritaglio `inset()` da animare: quattro numeri (alto, destra, basso,
+ * sinistra) in percentuale o in px. Mai `gsap.to(el, { clipPath })` da un
+ * valore già impostato: il browser accorcia `inset(50% 50% 50% 50%)` in
+ * `inset(50%)` e `inset(0px 9px 0px 9px)` in `inset(0px 9px)`, GSAP parte da
+ * lì e i numeri che mancano valgono 0, così il ritaglio scappa verso un
+ * angolo (21-12-2026, lo Studio e i provini). Qui si animano i numeri e la
+ * stringa si scrive intera. `fromTo` con le due stringhe intere va bene.
+ * Dentro uno scrub con `invalidateOnRefresh` nemmeno questo: un refresh fa
+ * rileggere i valori di partenza a metà corsa. Lì il ritaglio si calcola
+ * dall'avanzamento e si scrive a ogni passo (src/scripts/studio.ts).
+ */
+export type Inset = [number, number, number, number];
+export function ritaglio(el: HTMLElement, da: Inset, unita: '%' | 'px' = '%') {
+  const q = { t: da[0], r: da[1], b: da[2], l: da[3] };
+  const scrivi = () => {
+    el.style.clipPath = `inset(${q.t}${unita} ${q.r}${unita} ${q.b}${unita} ${q.l}${unita})`;
+  };
+  scrivi();
+  return {
+    /** Il tween verso `a`: si mette in una timeline o parte da solo. */
+    // lazy: false, perché due tween di fila sullo stesso ritaglio leggano
+    // ognuno la fine dell'altro anche quando lo scrub salta in avanti
+    a: (a: Inset, vars: gsap.TweenVars = {}) => gsap.to(q, { t: a[0], r: a[1], b: a[2], l: a[3], lazy: false, ...vars, onUpdate: scrivi }),
+    /** Subito, senza tween (i tween ancora da partire leggeranno da qui). */
+    metti: (a: Inset) => {
+      [q.t, q.r, q.b, q.l] = a;
+      scrivi();
+    },
+  };
+}
+
 // ---------------------------------------------------------------- scorrimento
 let lenis: Lenis | null = null;
 export const scorrimento = () => lenis;

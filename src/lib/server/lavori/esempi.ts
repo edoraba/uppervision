@@ -7,14 +7,16 @@
  *
  * Tocca solo i lavori di prova il cui testo è ancora quello dell'importazione
  * e la cui galleria è vuota: quello che il cliente ha già scritto non si
- * sovrascrive mai. Le foto arrivano dal CDN di Wix e passano dalla pipeline
+ * sovrascrive mai. Quando cambia un esempio (il 21-12-2026: via le
+ * didascalie delle foto), i lavori che lo hanno già e si aprono ancora con la
+ * sua prima frase si aggiornano all'ultima versione. Le foto arrivano dal CDN di Wix e passano dalla pipeline
  * dei caricamenti; quelle già in archivio (stesso file) si riusano. Gira in
  * sottofondo come l'importazione, per lo stesso limite di Cloudflare.
  */
 import { and, eq, inArray } from 'drizzle-orm';
 import { ESEMPI, fotoDellEsempio, type Esempio } from '../../../dati/esempi';
 import { FOTO, wix, type ChiaveFoto } from '../../../dati/foto';
-import type { Documento } from '../../corpo/documento';
+import { testoNudo, type Documento } from '../../corpo/documento';
 import { db, schema } from '../db/client';
 import { registra } from '../registro';
 import { caricaFoto } from '../media/deposito';
@@ -39,11 +41,44 @@ export const statoEsempi = (): Readonly<Stato> => stato;
 const ancoraDiProva = (d: DatiLavoro | null) =>
   !d || (d.galleria.length === 0 && (!d.corpo || JSON.stringify(d.corpo).includes('Testo di prova: qui il cliente racconta')));
 
-/** I lavori di prova che possono ricevere il loro esempio. */
+/** La prima frase dell'esempio: se un lavoro di prova la ha ancora, ha l'esempio e nessuno l'ha riscritto. */
+const apertura = (e: Esempio) => testoNudo({ type: 'doc', content: e.corpo.content.slice(0, 1) });
+const haEsempio = (d: DatiLavoro, e: Esempio) => !!d.corpo && testoNudo(d.corpo).startsWith(apertura(e));
+
+/**
+ * La forma di un documento, per confrontarlo con l'esempio: chiavi in ordine
+ * (Postgres le riordina), senza i campi vuoti e senza gli id delle foto, che
+ * nell'esempio sono le chiavi di Wix.
+ */
+const forma = (doc: unknown): string =>
+  JSON.stringify(doc, (k, v: unknown) => {
+    if (k === 'media') return '·';
+    if (v === null || v === undefined) return undefined;
+    if (typeof v === 'object' && !Array.isArray(v)) return Object.fromEntries(Object.entries(v).sort(([a], [b]) => (a < b ? -1 : 1)));
+    return v;
+  });
+
+/**
+ * Che cosa fare con un lavoro di prova: `nuovo` se ha ancora il testo
+ * dell'importazione, `vecchio` se ha l'esempio in una versione superata e
+ * nessuno l'ha riscritto, null se non si tocca.
+ */
+export function statoEsempio(bozza: DatiLavoro, pubblicato: DatiLavoro | null, e: Esempio): 'nuovo' | 'vecchio' | null {
+  if (!bozza.segnaposto) return null;
+  if (ancoraDiProva(bozza) && ancoraDiProva(pubblicato)) return 'nuovo';
+  const versioni = pubblicato ? [bozza, pubblicato] : [bozza];
+  const vecchio = versioni.every((d) => haEsempio(d, e)) && versioni.some((d) => forma(d.corpo) !== forma(e.corpo));
+  return vecchio ? 'vecchio' : null;
+}
+
+/** I lavori di prova che possono ricevere il loro esempio, o la sua ultima versione (`aggiorna`). */
 export async function lavoriPerEsempi() {
   const slug = Object.keys(ESEMPI);
   const righe = await db().select().from(schema.lavori).where(inArray(schema.lavori.slug, slug));
-  return righe.filter((r) => r.bozza.segnaposto && ancoraDiProva(r.bozza) && ancoraDiProva(r.pubblicato));
+  return righe.flatMap((r) => {
+    const stato = statoEsempio(r.bozza, r.pubblicato, ESEMPI[r.slug]!);
+    return stato ? [{ ...r, aggiorna: stato === 'vecchio' }] : [];
+  });
 }
 
 /** Il documento con gli id dell'archivio al posto delle chiavi delle foto di Wix. */

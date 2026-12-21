@@ -36,7 +36,7 @@ if (Astro.request.method === 'POST') {
   }
   if (azione === 'esempi') {
     if (await avviaEsempi(ipHash)) return Astro.redirect('/admin/lavori/?esempi=1', 303);
-    errore = 'Non c’è più nessun lavoro di prova da riempire: gli esempi vanno solo dove il testo è ancora quello dell’importazione.';
+    errore = 'Non c’è più nessun lavoro di prova da riempire o da aggiornare: gli esempi vanno solo dove il testo è ancora quello dell’importazione o dell’esempio.';
   }
   if (azione === 'ordina' || azione === 'su' || azione === 'giu') {
     const attuali = (await elencoLavori()).map((l) => l.id);
@@ -69,6 +69,8 @@ const importazione = statoImportazione();
 const importabile = await siPuoImportare();
 const esempi = statoEsempi();
 const perEsempi = esempi.inCorso ? [] : await lavoriPerEsempi();
+const nuoviEsempi = perEsempi.filter((l) => !l.aggiorna);
+const esempiVecchi = perEsempi.filter((l) => l.aggiorna);
 const sospesi = await inSospeso();
 const conta = { pubblicato: 0, bozza: 0, archiviato: 0 };
 for (const l of lavori) conta[l.stato]++;
@@ -112,9 +114,14 @@ const nomi = { pubblicato: 'Pubblicato', bozza: 'Bozza', archiviato: 'Archiviato
       <input type="hidden" name="azione" value="esempi" />
       <div>
         <h2>Lavori di esempio</h2>
-        <p class="nota">{perEsempi.length === 1 ? 'Un lavoro di prova può' : `${perEsempi.length} lavori di prova possono`} ricevere un testo completo, con i blocchi animati (luogo, volo, sequenza), la galleria e la scheda tecnica: {perEsempi.map((l) => l.bozza.titolo).join(', ')}. Servono a vedere il sito pieno. Testi e numeri sono inventati; quello che hai già scritto non si tocca.</p>
+        {nuoviEsempi.length > 0 && (
+          <p class="nota">{nuoviEsempi.length === 1 ? 'Un lavoro di prova può' : `${nuoviEsempi.length} lavori di prova possono`} ricevere un testo completo, con i blocchi animati (luogo, volo, sequenza), la galleria e la scheda tecnica: {nuoviEsempi.map((l) => l.bozza.titolo).join(', ')}. Servono a vedere il sito pieno. Testi e numeri sono inventati; quello che hai già scritto non si tocca.</p>
+        )}
+        {esempiVecchi.length > 0 && (
+          <p class="nota">C’è una versione nuova degli esempi per {esempiVecchi.map((l) => l.bozza.titolo).join(', ')}. Aggiornando, il testo torna quello dell’esempio: quello che ci hai cambiato si perde.</p>
+        )}
       </div>
-      <button class="bottone secondo" type="submit">Carica gli esempi</button>
+      <button class="bottone secondo" type="submit">{nuoviEsempi.length > 0 ? 'Carica gli esempi' : 'Aggiorna gli esempi'}</button>
     </form>
   )}
 

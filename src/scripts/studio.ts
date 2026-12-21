@@ -44,31 +44,51 @@ onPage(() => {
   destra.setAttribute('aria-hidden', 'true');
   f2.after(destra);
 
-  const punto = 'inset(50% 50% 50% 50%)';
-  gsap.set([f2, destra, ...riquadri], { clipPath: punto });
-  gsap.set(fessura, { clipPath: 'inset(50% 49.8% 50% 49.8%)' });
+  // I ritagli non sono tween: si calcolano dall'avanzamento del palco e si
+  // scrivono interi a ogni passo. Un tween su clipPath partirebbe dalla forma
+  // che il browser accorcia (inset(50%) al posto di quattro valori) e
+  // scapperebbe verso un angolo; uno su quattro numeri si sfasa quando lo
+  // ScrollTrigger rilegge i valori di partenza a un refresh (21-12-2026).
+  const inset = (el: HTMLElement, t: number, r: number, b: number, l: number) => {
+    el.style.clipPath = `inset(${t}% ${r}% ${b}% ${l}%)`;
+  };
+  const tratto = (p: number, da: number, durata: number, ease: (v: number) => number) => ease(limita((p - da) / durata));
+  const morbido = gsap.parseEase('power2.inOut');
+  const deciso = gsap.parseEase('power3.inOut');
+  const apre = gsap.parseEase('power3.out');
+  const ritagli = (p: number) => {
+    // 2. la fessura: una riga verticale al centro, poi tutta la carta
+    const alta = tratto(p, 0.2, 0.07, morbido);
+    const larga = tratto(p, 0.27, 0.13, deciso);
+    const v = 50 * (1 - alta);
+    const o = 49.8 * (1 - larga);
+    inset(fessura, v, o, v, o);
+    // 3. lo stesso fiume, tre volte: ogni immagine si apre dal suo centro
+    riquadri.forEach((r, k) => {
+      const q = 50 * (1 - tratto(p, 0.4 + k * 0.05, 0.12, apre));
+      inset(r, q, q, q, q);
+    });
+    // 4. la seconda frase si apre dal centro, una metà per copia; le metà si
+    // sovrappongono di un filo, perché su una larghezza dispari la giuntura
+    // lascerebbe vedere una riga di quello che c'è sotto
+    const q = 50 * (1 - tratto(p, 0.68, 0.12, deciso));
+    inset(f2, q, 49.9, q, q);
+    inset(destra, q, q, q, 49.9);
+  };
+  ritagli(0);
   gsap.set(foto, { scale: 1.25 });
   gsap.set(scritte, { autoAlpha: 0, y: 12 });
 
-  const tl = gsap.timeline({ defaults: { ease: 'none' } })
+  const tl = gsap.timeline({ defaults: { ease: 'none' }, onUpdate: () => ritagli(tl.progress()) })
     // 1. la ripresa spettacolare si assesta sotto la prima frase
     .fromTo(spettacolo, { scale: 1.22 }, { scale: 1, duration: 0.3 }, 0)
-    .to(f1, { y: -24, duration: 0.3 }, 0)
-    // 2. la fessura: una riga verticale al centro, poi tutta la carta
-    .to(fessura, { clipPath: 'inset(0% 49.8% 0% 49.8%)', duration: 0.07, ease: 'power2.inOut' }, 0.2)
-    .to(fessura, { clipPath: 'inset(0% 0% 0% 0%)', duration: 0.13, ease: 'power3.inOut' }, 0.27);
-  // 3. lo stesso fiume, tre volte: ogni immagine si apre dal suo centro
-  riquadri.forEach((r, k) => {
-    const a = 0.4 + k * 0.05;
-    tl.to(r, { clipPath: 'inset(0% 0% 0% 0%)', duration: 0.12, ease: 'power3.out' }, a)
-      .to(foto[k]!, { scale: 1, duration: 0.16, ease: 'power2.out' }, a);
-  });
+    .to(f1, { y: -24, duration: 0.3 }, 0);
+  // 3. le foto dentro i riquadri si posano mentre si aprono
+  foto.forEach((im, k) => tl.to(im, { scale: 1, duration: 0.16, ease: 'power2.out' }, 0.4 + k * 0.05));
   tl.to(scritte, { autoAlpha: 1, y: 0, duration: 0.05, stagger: 0.015, ease: 'power2.out' }, 0.5)
-    // 4. la seconda frase si apre dal centro sopra le tre, poi si divide
-    .to(f2, { clipPath: 'inset(0% 50% 0% 0%)', duration: 0.12, ease: 'power3.inOut' }, 0.68)
-    .to(destra, { clipPath: 'inset(0% 0% 0% 50%)', duration: 0.12, ease: 'power3.inOut' }, 0.68)
     // sotto la frase ora c'è solo il fondo: le due colonne
     .set([spettacolo.parentElement!, f1, fessura, tre], { autoAlpha: 0 }, 0.82)
+    // 4. la frase si divide
     .to(f2, { xPercent: -50, duration: 0.13, ease: 'power3.inOut' }, 0.84)
     .to(destra, { xPercent: 50, duration: 0.13, ease: 'power3.inOut' }, 0.84)
     .set({}, {}, 1);
@@ -81,6 +101,7 @@ onPage(() => {
     scrub: true,
     invalidateOnRefresh: true,
     animation: tl,
+    onRefresh: (s) => ritagli(s.progress),
   });
 
   return () => {

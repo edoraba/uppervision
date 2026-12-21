@@ -1,6 +1,6 @@
 /**
  * Sei lavori d'esempio già pieni (21-12-2026): testo, foto nel testo, numeri,
- * luogo con il passe-partout, traccia del volo, sequenza, galleria a provini e
+ * luogo con il passe-partout, tappe del volo, sequenza, galleria a provini e
  * scheda tecnica. Servono a far vedere al cliente che cosa può diventare la
  * pagina di un lavoro, e come si usano i blocchi della dashboard.
  *
@@ -118,10 +118,10 @@ export const ESEMPI: Record<string, Esempio> = {
         ['18:50', 'Controluce', 'La scia diventa la protagonista. Due voli brevi, prima che il sole tocchi la costa.'],
         ['21:30', 'Notte', 'Le luci di bordo accese sul mare nero: una sola ripresa dall’alto, ferma, lunga trenta secondi.'],
       ]),
-      foto(['yachtFianco'], 'piena', 'Il passaggio di lato, a 28 nodi.'),
+      foto(['yachtFianco'], 'piena'),
       numeri(['4K', 'a 60 fotogrammi'], ['28', 'nodi in corsa'], ['5', 'voli in un giorno'], ['140', 'foto consegnate']),
       p('Abbiamo consegnato un montaggio di novanta secondi, una versione verticale per i social e 140 fotografie corrette, scelte insieme all’ufficio marketing del cantiere.'),
-      foto(['gommoni', 'barcaNotte'], 'larga', 'Le barche d’appoggio in corsa e l’ultima ripresa della notte.')
+      foto(['gommoni', 'barcaNotte'], 'larga')
     ),
   },
 
@@ -157,7 +157,7 @@ export const ESEMPI: Record<string, Esempio> = {
       ]),
       p('Ogni inquadratura è stata ripresa due volte, a mesi di distanza, per avere il giardino fiorito e i viali spogli: il libro le mette una accanto all’altra.'),
       numeri(['4', 'quote di ripresa'], ['2', 'stagioni'], ['64', 'foto nel libro']),
-      foto(['castello'], 'larga', 'Il castello del paese, con le Alpi dietro: la foto di apertura del secondo capitolo.')
+      foto(['castello'], 'larga')
     ),
   },
 
@@ -194,7 +194,7 @@ export const ESEMPI: Record<string, Esempio> = {
         ['lamiere', 'Le coperture da vicino'],
       ]),
       numeri(['142', 'stazioni di scansione'], ['3 mm', 'di precisione'], ['1,4 mld', 'di punti'], ['6', 'giorni in campo']),
-      foto(['rudere'], 'larga', 'Il fienile a nord, senza più il tetto.'),
+      foto(['rudere'], 'larga'),
       p('Abbiamo consegnato piante, prospetti e sezioni in DWG, la nuvola di punti in E57 e un modello per il BIM. Lo studio di progettazione ha cominciato a disegnare la settimana dopo.')
     ),
   },
@@ -231,7 +231,7 @@ export const ESEMPI: Record<string, Esempio> = {
         ['09:45', 'Un capannone alla volta', 'Quota bassa e foto oblique sui quattro lati di ogni copertura.'],
         ['11:30', 'I dettagli', 'Gronde, lucernari e giunti a pochi metri, con lo zoom.'],
       ]),
-      foto(['stabilimento'], 'piena', 'Il fronte sulla strada, ripreso a fine mattinata.'),
+      foto(['stabilimento'], 'piena'),
       numeri(['38.000 m²', 'di coperture'], ['214', 'punti segnalati'], ['1', 'mattino di volo'], ['0', 'persone sul tetto']),
       p('Abbiamo consegnato la mappa con i difetti numerati e una scheda per ognuno: foto, posizione, gravità. Il gestore l’ha girata all’impresa, che ha fatto il preventivo senza sopralluogo.')
     ),
@@ -253,7 +253,7 @@ export const ESEMPI: Record<string, Esempio> = {
         ['16:00', 'La fila', 'Duecento persone sul segno. Il drone fermo in quota, un minuto di ripresa senza tagli.'],
         ['19:30', 'Dopo', 'Il campo di nuovo vuoto, con le tracce dei passi nell’erba.'],
       ]),
-      foto(['fila'], 'piena', 'La fila sul segno, alle quattro del pomeriggio.'),
+      foto(['fila'], 'piena'),
       numeri(['200', 'persone sul segno'], ['120 m', 'di quota massima'], ['3 min', 'di video montato']),
       p('Abbiamo consegnato un video di tre minuti per la presentazione e le foto per la stampa, uscite il giorno dopo.')
     ),

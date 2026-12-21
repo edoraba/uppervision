@@ -148,10 +148,16 @@ LUOGO      palco fermo: la foto scende dal tutto schermo dentro una finestra
            carta le si chiude attorno col mirino agli angoli; griglia, punti
            ciano con il nome, fasi una alla volta a sinistra. Sul telefono i
            punti hanno un numero e i nomi vanno in legenda.
-VOLO       tappe a zig zag (colonne 3-8 e 6-10), la rotta del drone scende
-           dritta da ogni segno e curva solo nel vuoto tra due tappe, come
-           una linea di metropolitana; il tratto fatto è ciano, il drone un
-           quadratino ciano in testa. Le tappe spente sono invisibili.
+VOLO       (rifatto il 21-12-2026) a sinistra l'ora grande (300, fino a
+           220px) ferma mentre si scorre, con sotto un filo che segna la
+           giornata e "03 / 05"; a destra le tappe, una per filo, con l'ora
+           piccola, il titolo e il testo. Quando una tappa arriva a metà
+           schermo l'ora gira cifra per cifra (solo le cifre che cambiano,
+           45ms l'una dall'altra, all'indietro se si torna su), la tappa
+           prende il filo d'inchiostro e il quadratino ciano. Sul telefono
+           niente ora grande: ogni tappa porta la sua. Non è un contatore
+           che sale: le cifre cambiano solo da una tappa all'altra, senza
+           passare dai numeri in mezzo.
 SEQUENZA   palco fermo: le foto salgono in colonna dentro un mirino fisso
            al centro, numero grande in basso a sinistra, nomi in basso a
            destra; scatta una foto alla volta.
@@ -159,8 +165,14 @@ SEQUENZA   palco fermo: le foto salgono in colonna dentro un mirino fisso
 
 La galleria in fondo è una **striscia di provini**: tante strisce, una aperta
 sotto il mirino. Si apre al passaggio, al fuoco o col clic; quella aperta va a
-tutto schermo nel visore (fondo notte, frecce, Esc). Le foto "larga" e
-"piena" del testo entrano a strisce verticali che si ritirano.
+tutto schermo nel visore (fondo notte, frecce, Esc). La striscia da aprire si
+cerca nella disposizione d'arrivo sotto il puntatore, non nell'elemento che
+ci passa sotto: mentre le strisce scorrono quello cambia da solo, e una
+apriva l'altra. Sopra la pista solo "Provini" e il conto "01 / 05": niente
+testo d'istruzioni e niente didascalia sotto la pista o nel visore (tolti il
+21-12-2026, il testo alternativo resta sulle foto). Le foto "larga" e "piena"
+del testo entrano a strisce verticali che si ritirano; negli esempi non hanno
+didascalia, e il cliente la scrive solo se serve davvero.
 
 In fondo alla pagina, il **prossimo lavoro** (`src/scripts/blocchi/dopo.ts`,
 21-12-2026) è una soglia, non una riga con miniatura:
@@ -183,7 +195,7 @@ cornici sono strette e alte, come una porta che si apre. Servizi e settori
 tengono il loro "prossimo" a riga (`.l-prossimo`).
 
 Senza movimento ogni blocco ha il suo impaginato statico (foto intera con
-punti e fasi sotto, rotta già disegnata, foto in colonna col nome, provini in
+punti e fasi sotto, l'elenco delle tappe con le ore, foto in colonna col nome, provini in
 griglia, la foto del prossimo lavoro con il titolo). Sorgenti: fondo di
 [docs/CONCEPT.md](docs/CONCEPT.md).
 
@@ -369,6 +381,17 @@ Decisa dopo la ricerca del 10-12-2026 (sintesi in [docs/RICERCA.md](docs/RICERCA
   sbaglia la larghezza (lo Studio rimette il margine in due colonne laterali
   della sezione), e il pin-spacer dentro un `.p-blocco` va riportato a
   `grid-column: 1 / -1`.
+- **Mai `gsap.to(el, { clipPath })` da un ritaglio già impostato** (trovato
+  il 21-12-2026, era il "rettangolo bianco" dello Studio e il disordine dei
+  provini): il browser accorcia `inset(50% 50% 50% 50%)` in `inset(50%)` e
+  `inset(0px 9px 0px 9px)` in `inset(0px 9px)`, GSAP parte da lì e i numeri
+  che mancano valgono 0, così il ritaglio scappa verso un angolo. Vanno bene
+  `fromTo` con le due stringhe intere, oppure `ritaglio()` di
+  `src/scripts/motore.ts`, che anima quattro numeri. In uno scrub con
+  `invalidateOnRefresh` nemmeno quello: il ritaglio si calcola
+  dall'avanzamento e si scrive a ogni passo (`src/scripts/studio.ts`, come
+  `dopo.ts`). Due metà che si toccano si sovrappongono di un filo (49.9%),
+  se no su una larghezza dispari resta una riga.
 
 ## Cose da non fare
 

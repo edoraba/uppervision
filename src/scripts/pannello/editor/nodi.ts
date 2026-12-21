@@ -650,7 +650,7 @@ export const Volo = Node.create({
       const riga = el('div', 'riga');
       riga.append(titolo);
       dom.append(
-        testaBlocco('Il volo: le tappe, da due a sette, che la traccia tocca scorrendo', via),
+        testaBlocco('Il volo: le tappe della giornata, da due a sette, con l’ora grande che gira scorrendo', via),
         riga,
         tappe.lista,
         tappe.aggiungi

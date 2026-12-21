@@ -7,11 +7,12 @@
  * Si apre una foto puntandola, con il fuoco (frecce, Inizio, Fine) o con un
  * tocco; la foto aperta, cliccata o con Invio, va a tutto schermo nel
  * visore. Si muovono solo trasformazioni e clip-path: ogni striscia è larga
- * quanto la foto aperta e il clip ne lascia vedere una fetta.
+ * quanto la foto aperta e il clip ne lascia vedere una fetta. Nessun testo
+ * d'istruzioni sotto la pista (tolto il 21-12-2026): il conto basta.
  *
  * Senza JavaScript la galleria è un foglio di provini in griglia.
  */
-import { gsap, $, $$, due, blocca, sblocca, puntatore, ridotto, largo } from '../motore';
+import { gsap, ScrollTrigger, $, $$, due, blocca, sblocca, puntatore, ridotto, largo, ritaglio } from '../motore';
 
 const SPAZIO = 4;
 
@@ -20,7 +21,6 @@ export function provini(box: HTMLElement): () => void {
   const strisce = $$<HTMLButtonElement>('.l-provino', box);
   const mirino = $('.l-provini-mirino', box);
   const ora = $('[data-provini-ora]', box);
-  const dida = $('[data-provini-dida]', box);
   const visore = $<HTMLDialogElement>('[data-visore]');
   const N = strisce.length;
   if (!pista || !mirino || N < 2) return () => {};
@@ -35,6 +35,8 @@ export function provini(box: HTMLElement): () => void {
   let aperta = 0;
   let L = 0; // larghezza della foto aperta
   let c = 0; // larghezza di una striscia chiusa
+  // prima dell'arrivo le strisce sono chiuse (tutta la fetta nascosta)
+  let entrata = fermo;
 
   const misura = () => {
     const W = pista.clientWidth;
@@ -44,24 +46,42 @@ export function provini(box: HTMLElement): () => void {
     pista.style.setProperty('--aperta', `${L}px`);
   };
 
-  /** Dove sta ogni striscia con la foto k aperta: x della foto e mezza fetta nascosta. */
+  /** Dove sta ogni striscia con la foto k aperta: x della foto, mezza fetta nascosta, bordo sinistro visibile e larghezza. */
   const posizioni = (k: number) => {
     const tot = (N - 1) * (c + SPAZIO) + L;
     let x = (pista.clientWidth - tot) / 2;
     return strisce.map((_, i) => {
       const w = i === k ? L : c;
-      const pos = { x: x - (L - w) / 2, taglio: (L - w) / 2, sx: x };
+      const pos = { x: x - (L - w) / 2, taglio: (L - w) / 2, sx: x, w };
       x += w + SPAZIO;
       return pos;
     });
   };
 
+  // ogni striscia è una x e un taglio, animati come numeri: un clip-path
+  // animato da stringa partirebbe dalla forma accorciata dal browser
+  // (ritaglio in motore.ts) e le strisce si coprirebbero a vicenda
+  const stati = strisce.map(() => ({ x: 0, t: 0 }));
+  const scrivi = (i: number) => {
+    const s = stati[i]!;
+    const el = strisce[i]!;
+    el.style.transform = `translate3d(${s.x}px, 0, 0)`;
+    el.style.clipPath = `inset(0px ${s.t}px 0px ${s.t}px)`;
+  };
+
   const disponi = (k: number, subito: boolean) => {
     const pos = posizioni(k);
     const d = subito || fermo ? 0 : 0.95;
-    strisce.forEach((s, i) => {
+    strisce.forEach((_, i) => {
       const p = pos[i]!;
-      gsap.to(s, { x: p.x, clipPath: `inset(0px ${p.taglio}px 0px ${p.taglio}px)`, duration: d, ease: 'expo.out', overwrite: 'auto' });
+      const t = entrata ? p.taglio : L / 2;
+      if (d === 0) {
+        gsap.killTweensOf(stati[i]!);
+        Object.assign(stati[i]!, { x: p.x, t });
+        scrivi(i);
+      } else {
+        gsap.to(stati[i]!, { x: p.x, t, duration: d, ease: 'expo.out', overwrite: true, onUpdate: () => scrivi(i) });
+      }
     });
     gsap.to(mirino, { x: pos[k]!.sx, duration: d, ease: 'expo.out', overwrite: 'auto' });
   };
@@ -76,34 +96,56 @@ export function provini(box: HTMLElement): () => void {
       else s.removeAttribute('aria-current');
     });
     if (ora) ora.textContent = due(k + 1);
-    if (dida) dida.textContent = $<HTMLImageElement>('img', strisce[k]!)?.alt ?? '';
     disponi(k, subito);
   };
 
   misura();
   apri(0, true);
   // all'arrivo le strisce si aprono da chiuse, una dopo l'altra
+  let arrivo: ScrollTrigger | null = null;
   if (!fermo) {
-    gsap.timeline({ scrollTrigger: { trigger: pista, start: 'top 82%', once: true } })
-      .from(strisce, { clipPath: `inset(0px ${L / 2}px 0px ${L / 2}px)`, duration: 1.2, ease: 'expo.out', stagger: 0.04 }, 0)
-      .from(mirino, { opacity: 0, scale: 1.08, duration: 1, ease: 'expo.out' }, 0.35);
+    gsap.set(mirino, { opacity: 0 });
+    arrivo = ScrollTrigger.create({
+      trigger: pista,
+      start: 'top 82%',
+      once: true,
+      onEnter: () => {
+        entrata = true;
+        const pos = posizioni(aperta);
+        strisce.forEach((_, i) => {
+          gsap.to(stati[i]!, { t: pos[i]!.taglio, duration: 1.2, delay: i * 0.04, ease: 'expo.out', overwrite: true, onUpdate: () => scrivi(i) });
+        });
+        gsap.fromTo(mirino, { opacity: 0, scale: 1.08 }, { opacity: 1, scale: 1, duration: 1, delay: 0.35, ease: 'expo.out' });
+      },
+    });
   }
 
   const ro = new ResizeObserver(() => { misura(); disponi(aperta, true); });
   ro.observe(pista);
   via.push(() => ro.disconnect());
 
-  // puntare apre (con un attimo di intenzione), il fuoco apre, il clic apre o porta al visore
+  // puntare apre la striscia sotto il puntatore, cercata nella disposizione
+  // d'arrivo e non nell'elemento che ci passa sotto: mentre le strisce
+  // scorrono, quella sotto il puntatore cambia da sola e una apriva l'altra
   let attesa = 0;
+  const sotto = (e: PointerEvent) => {
+    const px = e.clientX - pista.getBoundingClientRect().left;
+    const pos = posizioni(aperta);
+    for (let i = N - 1; i >= 0; i--) if (px >= pos[i]!.sx - SPAZIO / 2) return px <= pos[i]!.sx + pos[i]!.w + SPAZIO / 2 ? i : -1;
+    return -1;
+  };
+  su(pista, 'pointermove', (e) => {
+    if (!puntatore() || !entrata) return;
+    const k = sotto(e);
+    clearTimeout(attesa);
+    if (k >= 0 && k !== aperta) attesa = window.setTimeout(() => apri(k), 60);
+  });
+  su(pista, 'pointerleave', () => clearTimeout(attesa));
+  // il fuoco apre, il clic apre o porta al visore
   strisce.forEach((s, i) => {
-    su(s, 'pointerenter', () => {
-      if (!puntatore()) return;
-      clearTimeout(attesa);
-      attesa = window.setTimeout(() => apri(i), 70);
-    });
-    su(s, 'pointerleave', () => clearTimeout(attesa));
     su(s, 'focus', () => apri(i));
     su(s, 'click', () => {
+      clearTimeout(attesa);
       if (i === aperta) mostra(i);
       else apri(i);
     });
@@ -120,7 +162,6 @@ export function provini(box: HTMLElement): () => void {
   // ── il visore: la foto a tutto schermo, si apre dal centro ───────────────
   const figura = visore ? $('figure', visore) : null;
   const grande = visore ? $<HTMLImageElement>('[data-visore-img]', visore) : null;
-  const vDida = visore ? $('[data-visore-dida]', visore) : null;
   const vOra = visore ? $('[data-visore-ora]', visore) : null;
   let nelVisore = 0;
 
@@ -145,29 +186,35 @@ export function provini(box: HTMLElement): () => void {
     void precarica(k + 1);
     void precarica(k - 1);
     grande.alt = img?.alt ?? '';
-    if (vDida) vDida.textContent = img?.alt ?? '';
     if (vOra) vOra.textContent = due(k + 1);
   };
 
+  // il ritaglio della foto grande, a numeri come quello delle strisce; un
+  // solo giro alla volta, così i clic veloci non si accavallano
+  const cFigura = figura ? ritaglio(figura, [0, 0, 0, 0]) : null;
+  let giro: gsap.core.Timeline | null = null;
   function mostra(k: number) {
-    if (!visore || !figura || !grande) return;
+    if (!visore || !figura || !grande || !cFigura) return;
     nelVisore = k;
     carica(k);
     visore.showModal();
     blocca('visore');
-    if (!fermo) {
-      gsap.fromTo(figura, { clipPath: 'inset(50% 50% 50% 50%)' }, { clipPath: 'inset(0% 0% 0% 0%)', duration: 1, ease: 'scatto' });
-      gsap.fromTo(grande, { scale: 1.25 }, { scale: 1, duration: 1.4, ease: 'expo.out' });
-    }
+    giro?.kill();
+    if (fermo) { cFigura.metti([0, 0, 0, 0]); return; }
+    cFigura.metti([50, 50, 50, 50]);
+    giro = gsap.timeline()
+      .add(cFigura.a([0, 0, 0, 0], { duration: 1, ease: 'scatto' }), 0)
+      .fromTo(grande, { scale: 1.25 }, { scale: 1, duration: 1.4, ease: 'expo.out' }, 0);
   }
   const cambia = (verso: 1 | -1) => {
-    if (!figura || !grande) return;
+    if (!figura || !grande || !cFigura) return;
     nelVisore = (nelVisore + verso + N) % N;
+    giro?.kill();
     if (fermo) { carica(nelVisore); return; }
-    gsap.timeline()
-      .to(figura, { clipPath: verso > 0 ? 'inset(0% 0% 0% 100%)' : 'inset(0% 100% 0% 0%)', duration: 0.35, ease: 'power3.in' })
-      .add(() => carica(nelVisore))
-      .fromTo(figura, { clipPath: verso > 0 ? 'inset(0% 100% 0% 0%)' : 'inset(0% 0% 0% 100%)' }, { clipPath: 'inset(0% 0% 0% 0%)', duration: 0.8, ease: 'scatto' })
+    giro = gsap.timeline()
+      .add(cFigura.a(verso > 0 ? [0, 0, 0, 100] : [0, 100, 0, 0], { duration: 0.35, ease: 'power3.in' }))
+      .add(() => { carica(nelVisore); cFigura.metti(verso > 0 ? [0, 100, 0, 0] : [0, 0, 0, 100]); })
+      .add(cFigura.a([0, 0, 0, 0], { duration: 0.8, ease: 'scatto' }))
       .fromTo(grande, { scale: 1.12 }, { scale: 1, duration: 1.1, ease: 'expo.out' }, '<');
   };
   const chiudi = () => visore?.close();
@@ -198,6 +245,10 @@ export function provini(box: HTMLElement): () => void {
     via.forEach((f) => f());
     if (visore?.open) visore.close();
     sblocca('visore');
+    arrivo?.kill();
+    giro?.kill();
+    gsap.killTweensOf(stati);
+    if (figura) gsap.set(figura, { clearProps: 'clipPath' });
     pista.classList.remove('vivo');
     gsap.set([...strisce, mirino], { clearProps: 'all' });
   };

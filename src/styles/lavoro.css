@@ -125,24 +125,23 @@
 .l-provini { padding-top: clamp(110px, 18vh, 200px); overflow-x: clip; }
 .l-provini-capo { align-items: end; row-gap: 8px; }
 .l-provini-capo h2 { grid-column: 1 / 3; }
-.l-provini-aiuto { grid-column: 3 / 9; }
 .l-provini-conto { grid-column: 9 / 13; justify-self: end; font-weight: 300; font-size: var(--t-l); line-height: 1; letter-spacing: -0.04em; font-variant-numeric: tabular-nums; }
 .l-provini-pista { margin: clamp(22px, 4vh, 40px) var(--m) 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: var(--g); }
 .l-provino { display: block; padding: 0; border: 0; aspect-ratio: 3 / 2; overflow: hidden; background: var(--vuoto); cursor: zoom-in; }
 .l-provino img { width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
 .l-provino:focus-visible { outline: 1px solid var(--inchiostro); outline-offset: 3px; }
 .l-provini-mirino { display: none; }
-.l-provini-dida { margin: 18px var(--m) 0; min-height: 3em; max-width: 46em; color: var(--grigio); font-size: var(--t-testo); line-height: 1.45; }
 .l-provini-pista.vivo { display: block; position: relative; height: clamp(280px, 62svh, 740px); }
 .l-provini-pista.vivo .l-provino { position: absolute; left: 0; top: 0; width: var(--aperta, 60vw); height: 100%; aspect-ratio: auto; will-change: transform, clip-path; }
 .l-provini-pista.vivo .l-provino:not([aria-current]) { cursor: pointer; }
+.l-provini-pista.vivo .l-provino[aria-current] { cursor: zoom-in; }
 .l-provini-pista.vivo .l-provino:focus-visible { outline: none; }
 .l-provini-pista.vivo .l-provini-mirino { display: block; left: 0; top: 0; width: var(--aperta, 60vw); height: 100%; color: var(--inchiostro); will-change: transform; }
 .l-provini-pista.vivo:has(.l-provino:focus-visible) .l-provini-mirino { outline: 1px solid var(--inchiostro); outline-offset: 5px; }
 
 /* il visore: la foto a tutto schermo sul fondo notte */
 .l-visore { position: fixed; inset: 0; width: 100%; max-width: none; height: 100%; max-height: none; margin: 0; padding: 0; border: 0; background: var(--notte); color: #fff; overflow: hidden; }
-.l-visore[open] { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; }
+.l-visore[open] { display: grid; grid-template-rows: auto minmax(0, 1fr); }
 .l-visore::backdrop { background: rgb(10 10 9 / 0.6); }
 .l-visore-testa { display: flex; justify-content: space-between; align-items: center; padding: var(--m); }
 .l-visore-conto { font-weight: 300; font-size: var(--t-m); letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
@@ -150,9 +149,9 @@
 .l-visore-chiudi .icona { width: 20px; height: 20px; stroke-width: 1px; transition: rotate 0.6s var(--dolce); }
 .l-visore-chiudi:hover .icona, .l-visore-chiudi:focus-visible .icona { rotate: 90deg; }
 .l-visore-chiudi:focus-visible, .l-visore-freccia:focus-visible { outline: 1px solid #fff; outline-offset: 4px; }
-.l-visore figure { display: grid; place-items: center; min-height: 0; padding: 0 calc(var(--m) + 64px); overflow: hidden; }
+/* sotto la foto lo stesso spazio della testa, così sta al centro dello schermo */
+.l-visore figure { display: grid; place-items: center; min-height: 0; padding: 0 calc(var(--m) + 64px) calc(2 * var(--m) + 44px); overflow: hidden; }
 .l-visore figure img { max-width: 100%; max-height: 100%; width: auto; height: auto; object-fit: contain; }
-.l-visore-dida { padding: 16px var(--m) calc(var(--m) + 6px); max-width: 60em; color: var(--notte-testo, #d9d7d0); font-size: var(--t-ui); line-height: 1.5; }
 .l-visore-freccia { position: absolute; top: 50%; translate: 0 -50%; display: grid; place-items: center; width: 52px; height: 52px; border: 1px solid rgb(255 255 255 / 0.35); background: none; color: #fff; cursor: pointer; transition: border-color 0.4s var(--dolce); }
 .l-visore-freccia .icona { width: 20px; height: 20px; stroke-width: 1px; transition: translate 0.5s var(--dolce); }
 .l-visore-freccia:hover { border-color: #fff; }
@@ -232,26 +231,37 @@ html[data-quieto] .c-luogo-segno::before { display: none; }
 .c-luogo.vivo .c-luogo-fase { grid-area: 1 / 1; align-self: end; }
 .c-luogo.vivo .c-luogo-fase h3 { font-size: var(--t-l); line-height: 1.05; letter-spacing: -0.035em; }
 
-/* il volo: le tappe a zig zag, la traccia che passa dai segni */
+/* il volo (rifatto il 21-12-2026): l'elenco delle tappe, ognuna con la sua
+   ora. Con il movimento, da 821px, l'ora grande resta ferma a sinistra e
+   gira cifra per cifra (src/scripts/blocchi/volo.ts), il filo sotto segna la
+   giornata, la tappa corrente ha il quadratino ciano e il filo d'inchiostro */
 .c-volo { padding: 0 var(--m); }
-.c-volo-campo { position: relative; margin-top: clamp(50px, 9vh, 100px); }
-.c-volo-svg { display: none; position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
-.c-volo.vivo .c-volo-svg { display: block; }
-.c-volo-traccia { fill: none; stroke: var(--filo); stroke-width: 1px; stroke-dasharray: 3 7; }
-.c-volo-fatto { fill: none; stroke: var(--ciano); stroke-width: 1.5px; }
-.c-volo-drone { fill: var(--ciano); }
-.l-ricco .c-volo-tappe { display: grid; gap: clamp(70px, 15vh, 170px); }
-.l-ricco .c-volo-tappa { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: var(--g); align-items: start; }
-.c-volo-segno { position: relative; z-index: 2; grid-row: 1; width: 15px; height: 15px; margin-top: 3px; border: 1px solid var(--inchiostro); background: var(--fondo); transition: background-color 0.5s var(--dolce), border-color 0.5s var(--dolce), scale 0.6s var(--dolce); }
-.c-volo-tappa.accesa .c-volo-segno { background: var(--ciano); border-color: var(--ciano); scale: 1.25; }
-.c-volo-testo { grid-row: 1; position: relative; z-index: 2; }
-.c-volo-sx .c-volo-segno { grid-column: 3; justify-self: end; }
-.c-volo-sx .c-volo-testo { grid-column: 4 / 8; }
-.c-volo-dx .c-volo-testo { grid-column: 6 / 10; }
-.c-volo-dx .c-volo-segno { grid-column: 10; justify-self: start; }
-.l-ricco .c-volo-quando { color: var(--grigio); font-size: var(--t-ui); font-variant-numeric: tabular-nums; }
-.l-ricco .c-volo-testo h3 { margin-top: 6px; font-weight: 300; font-size: var(--t-l); line-height: 1.05; letter-spacing: -0.035em; }
-.l-ricco .c-volo-testo p:last-child { margin-top: 12px; font-size: var(--t-testo); line-height: 1.5; letter-spacing: 0; color: color-mix(in srgb, var(--inchiostro) 84%, var(--fondo)); max-width: 30em; }
+.c-volo-campo { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: var(--g); margin-top: clamp(40px, 7vh, 80px); }
+.c-volo-orologio { display: none; }
+.l-ricco .c-volo-tappe { grid-column: 1 / -1; display: grid; }
+.l-ricco .c-volo-tappa { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: var(--g); align-items: baseline; padding-block: clamp(20px, 3vh, 30px) clamp(34px, 6vh, 60px); border-top: 1px solid var(--filo); transition: border-color 0.5s var(--dolce); }
+.l-ricco .c-volo-quando { grid-column: 1 / 4; font-weight: 300; font-size: var(--t-l); line-height: 1; letter-spacing: -0.04em; color: var(--inchiostro); font-variant-numeric: tabular-nums; }
+.c-volo-testo { grid-column: 4 / 11; }
+.l-ricco .c-volo-testo h3 { font-weight: 300; font-size: var(--t-l); line-height: 1.05; letter-spacing: -0.035em; }
+.l-ricco .c-volo-testo p { margin-top: 12px; font-size: var(--t-testo); line-height: 1.5; letter-spacing: 0; max-width: 30em; }
+.l-ricco .c-volo-ora { display: flex; margin: 0; font-weight: 300; font-size: clamp(84px, 11.5vw, 220px); line-height: 0.92; letter-spacing: -0.05em; color: var(--inchiostro); font-variant-numeric: tabular-nums; max-width: none; }
+.c-volo-cifra { display: inline-grid; overflow: clip; }
+.c-volo-cifra > span { grid-area: 1 / 1; display: block; white-space: pre; will-change: transform; }
+.c-volo-giorno { position: relative; height: 1px; max-width: 30em; background: var(--filo); }
+.c-volo-giorno i { position: absolute; inset: 0; background: var(--inchiostro); transform-origin: 0 50%; }
+.l-ricco .c-volo-conto { font-size: var(--t-ui); line-height: 1.4; letter-spacing: 0; color: var(--grigio); font-variant-numeric: tabular-nums; }
+.c-volo-conto span { color: var(--inchiostro); }
+@media (min-width: 821px) {
+  .c-volo.vivo .c-volo-orologio { display: grid; grid-column: 1 / 7; align-self: start; position: sticky; top: 30svh; row-gap: 20px; padding-right: var(--g); }
+  .l-ricco .c-volo.vivo .c-volo-tappe { grid-column: 7 / -1; }
+  .l-ricco .c-volo.vivo .c-volo-tappa { display: block; min-height: 38svh; }
+  .l-ricco .c-volo.vivo .c-volo-tappa.ora { border-top-color: var(--inchiostro); }
+  .l-ricco .c-volo.vivo .c-volo-quando { display: flex; align-items: center; gap: 10px; font-weight: 400; font-size: var(--t-ui); line-height: 1.4; letter-spacing: 0; color: var(--grigio); transition: color 0.5s var(--dolce); }
+  .c-volo.vivo .c-volo-quando::before { content: ''; width: 7px; height: 7px; background: var(--ciano); scale: 0; transition: scale 0.5s var(--dolce); }
+  .l-ricco .c-volo.vivo .c-volo-tappa.ora .c-volo-quando { color: var(--inchiostro); }
+  .c-volo.vivo .c-volo-tappa.ora .c-volo-quando::before { scale: 1; }
+  .l-ricco .c-volo.vivo .c-volo-testo h3 { margin-top: 14px; }
+}
 
 /* la sequenza: senza movimento, foto in colonna con il nome */
 .c-sequenza { padding: 0 var(--m); }
@@ -299,13 +309,12 @@ html[data-quieto] .c-luogo-segno::before { display: none; }
   .l-ricco .c-larga, .l-ricco .c-piena { margin-left: calc(-1 * var(--m)); margin-right: calc(-1 * var(--m)); }
   .l-ricco .c-foto.c-3 .c-foto-dentro { grid-template-columns: 1fr 1fr; }
   .l-ricco :is(.c-luogo, .c-volo, .c-sequenza) { --fuori: var(--m); }
-  .l-provini-capo h2, .l-provini-aiuto { grid-column: 1 / 9; }
-  .l-provini-conto { grid-column: 9 / -1; grid-row: 1 / 3; align-self: end; }
+  .l-provini-capo h2 { grid-column: 1 / 9; }
+  .l-provini-conto { grid-column: 9 / -1; align-self: end; }
   .l-provini-pista { grid-template-columns: 1fr 1fr; }
   .l-provini-pista.vivo { height: clamp(220px, 46svh, 420px); }
-  .l-visore figure { padding: 0; }
+  .l-visore figure { padding: 0 0 calc(var(--m) + 72px); }
   .l-visore-freccia { top: auto; bottom: calc(var(--m) + 4px); translate: none; }
-  .l-visore-dida { padding-right: calc(var(--m) + 130px); }
   .c-luogo.vivo { --pt: 17svh; --pb: 40svh; --aw: calc(100vw - 2 * var(--m)); }
   /* segni numerati, nomi nella legenda sotto la foto */
   .c-luogo-punti { counter-reset: punto; }
@@ -320,9 +329,8 @@ html[data-quieto] .c-luogo-segno::before { display: none; }
   .c-luogo.vivo .c-luogo-titolo { top: 7svh; width: auto; right: var(--m); font-size: var(--t-m); }
   .l-ricco .c-luogo.vivo .c-luogo-fasi { width: auto; right: var(--m); bottom: 6svh; }
   .c-luogo.vivo .c-luogo-fase h3 { font-size: var(--t-m); }
-  .l-ricco .c-volo-tappe { gap: clamp(56px, 10vh, 100px); }
-  .c-volo-sx .c-volo-segno, .c-volo-dx .c-volo-segno { grid-column: 1; justify-self: start; }
-  .c-volo-sx .c-volo-testo, .c-volo-dx .c-volo-testo { grid-column: 3 / -1; }
+  .l-ricco .c-volo-quando, .c-volo-testo { grid-column: 1 / -1; }
+  .l-ricco .c-volo-testo h3 { margin-top: 12px; }
   .l-ricco .c-seq-foto { grid-column: 1 / -1; }
   .c-sequenza.vivo { --sw: 76vw; }
   .c-sequenza.vivo .c-seq-titolo { top: 7svh; width: auto; right: var(--m); font-size: var(--t-m); }

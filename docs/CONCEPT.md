@@ -227,7 +227,7 @@ CSS sugli elementi che anima GSAP.
 | Sorgente | Dove è finito |
 |---|---|
 | `inversa` (maschera che si stringe su una foto) | blocco **luogo**, `src/scripts/blocchi/luogo.ts`: la maschera è il passe-partout color carta col mirino, la finestra prende le proporzioni della foto |
-| `two26` (timeline che si disegna) | blocco **volo**, `src/scripts/blocchi/volo.ts`: la linea è la rotta del drone, misurata sui segni delle tappe |
+| `two26` (timeline che si disegna) | blocco **volo**, `src/scripts/blocchi/volo.ts`. Tolta il 21-12-2026: la rotta a zig zag tra le tappe non piaceva. Il blocco ora è tipografico, con l'ora grande ferma che gira cifra per cifra (DESIGN.md, "Il racconto di un lavoro") |
 | `prototypestudio` (colonna di foto con nome fisso) | blocco **sequenza**, `src/scripts/blocchi/sequenza.ts`, con lo scatto del mirino dei servizi in home |
 | `next-accordion-frames` | galleria a **provini** e visore, `src/scripts/blocchi/provini.ts` |
 | `doordennis` (rivelazione a strisce) | foto "larga" e "piena" del testo, `src/scripts/blocchi/strisce.ts` |
