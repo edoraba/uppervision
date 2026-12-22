@@ -106,15 +106,13 @@ export interface Lavoro {
   luogo: string;
   /** La copertina. */
   foto: Foto;
-  /** Le foto del lavoro, nell'ordine scelto nel pannello. */
-  galleria?: Foto[];
-  /** "Il progetto", già in HTML (src/lib/corpo/documento.ts). */
+  /** La pagina tra copertina e prossimo lavoro, già in HTML (src/lib/corpo/documento.ts). */
   corpo?: string | null;
+  /** Il corpo ha delle foto sue, anche in sezioni nascoste: niente tagli di prova della copertina. */
+  fotoNelTesto?: boolean;
   anno?: number | null;
   /** Solo se il cliente ha dato il permesso di citarlo. */
   cliente?: string | null;
-  /** La scheda tecnica, solo le voci compilate. */
-  scheda?: { titolo: string; valore: string }[];
   seoTitolo?: string | null;
   seoDescrizione?: string | null;
   /** Ordine nella cornice della home (al massimo tre, mai la vela per prima). */

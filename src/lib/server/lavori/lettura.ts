@@ -14,7 +14,7 @@ import { db, schema } from '../db/client';
 import { inHtml, mediaUsati, type MisuraFoto } from '../../corpo/documento';
 import { sorgenti, fuocoDi, type Immagine } from '../../../dati/foto';
 import type { Lavoro } from '../../../dati/catalogo';
-import { vociScheda, type DatiLavoro } from './dati';
+import { conBlocchi, type DatiLavoro } from './dati';
 
 type RigaMedia = typeof schema.media.$inferSelect;
 
@@ -50,7 +50,8 @@ async function mediaPer(dati: DatiLavoro[]): Promise<Map<string, Immagine>> {
 }
 
 /** I dati del pannello nella forma delle pagine. Null se manca la copertina. */
-export function comeLavoro(slug: string, d: DatiLavoro, foto: Map<string, Immagine>, cornice: number | null): Lavoro | null {
+export function comeLavoro(slug: string, dati: DatiLavoro, foto: Map<string, Immagine>, cornice: number | null): Lavoro | null {
+  const d = conBlocchi(dati);
   const copertina = d.copertina ? foto.get(d.copertina) : undefined;
   if (!copertina) return null;
   const max = (m: MisuraFoto, quante: number) => (m === 'colonna' || quante > 1 ? 1600 : 2400);
@@ -67,11 +68,10 @@ export function comeLavoro(slug: string, d: DatiLavoro, foto: Map<string, Immagi
     settore: d.settore,
     luogo: d.luogo ?? '',
     foto: copertina,
-    galleria: d.galleria.map((g) => foto.get(g)).filter((f): f is Immagine => !!f),
+    fotoNelTesto: mediaUsati(d.corpo).length > 0,
     corpo: corpo || null,
     anno: d.anno,
     cliente: d.clienteCitabile ? d.cliente : null,
-    scheda: vociScheda(d.scheda, d.corpo),
     seoTitolo: d.seoTitolo,
     seoDescrizione: d.seoDescrizione,
     ...(cornice ? { cornice } : {}),

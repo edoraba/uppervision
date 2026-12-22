@@ -5,10 +5,11 @@
  * pubblicare è davvero quello che uscirà. Si arriva con l'otturatore chiuso,
  * che si riapre sul titolo (src/scripts/lavoro.ts).
  *
- * Ogni blocco c'è solo se il lavoro ha il suo contenuto: testo, scheda
- * tecnica, galleria. La galleria è una striscia di provini con il visore a
- * tutto schermo (src/scripts/blocchi/provini.ts). I lavori di prova (segnaposto) tengono il testo e i
- * tagli della copertina di prima, finché non arrivano quelli veri.
+ * Titolo e copertina aprono, il prossimo lavoro chiude. Tutto quello che sta in
+ * mezzo è il corpo (src/lib/corpo/documento.ts): testo, foto, numeri, luogo,
+ * consegna, sequenza, provini, scheda tecnica, nell'ordine scelto dalla
+ * dashboard. I lavori di prova (segnaposto) senza foto loro tengono i tagli
+ * della copertina, finché non arrivano quelle vere.
  */
 import Base from '../../layouts/Base.astro';
 import Icona from '../Icona.astro';
@@ -28,8 +29,9 @@ const { lavoro, numero, dopo, anteprima = null } = Astro.props;
 const s = servizio(lavoro.servizio)!;
 const se = settore(lavoro.settore);
 const foto = sorgenti(lavoro.foto);
-const galleria = lavoro.galleria ?? [];
-const scheda = lavoro.scheda ?? [];
+// "Il progetto" sta accanto al testo: se la pagina apre con un blocco largo, che
+// arriva ai bordi, l'etichetta gli finirebbe sopra
+const apreColTesto = /^<(p|h2|h3|ul|ol|figure class="c-citazione")/.test(lavoro.corpo ?? '');
 const sDopo = dopo ? servizio(dopo.servizio) : null;
 const fotoDopo = dopo ? sorgenti(dopo.foto) : null;
 const breadcrumb = {
@@ -71,7 +73,7 @@ const descrizione =
 
   {lavoro.corpo ? (
     <section class="l-testo griglia">
-      <p class="etichetta">Il progetto</p>
+      {apreColTesto && <p class="etichetta">Il progetto</p>}
       <div class="l-ricco" set:html={lavoro.corpo} />
     </section>
   ) : lavoro.segnaposto && (
@@ -81,47 +83,7 @@ const descrizione =
     </section>
   )}
 
-  {scheda.length > 0 && (
-    <section class="l-scheda griglia" aria-labelledby="scheda-titolo">
-      <h2 class="etichetta" id="scheda-titolo">Scheda tecnica</h2>
-      <dl>
-        {scheda.map((v) => <div><dt>{v.titolo}</dt><dd>{v.valore}</dd></div>)}
-      </dl>
-    </section>
-  )}
-
-  {galleria.length > 1 ? (
-    <section class="l-provini" data-provini-lavoro aria-labelledby="provini-titolo">
-      <div class="l-provini-capo griglia">
-        <h2 class="etichetta" id="provini-titolo">Provini</h2>
-        <p class="l-provini-conto" aria-hidden="true"><span data-provini-ora>01</span> / {due(galleria.length)}</p>
-      </div>
-      <div class="l-provini-pista" data-provini-pista role="group" aria-label="Le foto del lavoro">
-        {galleria.map((f, k) => {
-          const g = sorgenti(f, 1600);
-          return (
-            <button type="button" class="l-provino" data-grande={sorgenti(f, 2400).src} aria-label={`Foto ${k + 1} di ${galleria.length}: ${altDi(f)}`}>
-              <img {...misure(f)} src={g.src} srcset={g.srcset} sizes="(min-width: 821px) 60vw, 64vw" alt={altDi(f)} style={stileFuoco(f)} loading="lazy" decoding="async" />
-            </button>
-          );
-        })}
-        <div class="l-provini-mirino mirino" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
-      </div>
-    </section>
-    <dialog class="l-visore" data-visore aria-label="Foto a tutto schermo">
-      <div class="l-visore-testa">
-        <p class="l-visore-conto"><span data-visore-ora>01</span> / {due(galleria.length)}</p>
-        <button type="button" class="l-visore-chiudi" data-visore-chiudi aria-label="Chiudi"><span>Chiudi</span><Icona nome="chiudi" /></button>
-      </div>
-      <figure><img data-visore-img alt="" decoding="async" /></figure>
-      <button type="button" class="l-visore-freccia l-visore-prima" data-visore-prima aria-label="Foto precedente"><Icona nome="freccia-sinistra" /></button>
-      <button type="button" class="l-visore-freccia l-visore-dopo" data-visore-dopo aria-label="Foto successiva"><Icona nome="freccia-destra" /></button>
-    </dialog>
-  ) : galleria.length === 1 ? (
-    <section class="l-galleria griglia" aria-label="Galleria">
-      <figure class="g1"><img {...misure(galleria[0]!)} src={sorgenti(galleria[0]!, 1600).src} srcset={sorgenti(galleria[0]!, 1600).srcset} sizes="(min-width: 821px) 58vw, 100vw" alt={altDi(galleria[0]!)} style={stileFuoco(galleria[0]!)} loading="lazy" decoding="async" /></figure>
-    </section>
-  ) : lavoro.segnaposto && (
+  {lavoro.segnaposto && !lavoro.fotoNelTesto && (
     <section class="l-galleria griglia" aria-label="Galleria">
       <figure class="g1"><img {...misure(lavoro.foto)} src={sorgenti(lavoro.foto, 1600).src} alt="" loading="lazy" decoding="async" /></figure>
       <figure class="g2"><img {...misure(lavoro.foto)} src={sorgenti(lavoro.foto, 1200).src} alt="" loading="lazy" decoding="async" /></figure>
@@ -130,27 +92,42 @@ const descrizione =
   )}
 
   {dopo && sDopo && (
-    <section class="l-dopo" data-dopo aria-label="Prossimo lavoro">
-      <div class="l-dopo-soglia" data-dopo-soglia aria-hidden="true">
-        <div class="l-dopo-capo griglia">
-          <span class="etichetta">Prossimo lavoro</span>
-          <span class="l-dopo-t">{dopo.titolo}</span>
-          <span class="l-dopo-s">{nomeServizio(sDopo)}{dopo.luogo && `, ${dopo.luogo}`}</span>
-          <span class="l-dopo-vai">Apri il lavoro <Icona nome="freccia-destra" class="freccia" /></span>
-        </div>
-        <div class="l-dopo-strati" data-dopo-strati><i></i><i></i><i></i><i></i></div>
-      </div>
-      <a class="l-dopo-vista" href={percorso.lavoro(dopo.slug)} data-dopo-vista>
-        <span class="l-dopo-foto"><img {...misure(dopo.foto)} src={fotoDopo!.src} srcset={fotoDopo!.srcset} sizes="100vw" style={stileFuoco(dopo.foto)} alt="" loading="lazy" decoding="async" /></span>
-        <span class="l-dopo-capo griglia">
-          <span class="etichetta">Prossimo lavoro</span>
-          <span class="l-dopo-t">{dopo.titolo}</span>
-          <span class="l-dopo-s">{nomeServizio(sDopo)}{dopo.luogo && `, ${dopo.luogo}`}</span>
-          <span class="l-dopo-vai">Apri il lavoro <Icona nome="freccia-destra" class="freccia" /></span>
+    <section class="l-dopo" aria-label="Prossimo lavoro">
+      <a class="l-dopo-vista" href={percorso.lavoro(dopo.slug)} data-dopo>
+        <span class="l-dopo-soglia" aria-hidden="true">
+          <span class="l-dopo-capo griglia">
+            <span class="etichetta">Prossimo lavoro</span>
+            <span class="l-dopo-t">{dopo.titolo}</span>
+            <span class="l-dopo-s">{nomeServizio(sDopo)}{dopo.luogo && `, ${dopo.luogo}`}</span>
+            <span class="l-dopo-vai">Apri il lavoro <Icona nome="freccia-destra" class="freccia" /></span>
+          </span>
+          <span class="l-dopo-strati" data-dopo-strati><i></i><i></i><i></i><i></i></span>
+        </span>
+        <span class="l-dopo-quadro" data-dopo-quadro>
+          <span class="l-dopo-foto"><img {...misure(dopo.foto)} src={fotoDopo!.src} srcset={fotoDopo!.srcset} sizes="100vw" style={stileFuoco(dopo.foto)} alt="" loading="lazy" decoding="async" /></span>
+          <span class="l-dopo-capo griglia">
+            <span class="etichetta">Prossimo lavoro</span>
+            <span class="l-dopo-t">{dopo.titolo}</span>
+            <span class="l-dopo-s">{nomeServizio(sDopo)}{dopo.luogo && `, ${dopo.luogo}`}</span>
+            <span class="l-dopo-vai">Apri il lavoro <Icona nome="freccia-destra" class="freccia" /></span>
+          </span>
         </span>
       </a>
     </section>
   )}
+
+  {/* il visore dei provini: uno per galleria, lo copia src/scripts/blocchi/provini.ts */}
+  <template data-visore-modello>
+    <dialog class="l-visore" aria-label="Foto a tutto schermo">
+      <div class="l-visore-testa">
+        <p class="l-visore-conto"><span data-visore-ora>01</span> / <span data-visore-quante></span></p>
+        <button type="button" class="l-visore-chiudi" data-visore-chiudi aria-label="Chiudi"><span>Chiudi</span><Icona nome="chiudi" /></button>
+      </div>
+      <figure><img data-visore-img alt="" decoding="async" /></figure>
+      <button type="button" class="l-visore-freccia l-visore-prima" data-visore-prima aria-label="Foto precedente"><Icona nome="freccia-sinistra" /></button>
+      <button type="button" class="l-visore-freccia l-visore-dopo" data-visore-dopo aria-label="Foto successiva"><Icona nome="freccia-destra" /></button>
+    </dialog>
+  </template>
 </Base>
 
 <script>

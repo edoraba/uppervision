@@ -138,9 +138,17 @@ LEGALI     [capo] / indice fermo a sinistra che si accende / testo a misura
 
 ### Il racconto di un lavoro (21-12-2026)
 
-Il testo di un lavoro, scritto dalla dashboard, alterna paragrafi a tre
-blocchi animati che escono dalla colonna e vanno da bordo a bordo. Mai due di
-fila: tra uno e l'altro ci vuole testo o una foto.
+Titolo e copertina aprono la pagina, il prossimo lavoro la chiude. Quello che
+sta in mezzo è fatto di **sezioni che il cliente mette nell'ordine che vuole**
+dalla dashboard, e che può nascondere o duplicare (22-12-2026): testo, foto,
+numeri, luogo, consegna, sequenza, provini, scheda tecnica. Quindi nessuna
+sezione può contare su quella prima o dopo: il ritmo verticale sta tutto in
+`.c-fuori` (le sezioni da bordo a bordo), la prima non ha spazio sopra e
+l'ultima non ne ha sotto. Il paragrafo d'attacco resta grande anche se gli si
+mette davanti un blocco; "Il progetto" esce solo se la pagina apre col testo.
+
+Consiglio per chi compone, non un vincolo: mai due blocchi animati di fila,
+tra uno e l'altro ci vuole testo o una foto.
 
 ```
 LUOGO      palco fermo: la foto scende dal tutto schermo dentro una finestra
@@ -163,8 +171,12 @@ SEQUENZA   palco fermo: le foto salgono in colonna dentro un mirino fisso
            destra; scatta una foto alla volta.
 ```
 
-La galleria in fondo è una **striscia di provini**: tante strisce, una aperta
-sotto il mirino. Si apre al passaggio, al fuoco o col clic; quella aperta va a
+I **provini** sono la galleria, a strisce: tante strisce, una aperta
+sotto il mirino. Le foto possono essere **quante si vuole** (fino a 40): finché
+ci stanno si stringono le strisce chiuse, fino a 34px (14 sul telefono); oltre
+si vede una finestra attorno a quella aperta, che scorre con lei. Con una foto
+sola esce una foto larga. Una pagina può avere più gallerie, ognuna col suo
+visore. Si apre al passaggio, al fuoco o col clic; quella aperta va a
 tutto schermo nel visore (fondo notte, frecce, Esc). La striscia da aprire si
 cerca nella disposizione d'arrivo sotto il puntatore, non nell'elemento che
 ci passa sotto: mentre le strisce scorrono quello cambia da solo, e una
@@ -178,20 +190,20 @@ In fondo alla pagina, il **prossimo lavoro** (`src/scripts/blocchi/dopo.ts`,
 21-12-2026) è una soglia, non una riga con miniatura:
 
 ```
-PROSSIMO   palco fermo color carta: "Prossimo lavoro", il titolo grande in
-           basso a sinistra, servizio e luogo, "Apri il lavoro". Dal bordo
-           basso salgono quattro cornici ad angoli vivi con le proporzioni
-           dello schermo, una dentro l'altra (vuoto, filo, grigio,
-           inchiostro); dentro l'ultima sale la foto del prossimo lavoro,
-           che si assesta da 1.18 e si ferma con il titolo bianco dove stava
-           quello scuro. La foto è il link.
+PROSSIMO   carta alta quanto lo schermo: "Prossimo lavoro", il titolo grande
+           in basso a sinistra, servizio e luogo, "Apri il lavoro". Mentre
+           sale, senza fermarsi (22-12-2026: niente pin), dal suo centro si
+           aprono quattro cornici ad angoli vivi con le proporzioni dello
+           schermo, una dentro l'altra (vuoto, filo, grigio, inchiostro);
+           dentro l'ultima la foto del prossimo lavoro, che è intera quando
+           la sezione arriva in cima, col titolo bianco dove stava quello
+           scuro. Tutta la sezione è il link.
 ```
 
-Una variabile sola, il progresso del palco: le cornici con `scaleX` e
-`scaleY` da un `quickSetter`, la foto con un `clip-path: inset()` calcolato
-per fotogramma. Il palco non aggiunge spazio: la foto parte sotto di lui a
-`corsa - H` e arriva in cima quando il palco si libera. Sul telefono le
-cornici sono strette e alte, come una porta che si apre. Servizi e settori
+Una variabile sola, il progresso tra `top 58%` e `top top`: le cornici con
+`scaleX` e `scaleY`, la foto con un `clip-path: inset()` calcolato per
+fotogramma, tutto dal centro. Sul telefono le cornici sono strette e alte,
+come una porta che si apre. Servizi e settori
 tengono il loro "prossimo" a riga (`.l-prossimo`).
 
 Senza movimento ogni blocco ha il suo impaginato statico (foto intera con

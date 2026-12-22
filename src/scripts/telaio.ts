@@ -334,7 +334,7 @@ onPage(() => {
   gsap.set(colonne, { y: 20, autoAlpha: 0 });
   gsap.to(colonne, {
     y: 0, autoAlpha: 1, duration: 1.1, ease: 'expo.out', stagger: 0.06,
-    scrollTrigger: { trigger: $('[data-piede-mappa]', piede), start: 'top 92%', once: true },
+    scrollTrigger: { trigger: $('[data-piede-mappa]', piede), start: 'top 92%' },
   });
   return () => { fine(); split.revert(); };
 }, { ultimo: true });
@@ -349,7 +349,7 @@ onPage(() => {
     // la maschera è alta quanto la riga: con l'interlinea stretta dei titoli taglierebbe
     // le gambe di g e p e gli accenti. Si allarga sopra e sotto senza spostare nulla.
     s.masks.forEach((m) => Object.assign((m as HTMLElement).style, { paddingBlock: '0.14em', marginBlock: '-0.14em' }));
-    gsap.from(s.lines, { yPercent: 130, duration: 1.4, ease: 'expo.out', stagger: 0.1, scrollTrigger: { trigger: el, start: 'top 88%', once: true } });
+    gsap.from(s.lines, { yPercent: 130, duration: 1.4, ease: 'expo.out', stagger: 0.1, scrollTrigger: { trigger: el, start: 'top 88%' } });
   });
   return () => split.forEach((s) => s.revert());
 });

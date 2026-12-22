@@ -135,6 +135,11 @@ function spegniUltimi() {
 /**
  * Registra un effetto di pagina: gira a ogni pagina, la pulizia prima dello scambio.
  *
+ * Mai `once: true` in uno `scrollTrigger` legato a un'animazione: se la pagina
+ * si apre già scorsa (ricarica a metà, tasto indietro) il trigger si elimina
+ * mentre GSAP conta quelli prima di lui, e la creazione del successivo va in
+ * errore (22-12-2026). Non serve: di base l'animazione parte una volta sola.
+ *
  * I ScrollTrigger si misurano nell'ordine in cui nascono, e ogni pin sposta
  * solo quelli creati dopo di lui. Chi sta in fondo alla pagina (il piede) si
  * registra con `{ ultimo: true }` e gira sempre dopo i moduli della pagina,

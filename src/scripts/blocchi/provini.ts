@@ -10,6 +10,11 @@
  * quanto la foto aperta e il clip ne lascia vedere una fetta. Nessun testo
  * d'istruzioni sotto la pista (tolto il 21-12-2026): il conto basta.
  *
+ * Le foto possono essere quante si vuole: finché ci stanno si stringono le
+ * strisce chiuse; oltre, se ne vede una finestra attorno a quella aperta e le
+ * altre aspettano ai lati, larghe zero. Una pagina può avere più gallerie,
+ * ognuna col suo visore.
+ *
  * Senza JavaScript la galleria è un foglio di provini in griglia.
  */
 import { gsap, ScrollTrigger, $, $$, due, blocca, sblocca, puntatore, ridotto, largo, ritaglio } from '../motore';
@@ -21,9 +26,13 @@ export function provini(box: HTMLElement): () => void {
   const strisce = $$<HTMLButtonElement>('.l-provino', box);
   const mirino = $('.l-provini-mirino', box);
   const ora = $('[data-provini-ora]', box);
-  const visore = $<HTMLDialogElement>('[data-visore]');
   const N = strisce.length;
   if (!pista || !mirino || N < 2) return () => {};
+  const visore = $<HTMLTemplateElement>('template[data-visore-modello]')?.content.querySelector('dialog')?.cloneNode(true) as HTMLDialogElement | undefined;
+  if (visore) {
+    $('[data-visore-quante]', visore)!.textContent = due(N);
+    document.body.append(visore);
+  }
   const fermo = ridotto();
   const via: (() => void)[] = [];
   const su = <K extends keyof HTMLElementEventMap>(el: EventTarget, tipo: K, fn: (e: HTMLElementEventMap[K]) => void) => {
@@ -35,6 +44,7 @@ export function provini(box: HTMLElement): () => void {
   let aperta = 0;
   let L = 0; // larghezza della foto aperta
   let c = 0; // larghezza di una striscia chiusa
+  let M = N; // quante strisce si vedono insieme
   // prima dell'arrivo le strisce sono chiuse (tutta la fetta nascosta)
   let entrata = fermo;
 
@@ -42,18 +52,24 @@ export function provini(box: HTMLElement): () => void {
     const W = pista.clientWidth;
     const H = pista.clientHeight;
     L = Math.round(Math.min(H * 1.5, W * (largo() ? 0.6 : 0.64)));
-    c = Math.max(6, Math.min(largo() ? 110 : 26, (W - L - SPAZIO * (N - 1)) / (N - 1)));
+    // sotto questa larghezza una striscia non si legge e non si tocca bene
+    const minima = largo() ? 34 : 14;
+    M = Math.max(2, Math.min(N, 1 + Math.floor((W - L) / (minima + SPAZIO))));
+    c = Math.min(largo() ? 110 : 26, (W - L - SPAZIO * (M - 1)) / (M - 1));
     pista.style.setProperty('--aperta', `${L}px`);
   };
 
   /** Dove sta ogni striscia con la foto k aperta: x della foto, mezza fetta nascosta, bordo sinistro visibile e larghezza. */
   const posizioni = (k: number) => {
-    const tot = (N - 1) * (c + SPAZIO) + L;
+    const tot = (M - 1) * (c + SPAZIO) + L;
     let x = (pista.clientWidth - tot) / 2;
+    // la finestra delle strisce visibili: quella aperta al centro, tranne ai capi
+    const da = Math.max(0, Math.min(N - M, k - Math.floor((M - 1) / 2)));
     return strisce.map((_, i) => {
-      const w = i === k ? L : c;
+      const fuori = i < da || i >= da + M;
+      const w = i === k ? L : fuori ? 0 : c;
       const pos = { x: x - (L - w) / 2, taglio: (L - w) / 2, sx: x, w };
-      x += w + SPAZIO;
+      if (!fuori) x += w + SPAZIO;
       return pos;
     });
   };
@@ -131,7 +147,7 @@ export function provini(box: HTMLElement): () => void {
   const sotto = (e: PointerEvent) => {
     const px = e.clientX - pista.getBoundingClientRect().left;
     const pos = posizioni(aperta);
-    for (let i = N - 1; i >= 0; i--) if (px >= pos[i]!.sx - SPAZIO / 2) return px <= pos[i]!.sx + pos[i]!.w + SPAZIO / 2 ? i : -1;
+    for (let i = N - 1; i >= 0; i--) if (pos[i]!.w && px >= pos[i]!.sx - SPAZIO / 2) return px <= pos[i]!.sx + pos[i]!.w + SPAZIO / 2 ? i : -1;
     return -1;
   };
   su(pista, 'pointermove', (e) => {
@@ -244,6 +260,7 @@ export function provini(box: HTMLElement): () => void {
     clearTimeout(attesa);
     via.forEach((f) => f());
     if (visore?.open) visore.close();
+    visore?.remove();
     sblocca('visore');
     arrivo?.kill();
     giro?.kill();

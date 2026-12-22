@@ -75,10 +75,10 @@ Oggi `LAVORI` in `catalogo.ts`, tutti segnaposto.
 | Luogo, anno | testo, numero | il luogo compare nelle didascalie |
 | Cliente | testo, più "si può citare" | senza il sì del cliente il nome non esce mai (PAGINE.md) |
 | Copertina | media | con punto di fuoco (sotto) |
-| Galleria | lista di media | ordinabile |
+| Galleria | sezione "provini" del testo | da una a quaranta foto, ordinabile, anche più d'una |
 | Video | video dal provider | facoltativo, con anteprima in loop |
 | Il progetto | testo lungo | editor nostro su Tiptap (fase 2): titoletti, rilievo e accento, link, elenchi, citazione con fonte, separatore, foto dalla libreria, numeri in evidenza |
-| Scheda tecnica | campi facoltativi | quota di volo, superficie, punti rilevati, risoluzione a terra, strumenti, formati consegnati |
+| Scheda tecnica | sezione "scheda" del testo | voci libere: quota di volo, superficie, punti rilevati, strumenti |
 | In apertura | posizione 1, 2 o 3 | una posizione per lavoro; quelle libere le prendono i primi dell'indice (regola della cornice: al massimo tre) |
 | Stato | bozza, pubblicato, archiviato | archiviato esce dal sito ma resta nel pannello |
 
@@ -440,14 +440,39 @@ Fatta e provata in locale (25 prove in `.jury/testi.mjs` e 15 in
   Testi e numeri sono inventati: i lavori restano "di prova".
 - **Esempi aggiornati** (21-12-2026, via le didascalie delle foto): quando
   `src/dati/esempi.ts` cambia, il riquadro torna con **Aggiorna gli esempi**
-  per i lavori che hanno già l'esempio, si aprono ancora con la sua prima
-  frase e hanno un testo diverso dall'ultima versione (confronto senza gli
+  per i lavori che hanno già l'esempio, nessuno li ha salvati a mano, si
+  aprono ancora con la sua prima frase e hanno un testo diverso dall'ultima versione (confronto senza gli
   id delle foto). Aggiornando, quello che ci era stato cambiato si perde: lo
   dice il riquadro.
 - **Consegna al posto del volo** (22-12-2026): le tappe con le ore non
   servivano a un lavoro medio. Il blocco `volo` non esiste più, né nello
   schema né nell'editor; lo usavano solo tre esempi, sullo staging
-  convertiti lo stesso giorno. Con una consegna nel testo la scheda tecnica
-  non ripete "Formati consegnati" (`vociScheda` in
-  `src/lib/server/lavori/dati.ts`).
+  convertiti lo stesso giorno.
+
+## Struttura della pagina di un lavoro (22-12-2026)
+
+- **Tutto è una sezione**: tra copertina e prossimo lavoro la pagina è il
+  documento (`corpo`), e basta. Galleria e scheda tecnica, che erano campi a
+  parte fissi in fondo, sono i blocchi **provini** (da una a quaranta foto,
+  anche più gallerie) e **scheda** (fino a dodici voci libere, nome e
+  valore; senza valore non escono).
+- **In dashboard** il riquadro "Struttura della pagina" elenca le sezioni:
+  si trascinano o si spostano con le frecce, si nascondono, si duplicano, si
+  tolgono; sotto, i bottoni per aggiungerne. Codice in
+  `src/scripts/pannello/editor/struttura.ts`. Non c'è un secondo elenco:
+  le sezioni si leggono dal documento e ogni comando è una modifica del
+  documento, quindi Annulla e l'anteprima dal vivo valgono anche qui.
+- **Che cos'è una sezione**: un blocco da solo, o il testo di fila (si divide
+  a ogni titoletto grande). Due segni sui nodi di primo livello: `nascosto`
+  (resta in dashboard, non esce sul sito) e `inizio` (qui comincia una
+  sezione di testo: tiene separati due testi finiti vicini).
+- **I dati di prima** non si migrano: `conBlocchi`
+  (`src/lib/server/lavori/dati.ts`) trasforma galleria e scheda in blocchi a
+  ogni lettura, anche da versioni e backup, e dal primo salvataggio i campi
+  vecchi restano vuoti. Con una consegna i "Formati consegnati" non passano.
+- **Gli esempi** non si aggiornano più sopra un lavoro salvato a mano dalla
+  dashboard: chi ha spostato una sezione lo ha fatto suo.
+- **Un blocco nuovo** vuole: schema e HTML in `documento.ts` (con
+  `...stato` negli attributi e `c-fuori` se è largo), nodo in `nodi.ts`,
+  nome in `struttura.ts`, bottoni in `[id].astro`.
 

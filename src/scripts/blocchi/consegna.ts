@@ -25,7 +25,7 @@ export function consegna(box: HTMLElement): () => void {
     const nome = $('h3', v)!;
     const righe = SplitText.create(nome, { type: 'lines', mask: 'lines' });
     const resto = $$('.c-con-formato, .c-con-testo', v);
-    const tl = gsap.timeline({ scrollTrigger: { trigger: v, start: 'top 88%', once: true }, onComplete: () => righe.revert() })
+    const tl = gsap.timeline({ scrollTrigger: { trigger: v, start: 'top 88%' }, onComplete: () => righe.revert() })
       .fromTo(v, { '--tirato': 0 }, { '--tirato': 1, duration: 1.4, ease: 'expo.out' }, 0)
       .from(righe.lines, { yPercent: 110, duration: 1.2, ease: 'expo.out', stagger: 0.08 }, 0.08);
     if (resto.length) tl.from(resto, { autoAlpha: 0, y: 16, duration: 1.1, ease: 'expo.out', stagger: 0.07 }, 0.25);

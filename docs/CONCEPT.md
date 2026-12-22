@@ -259,7 +259,7 @@ Portati il 21-12-2026:
 
 | Sorgente | Dove è finito |
 |---|---|
-| `chandebootcamp` | `src/scripts/blocchi/dopo.ts`, fondo di `src/components/lavoro/Pagina.astro` (`.l-dopo-*` in `lavoro.css`). Le cornici con `scaleX`/`scaleY`, la foto con `inset()` |
+| `chandebootcamp` | `src/scripts/blocchi/dopo.ts`, fondo di `src/components/lavoro/Pagina.astro` (`.l-dopo-*` in `lavoro.css`). Le cornici con `scaleX`/`scaleY`, la foto con `inset()`. Dal 22-12-2026 senza pin e dal centro, non dal bordo basso |
 | `hypnotic-gallery` | vista Provini/Indice in `src/components/home/Lavori.astro` (solo `inHome={false}`), modulo "lavori" di `src/scripts/home/home.ts`, `.provini.indice` in `home.css` |
 | `fameestate` | "La differenza" in `src/pages/studio.astro`, `src/scripts/studio.ts`, `.p-dif-*` in `pagine.css`. Le tre immagini restano in riga invece di andare a tutto schermo: si legge che è lo stesso fiume |
 | `ingamana` | "Luoghi" in `src/pages/studio.astro`, `src/scripts/studio.ts`, `.lg-*` in `pagine.css` |

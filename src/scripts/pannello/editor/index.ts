@@ -6,7 +6,8 @@
  *
  * Ammessi: paragrafi, due livelli di titoletto, rilievo e accento (sul sito
  * sono toni, non grassetto e corsivo), link, elenchi, citazione con fonte,
- * separatore, foto dalla libreria, numeri in evidenza. Tutto il resto,
+ * separatore, foto dalla libreria, numeri in evidenza, blocchi animati,
+ * provini e scheda tecnica. Tutto il resto,
  * anche incollato da Word o da un sito, si perde nell'incollare.
  */
 import { Editor, Extension } from '@tiptap/core';
@@ -15,7 +16,11 @@ import { ListItem } from '@tiptap/extension-list';
 import { CharacterCount, Placeholder } from '@tiptap/extensions';
 import { hrefValido } from '../../../lib/corpo/link';
 import { scegliFoto } from '../selettore';
-import { Citazione, Consegna, Dati, Foto, Luogo, Sequenza } from './nodi';
+import { Citazione, Consegna, Dati, Foto, Luogo, Provini, Scheda, Sequenza } from './nodi';
+import { StatoSezioni, creaStruttura } from './struttura';
+
+/** Come MAX_PROVINI nello schema (src/lib/corpo/documento.ts), che qui porterebbe con sé tutto zod. */
+const MAX_PROVINI = 40;
 
 /** Ctrl+K apre il campo del link, come nei programmi di scrittura. */
 const ScorciatoieNostre = (apriLink: () => void) =>
@@ -31,7 +36,8 @@ const ScorciatoieNostre = (apriLink: () => void) =>
     },
   });
 
-export function creaEditor(radice: HTMLElement, cambiato: () => void): Editor | null {
+/** `struttura` è il riquadro con l'elenco delle sezioni (./struttura.ts), se la pagina ce l'ha. */
+export function creaEditor(radice: HTMLElement, cambiato: () => void, struttura?: HTMLElement | null): Editor | null {
   const area = radice.querySelector<HTMLElement>('[data-area]');
   const campo = radice.querySelector<HTMLInputElement>('[data-corpo]');
   const barra = radice.querySelector<HTMLElement>('[data-barra]');
@@ -111,6 +117,9 @@ export function creaEditor(radice: HTMLElement, cambiato: () => void): Editor | 
       Luogo,
       Consegna,
       Sequenza,
+      Provini,
+      Scheda,
+      StatoSezioni,
       Placeholder.configure({
         placeholder: 'Racconta il lavoro: il luogo, la quota scelta, la luce e che cosa avete consegnato. Il primo paragrafo esce grande.',
         emptyEditorClass: 'vuoto-segno',
@@ -119,7 +128,7 @@ export function creaEditor(radice: HTMLElement, cambiato: () => void): Editor | 
       ScorciatoieNostre(() => apriLink()),
     ],
     editorProps: {
-      attributes: { 'aria-label': 'Il progetto, testo del lavoro', 'aria-multiline': 'true', role: 'textbox', spellcheck: 'true', lang: 'it' },
+      attributes: { 'aria-label': 'Contenuto della pagina del lavoro', 'aria-multiline': 'true', role: 'textbox', spellcheck: 'true', lang: 'it' },
     },
     onUpdate: () => {
       scrivi();
@@ -170,6 +179,14 @@ export function creaEditor(radice: HTMLElement, cambiato: () => void): Editor | 
         else editor.commands.focus();
       },
     },
+    provini: {
+      fai: async () => {
+        const scelte = await scegliFoto({ titolo: 'Le foto dei provini, quante ne vuoi', massimo: MAX_PROVINI, scelte: [] });
+        if (scelte?.length) editor.chain().focus().inserisciProvini(scelte).run();
+        else editor.commands.focus();
+      },
+    },
+    scheda: { fai: () => editor.chain().focus().inserisciScheda().run() },
   };
   const bottoni = [...barra.querySelectorAll<HTMLButtonElement>('button[data-comando]')];
   const stato = () => {
@@ -219,6 +236,7 @@ export function creaEditor(radice: HTMLElement, cambiato: () => void): Editor | 
 
   scrivi();
   stato();
+  if (struttura) creaStruttura(struttura, editor, Object.fromEntries(Object.entries(comandi).map(([k, c]) => [k, () => void c.fai()])));
   return editor;
 }
 
@@ -234,13 +252,15 @@ function ripulisci(n: Record<string, unknown>): Record<string, unknown> {
       m.type === 'link' ? { type: 'link', attrs: { href: m.attrs?.href ?? '' } } : { type: m.type }
     );
   }
-  if (n.type === 'paragraph' || n.type === 'bulletList' || n.type === 'listItem' || n.type === 'hardBreak' || n.type === 'horizontalRule') {
-    delete out.attrs;
-  }
-  if (n.type === 'heading') out.attrs = { level: (n.attrs as { level: number }).level };
-  if (n.type === 'orderedList') {
-    const start = (n.attrs as { start?: number } | undefined)?.start ?? 1;
-    out.attrs = { start };
-  }
+  // lo stato della sezione (./struttura.ts) si scrive solo quando c'è
+  const { nascosto, inizio, ...attrs } = (n.attrs ?? {}) as Record<string, unknown>;
+  const segni = { ...(nascosto ? { nascosto: true } : {}), ...(inizio ? { inizio: true } : {}) };
+  if (n.type === 'listItem' || n.type === 'hardBreak') delete out.attrs;
+  else if (n.type === 'paragraph' || n.type === 'bulletList' || n.type === 'horizontalRule') {
+    if (Object.keys(segni).length) out.attrs = segni;
+    else delete out.attrs;
+  } else if (n.type === 'heading') out.attrs = { level: attrs.level, ...segni };
+  else if (n.type === 'orderedList') out.attrs = { start: attrs.start ?? 1, ...segni };
+  else if (n.attrs) out.attrs = { ...attrs, ...segni };
   return out;
 }

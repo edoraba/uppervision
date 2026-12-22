@@ -5,11 +5,10 @@
  * (21-12-2026). Testi e numeri sono inventati: i lavori restano segnati "di
  * prova".
  *
- * Tocca solo i lavori di prova il cui testo è ancora quello dell'importazione
- * e la cui galleria è vuota: quello che il cliente ha già scritto non si
- * sovrascrive mai. Quando cambia un esempio (il 21-12-2026: via le
- * didascalie delle foto), i lavori che lo hanno già e si aprono ancora con la
- * sua prima frase si aggiornano all'ultima versione. Le foto arrivano dal CDN di Wix e passano dalla pipeline
+ * Tocca solo i lavori di prova il cui testo è ancora quello dell'importazione,
+ * senza altre sezioni: quello che il cliente ha già scritto non si sovrascrive
+ * mai. Quando cambia un esempio, i lavori che lo hanno già e che nessuno ha
+ * salvato dalla dashboard si aggiornano all'ultima versione. Le foto arrivano dal CDN di Wix e passano dalla pipeline
  * dei caricamenti; quelle già in archivio (stesso file) si riusano. Gira in
  * sottofondo come l'importazione, per lo stesso limite di Cloudflare.
  */
@@ -22,7 +21,7 @@ import { registra } from '../registro';
 import { caricaFoto } from '../media/deposito';
 import { svuota } from '../cache';
 import { percorso } from '../../percorsi';
-import type { DatiLavoro } from './dati';
+import { canonico, conBlocchi, type DatiLavoro } from './dati';
 import { aggiornaUsi } from './deposito';
 import { dimenticaLettura } from './lettura';
 
@@ -39,35 +38,32 @@ export const statoEsempi = (): Readonly<Stato> => stato;
 
 /** Il testo che l'importazione mette nei lavori di prova. */
 const ancoraDiProva = (d: DatiLavoro | null) =>
-  !d || (d.galleria.length === 0 && (!d.corpo || JSON.stringify(d.corpo).includes('Testo di prova: qui il cliente racconta')));
+  !d ||
+  (d.galleria.length === 0 &&
+    (!d.corpo || (d.corpo.content.every((b) => b.type === 'paragraph') && JSON.stringify(d.corpo).includes('Testo di prova: qui il cliente racconta'))));
 
 /** La prima frase dell'esempio: se un lavoro di prova la ha ancora, ha l'esempio e nessuno l'ha riscritto. */
 const apertura = (e: Esempio) => testoNudo({ type: 'doc', content: e.corpo.content.slice(0, 1) });
 const haEsempio = (d: DatiLavoro, e: Esempio) => !!d.corpo && testoNudo(d.corpo).startsWith(apertura(e));
 
 /**
- * La forma di un documento, per confrontarlo con l'esempio: chiavi in ordine
- * (Postgres le riordina), senza i campi vuoti e senza gli id delle foto, che
- * nell'esempio sono le chiavi di Wix.
+ * La forma della pagina, per confrontarla con l'esempio: senza gli id delle
+ * foto, che nell'esempio sono le chiavi di Wix.
  */
-const forma = (doc: unknown): string =>
-  JSON.stringify(doc, (k, v: unknown) => {
-    if (k === 'media') return '·';
-    if (v === null || v === undefined) return undefined;
-    if (typeof v === 'object' && !Array.isArray(v)) return Object.fromEntries(Object.entries(v).sort(([a], [b]) => (a < b ? -1 : 1)));
-    return v;
-  });
+const forma = (d: Pick<DatiLavoro, 'galleria' | 'scheda' | 'corpo'>): string => canonico(conBlocchi(d).corpo, (k) => (k === 'media' ? '·' : undefined));
 
 /**
  * Che cosa fare con un lavoro di prova: `nuovo` se ha ancora il testo
  * dell'importazione, `vecchio` se ha l'esempio in una versione superata e
  * nessuno l'ha riscritto, null se non si tocca.
  */
-export function statoEsempio(bozza: DatiLavoro, pubblicato: DatiLavoro | null, e: Esempio): 'nuovo' | 'vecchio' | null {
+export function statoEsempio(bozza: DatiLavoro, pubblicato: DatiLavoro | null, e: Esempio, toccato: boolean): 'nuovo' | 'vecchio' | null {
   if (!bozza.segnaposto) return null;
   if (ancoraDiProva(bozza) && ancoraDiProva(pubblicato)) return 'nuovo';
+  // chi ha spostato una sezione o cambiato una foto ha già fatto suo l'esempio
+  if (toccato) return null;
   const versioni = pubblicato ? [bozza, pubblicato] : [bozza];
-  const vecchio = versioni.every((d) => haEsempio(d, e)) && versioni.some((d) => forma(d.corpo) !== forma(e.corpo));
+  const vecchio = versioni.every((d) => haEsempio(d, e)) && versioni.some((d) => forma(d) !== forma(e));
   return vecchio ? 'vecchio' : null;
 }
 
@@ -75,8 +71,13 @@ export function statoEsempio(bozza: DatiLavoro, pubblicato: DatiLavoro | null, e
 export async function lavoriPerEsempi() {
   const slug = Object.keys(ESEMPI);
   const righe = await db().select().from(schema.lavori).where(inArray(schema.lavori.slug, slug));
+  const salvati = await db()
+    .selectDistinct({ id: schema.revisioni.entitaId })
+    .from(schema.revisioni)
+    .where(and(eq(schema.revisioni.entita, 'lavoro'), inArray(schema.revisioni.motivo, ['salvato', 'ripristinato'])));
+  const toccati = new Set(salvati.map((s) => s.id));
   return righe.flatMap((r) => {
-    const stato = statoEsempio(r.bozza, r.pubblicato, ESEMPI[r.slug]!);
+    const stato = statoEsempio(r.bozza, r.pubblicato, ESEMPI[r.slug]!, toccati.has(r.id));
     return stato ? [{ ...r, aggiorna: stato === 'vecchio' }] : [];
   });
 }
@@ -85,7 +86,7 @@ export async function lavoriPerEsempi() {
 function rimappa(doc: Documento, id: (k: string) => string): Documento {
   const copia = structuredClone(doc);
   for (const b of copia.content) {
-    if (b.type === 'foto') b.attrs.media = b.attrs.media.map(id);
+    if (b.type === 'foto' || b.type === 'provini') b.attrs.media = b.attrs.media.map(id);
     else if (b.type === 'luogo') b.attrs.media = id(b.attrs.media);
     else if (b.type === 'sequenza') b.attrs.voci = b.attrs.voci.map((v) => ({ ...v, media: id(v.media) }));
     else if (b.type === 'consegna') b.attrs.voci = b.attrs.voci.map((v) => ({ ...v, media: v.media && id(v.media) }));
@@ -112,13 +113,14 @@ async function fotoInArchivio(chiave: ChiaveFoto, ipHash: string | null): Promis
   return media.id;
 }
 
-const conEsempio = (d: DatiLavoro, e: Esempio, id: (k: string) => string): DatiLavoro => ({
-  ...d,
-  anno: d.anno ?? e.anno,
-  galleria: e.galleria.map(id),
-  corpo: rimappa(e.corpo, id),
-  scheda: { ...e.scheda, ...Object.fromEntries(Object.entries(d.scheda).filter(([, v]) => v)) },
-});
+const conEsempio = (d: DatiLavoro, e: Esempio, id: (k: string) => string): DatiLavoro =>
+  conBlocchi({
+    ...d,
+    anno: d.anno ?? e.anno,
+    galleria: e.galleria.map(id),
+    corpo: rimappa(e.corpo, id),
+    scheda: { ...e.scheda, ...Object.fromEntries(Object.entries(d.scheda).filter(([, v]) => v)) },
+  });
 
 async function esegui(ipHash: string | null): Promise<void> {
   const lavori = await lavoriPerEsempi();

@@ -1,7 +1,8 @@
 /**
  * I blocchi nostri dell'editor, oltre a quelli di Tiptap: citazione con la
  * fonte, foto dalla libreria (una, due o tre, in tre misure), numeri in
- * evidenza e i tre blocchi animati (luogo, consegna, sequenza). Nomi e attributi devono restare quelli dello schema in
+ * evidenza, i tre blocchi animati (luogo, consegna, sequenza), i provini e la
+ * scheda tecnica. Nomi e attributi devono restare quelli dello schema in
  * src/lib/corpo/documento.ts, che li valida al salvataggio e li trasforma in
  * HTML per il sito.
  *
@@ -21,6 +22,8 @@ declare module '@tiptap/core' {
     luogo: { inserisciLuogo: (media: string) => ReturnType };
     consegna: { inserisciConsegna: () => ReturnType };
     sequenza: { inserisciSequenza: (media: string[]) => ReturnType };
+    provini: { inserisciProvini: (media: string[]) => ReturnType };
+    scheda: { inserisciScheda: () => ReturnType };
   }
 }
 
@@ -522,7 +525,7 @@ function bottone(testo: string, classe?: string) {
   return b;
 }
 
-const campiFermi = (e: Event) => (e.target as HTMLElement).closest('input, textarea, button, select, .ed-luogo-foto') !== null;
+const campiFermi = (e: Event) => (e.target as HTMLElement).closest('input, textarea, button, select, .ed-luogo-foto, .ed-provini-foto') !== null;
 
 const FASE = (): Riga => ({ titolo: '', testo: '' });
 const VOCE = (): Riga => ({ nome: '', formato: '', testo: '', media: '' });
@@ -817,6 +820,201 @@ export const Sequenza = Node.create({
             })
           );
         }
+        if (document.activeElement !== titolo) titolo.value = n.attrs.titolo ?? '';
+      };
+      disegna(node);
+      return {
+        dom,
+        update: (n: PMNode) => {
+          if (n.type !== attuale.type) return false;
+          attuale = n;
+          disegna(n);
+          return true;
+        },
+        stopEvent: campiFermi,
+        ignoreMutation: () => true,
+      };
+    };
+  },
+});
+
+// ── Provini e scheda tecnica ─────────────────────────────────────────────
+
+/**
+ * La galleria: quante foto si vuole, in ordine. Si scelgono dalla libreria, si
+ * riordinano trascinandole o con le frecce della tastiera, si tolgono una a una.
+ */
+export const Provini = Node.create({
+  name: 'provini',
+  group: 'block',
+  atom: true,
+  selectable: true,
+  draggable: true,
+  addAttributes() {
+    return { titolo: { default: null }, media: { default: [] as string[] } };
+  },
+  parseHTML() {
+    return [{ tag: 'section[data-provini]' }];
+  },
+  renderHTML() {
+    return ['section', { 'data-provini': '' }];
+  },
+  addCommands() {
+    return {
+      inserisciProvini:
+        (media) =>
+        (props) =>
+          inserisci(props, { type: this.name, attrs: { titolo: null, media } }),
+    };
+  },
+  addNodeView() {
+    return ({ node, getPos, editor }) => {
+      let attuale = node;
+      const salva = (attrs: Record<string, unknown>) => aggiorna(editor, getPos(), attrs);
+      const dom = el('div', 'ed-blocco ed-provini');
+      const cambia = bottone('Scegli le foto');
+      cambia.addEventListener('click', async () => {
+        const scelte = await scegliFoto({ titolo: 'Le foto dei provini, quante ne vuoi', massimo: 40, scelte: attuale.attrs.media });
+        if (scelte) salva({ media: scelte });
+        editor.commands.focus();
+      });
+      const via = bottone('Togli', 'via');
+      via.addEventListener('click', () => togli(editor, getPos()));
+      const titolo = campoTitolo((v) => salva({ titolo: v }), 'Titolo (facoltativo): se manca esce "Provini"');
+      const riga = el('div', 'riga');
+      riga.append(titolo);
+      const conto = el('span', 'tipo');
+      const testa = el('div', 'riga');
+      testa.append(conto, cambia, via);
+      const foto = el('ol', 'scelte scelte-galleria ed-provini-foto');
+      dom.append(testa, riga, foto, el('p', 'aiuto', 'Trascina le foto per riordinarle. Con una foto sola esce una foto larga.'));
+
+      const ids = () => [...foto.children].map((li) => (li as HTMLElement).dataset.id ?? '');
+      let presa: HTMLElement | null = null;
+      foto.addEventListener('dragstart', (e) => {
+        e.stopPropagation();
+        presa = (e.target as HTMLElement).closest('li');
+        presa?.classList.add('preso');
+        e.dataTransfer?.setData('text/plain', '');
+        if (e.dataTransfer) e.dataTransfer.effectAllowed = 'move';
+      });
+      foto.addEventListener('dragover', (e) => {
+        if (!presa) return;
+        e.preventDefault();
+        const sotto = (e.target as HTMLElement).closest('li');
+        if (!sotto || sotto === presa) return;
+        const r = sotto.getBoundingClientRect();
+        foto.insertBefore(presa, e.clientX > r.left + r.width / 2 ? sotto.nextSibling : sotto);
+      });
+      foto.addEventListener('drop', (e) => e.preventDefault());
+      foto.addEventListener('dragend', () => {
+        presa?.classList.remove('preso');
+        presa = null;
+        salva({ media: ids() });
+      });
+
+      const disegna = (n: PMNode) => {
+        const lista: string[] = n.attrs.media;
+        conto.textContent = `Provini: ${String(lista.length)} foto, fino a 40`;
+        if (document.activeElement !== titolo) titolo.value = n.attrs.titolo ?? '';
+        if (ids().join() === lista.join()) return;
+        foto.replaceChildren(
+          ...lista.map((id, k) => {
+            const f = fotoDi(id);
+            const li = el('li');
+            li.dataset.id = id;
+            li.draggable = true;
+            const img = el('img');
+            img.src = f?.mini ?? '';
+            img.alt = f?.alt ?? 'Foto non trovata';
+            const leva = bottone('', 'togli');
+            leva.setAttribute('aria-label', `Togli la foto ${String(k + 1)}. Con le frecce la sposti`);
+            const icona = document.querySelector<HTMLTemplateElement>('template[data-icona-togli]')?.content.cloneNode(true);
+            if (icona) leva.append(icona);
+            leva.addEventListener('click', () => salva({ media: lista.filter((_, j) => j !== k) }));
+            leva.addEventListener('keydown', (e) => {
+              const j = k + (e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0);
+              if (j === k || j < 0 || j >= lista.length) return;
+              e.preventDefault();
+              const nuova = [...lista];
+              nuova.splice(j, 0, ...nuova.splice(k, 1));
+              salva({ media: nuova });
+              foto.children[j]?.querySelector('button')?.focus();
+            });
+            li.append(img, leva);
+            return li;
+          })
+        );
+      };
+      disegna(node);
+      return {
+        dom,
+        update: (n: PMNode) => {
+          if (n.type !== attuale.type) return false;
+          attuale = n;
+          disegna(n);
+          return true;
+        },
+        stopEvent: campiFermi,
+        ignoreMutation: () => true,
+      };
+    };
+  },
+});
+
+const DATO = (nome = ''): Riga => ({ nome, valore: '' });
+
+/** La scheda tecnica: voci libere, nome e valore. Quelle senza valore non escono. */
+export const Scheda = Node.create({
+  name: 'scheda',
+  group: 'block',
+  atom: true,
+  selectable: true,
+  draggable: true,
+  addAttributes() {
+    return { titolo: { default: null }, voci: { default: [DATO()] } };
+  },
+  parseHTML() {
+    return [{ tag: 'section[data-scheda]' }];
+  },
+  renderHTML() {
+    return ['section', { 'data-scheda': '' }];
+  },
+  addCommands() {
+    return {
+      inserisciScheda:
+        () =>
+        (props) =>
+          inserisci(props, {
+            type: this.name,
+            attrs: { titolo: null, voci: ['Quota di volo', 'Superficie', 'Risoluzione a terra', 'Strumenti'].map(DATO) },
+          }),
+    };
+  },
+  addNodeView() {
+    return ({ node, getPos, editor }) => {
+      let attuale = node;
+      const salva = (attrs: Record<string, unknown>) => aggiorna(editor, getPos(), attrs);
+      const dom = el('div', 'ed-blocco ed-scheda');
+      const via = bottone('Togli', 'via');
+      via.addEventListener('click', () => togli(editor, getPos()));
+      const titolo = campoTitolo((v) => salva({ titolo: v }), 'Titolo (facoltativo): se manca esce "Scheda tecnica"');
+      const voci = righe({
+        campi: [
+          { chiave: 'nome', etichetta: 'Voce', segnaposto: 'Punti rilevati', max: 60 },
+          { chiave: 'valore', etichetta: 'Valore', segnaposto: '38 milioni', max: 160 },
+        ],
+        nome: 'una voce',
+        min: 1,
+        max: 12,
+        vuota: () => DATO(),
+        salva: (l) => salva({ voci: l }),
+      });
+      const riga = el('div', 'riga');
+      riga.append(titolo);
+      dom.append(testaBlocco('La scheda tecnica, fino a dodici voci. Quelle senza valore non escono', via), riga, voci.lista, voci.aggiungi);
+      const disegna = (n: PMNode) => {
+        voci.disegna(n.attrs.voci);
         if (document.activeElement !== titolo) titolo.value = n.attrs.titolo ?? '';
       };
       disegna(node);

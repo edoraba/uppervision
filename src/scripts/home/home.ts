@@ -132,7 +132,7 @@ onPage(() => {
         gsap.to(els.flatMap(parti), { opacity: 1, y: 0, duration: 1.1, ease: 'expo.out', stagger: 0.04, delay: 0.25 });
       },
     });
-    gsap.from(filtri, { opacity: 0, y: 12, duration: 1, ease: 'expo.out', stagger: 0.06, scrollTrigger: { trigger: box, start: 'top 75%', once: true } });
+    gsap.from(filtri, { opacity: 0, y: 12, duration: 1, ease: 'expo.out', stagger: 0.06, scrollTrigger: { trigger: box, start: 'top 75%' } });
   }
 
   // ---- le viste, solo nell'indice: Provini (la griglia) o Indice (una riga
@@ -303,7 +303,7 @@ onPage(() => {
   const trigger = fasi.map((f, k) => ScrollTrigger.create({ trigger: f, start: 'top 55%', end: 'bottom 55%', onToggle: (s) => { if (s.isActive) vai(k); } }));
   if (!piano) {
     gsap.fromTo(filo, { scaleX: 0 }, { scaleX: 1, ease: 'none', scrollTrigger: { trigger: $('.fasi', box), start: 'top 55%', end: 'bottom 55%', scrub: true } });
-    gsap.from($$('.gruppo-consegne li', box), { opacity: 0, y: 10, duration: 1, ease: 'expo.out', stagger: 0.05, scrollTrigger: { trigger: $('.consegne', box), start: 'top 85%', once: true } });
+    gsap.from($$('.gruppo-consegne li', box), { opacity: 0, y: 10, duration: 1, ease: 'expo.out', stagger: 0.05, scrollTrigger: { trigger: $('.consegne', box), start: 'top 85%' } });
   }
   return () => { trigger.forEach((t) => t.kill()); box.classList.toggle('vivo', false); };
 });
@@ -357,6 +357,6 @@ onPage(() => {
       .fromTo($('img', f)!, { scale: 1.4 }, { scale: 1, duration: 0.2, ease: 'power2.out' }, t)
       .fromTo($('.mirino', f)!, { opacity: 0 }, { opacity: 1, duration: 0.06 }, t + 0.08);
   });
-  gsap.from('.clienti li', { opacity: 0, y: 12, duration: 1, ease: 'expo.out', stagger: 0.05, scrollTrigger: { trigger: '.clienti', start: 'top 90%', once: true } });
+  gsap.from('.clienti li', { opacity: 0, y: 12, duration: 1, ease: 'expo.out', stagger: 0.05, scrollTrigger: { trigger: '.clienti', start: 'top 90%' } });
   return () => { tl.scrollTrigger?.kill(); lettura.scrollTrigger?.kill(); parole.revert(); fatti.revert(); lente.style.removeProperty('-webkit-mask-size'); lente.style.removeProperty('mask-size'); };
 });

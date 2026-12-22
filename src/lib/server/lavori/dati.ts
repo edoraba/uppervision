@@ -12,7 +12,7 @@
  */
 import { z } from 'zod';
 import { SERVIZI, SETTORI } from '../../../dati/catalogo';
-import { schemaDocumento, vuoto, type Documento } from '../../corpo/documento';
+import { schemaDocumento, testoNudo, type Blocco, type Documento } from '../../corpo/documento';
 
 const slugServizi = SERVIZI.map((s) => s.slug) as [string, ...string[]];
 const slugSettori = SETTORI.map((s) => s.slug) as [string, ...string[]];
@@ -41,16 +41,40 @@ export const schemaScheda = z.object(
 export type Scheda = Partial<Record<ChiaveScheda, string | null>>;
 
 /**
- * Le voci della scheda tecnica che escono sul sito. Se il testo ha il blocco
- * "consegna", i formati sono già lì, voce per voce: qui non si ripetono.
+ * La galleria e la scheda tecnica di prima, come blocchi in fondo al testo.
+ *
+ * Fino al 22-12-2026 erano campi a parte (`galleria`, `scheda`) e stavano
+ * fisse sotto il testo. Ora sono sezioni come le altre: chi legge un lavoro
+ * salvato prima (dal database, da una versione, da un backup) passa da qui, e
+ * al primo salvataggio i campi vecchi restano vuoti. Niente migrazione dei
+ * dati. Con il blocco "consegna" i formati non si ripetono nella scheda.
  */
-export function vociScheda(scheda: Scheda, corpo: Documento | null): { titolo: string; valore: string }[] {
-  const consegna = corpo?.content.some((b) => b.type === 'consegna');
-  return CAMPI_SCHEDA.flatMap((c) => {
-    const v = scheda[c.chiave]?.trim();
-    return v && !(consegna && c.chiave === 'formati') ? [{ titolo: c.titolo, valore: v }] : [];
+export function conBlocchi<T extends { galleria: string[]; scheda: Scheda; corpo: Documento | null }>(d: T): T {
+  const consegna = d.corpo?.content.some((b) => b.type === 'consegna');
+  const voci = CAMPI_SCHEDA.flatMap((c) => {
+    const v = d.scheda[c.chiave]?.trim();
+    return v && !(consegna && c.chiave === 'formati') ? [{ nome: c.titolo as string, valore: v }] : [];
   });
+  const nuovi: Blocco[] = [
+    ...(voci.length ? [{ type: 'scheda' as const, attrs: { voci } }] : []),
+    ...(d.galleria.length ? [{ type: 'provini' as const, attrs: { media: d.galleria } }] : []),
+  ];
+  const corpo = nuovi.length ? { type: 'doc' as const, content: [...(d.corpo?.content ?? []), ...nuovi] } : d.corpo;
+  return { ...d, corpo, galleria: [], scheda: {} };
 }
+
+/**
+ * Un valore come testo da confrontare: chiavi in ordine (Postgres le
+ * riordina) e senza i campi vuoti. `cambia` può sostituire un campo.
+ */
+export const canonico = (valore: unknown, cambia?: (chiave: string) => string | undefined): string =>
+  JSON.stringify(valore, (k, v: unknown) => {
+    const altro = cambia?.(k);
+    if (altro !== undefined) return altro;
+    if (v === null || v === undefined) return undefined;
+    if (typeof v === 'object' && !Array.isArray(v)) return Object.fromEntries(Object.entries(v).sort(([a], [b]) => (a < b ? -1 : 1)));
+    return v;
+  });
 
 export const schemaDati = z.object({
   titolo: z.string().trim().min(1, 'Il titolo serve anche in bozza.').max(120),
@@ -62,8 +86,10 @@ export const schemaDati = z.object({
   /** Senza il sì scritto del cliente il nome non esce mai (docs/PAGINE.md). */
   clienteCitabile: z.boolean(),
   copertina: z.string().max(40).nullable(),
+  /** Vuota dal 22-12-2026: la galleria è il blocco "provini" del corpo (`conBlocchi`). */
   galleria: z.array(z.string().max(40)).max(40),
   corpo: schemaDocumento.nullable(),
+  /** Vuota dal 22-12-2026: la scheda tecnica è il blocco "scheda" del corpo. */
   scheda: schemaScheda,
   seoTitolo: breve(70),
   seoDescrizione: breve(170),
@@ -146,7 +172,7 @@ export function problemiPerPubblicare(d: DatiLavoro, senzaAlt: string[]): string
 /** Cose da guardare prima di pubblicare, che però non lo impediscono. */
 export function avvisi(d: DatiLavoro): string[] {
   const a: string[] = [];
-  if (vuoto(d.corpo)) a.push('Il testo "Il progetto" è vuoto: la pagina mostrerà solo le foto.');
+  if (!testoNudo(d.corpo)) a.push('La pagina non ha ancora un testo: mostrerà solo le foto.');
   if (d.cliente && !d.clienteCitabile) a.push('Il nome del cliente resta nella dashboard: senza il permesso di citarlo non esce sul sito.');
   if (d.segnaposto) a.push('È ancora segnato come lavoro di prova.');
   return a;

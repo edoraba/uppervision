@@ -126,6 +126,13 @@ da un **mini CMS** (testi, foto, video, lavori): il CMS si progetta dopo, ma la 
   [docs/CMS.md](docs/CMS.md). Dal 22-12-2026 **consegna** (che cosa ha
   ricevuto il cliente) è al posto del volo con le ore: i blocchi devono
   andare bene per un lavoro medio, composto dalla dashboard.
+- **Pagina di un lavoro a sezioni** (22-12-2026): tutto quello che sta tra
+  copertina e prossimo lavoro è il documento, anche provini (quante foto si
+  vuole) e scheda tecnica. Dal riquadro "Struttura della pagina" della
+  dashboard le sezioni si spostano, si nascondono e si duplicano
+  (`src/scripts/pannello/editor/struttura.ts`, regole in
+  [docs/CMS.md](docs/CMS.md)). Nessuna sezione può contare su quella prima o
+  dopo.
 
 ## Prossimi passi (ripresa dopo il 10-12-2026)
 
@@ -352,4 +359,8 @@ Restano fuori dalla repo, e non servono per lavorare:
   tutti i trigger per posizione, rompendo i pin della home (il 10-12-2026 il
   globo ha smesso di disegnarsi). I trigger nascono nell'ordine della pagina;
   ciò che sta in fondo si registra con `onPage(fn, { ultimo: true })`.
+- **Mai `once: true`** in uno `scrollTrigger` legato a un'animazione: se la
+  pagina si apre già scorsa si elimina mentre GSAP lo crea, e l'errore ferma
+  tutti i movimenti della pagina (22-12-2026). Un'animazione si gioca una
+  volta sola da sé; `once` va bene solo nei trigger con `onEnter`.
 - Nessuno script inline: la CSP è `script-src 'self'`.

@@ -17,7 +17,7 @@ export function leggiModuloLavoro(m: FormData) {
     try {
       corpo = JSON.parse(grezzo);
     } catch {
-      throw new ErroreLavori('Il testo "Il progetto" non si è salvato bene: ricarica la pagina e riprova.');
+      throw new ErroreLavori('Il contenuto della pagina non si è salvato bene: ricarica la pagina e riprova.');
     }
   }
   const anno = Number(t('anno', 4));
@@ -30,6 +30,8 @@ export function leggiModuloLavoro(m: FormData) {
     cliente: t('cliente', 120),
     clienteCitabile: m.get('clienteCitabile') === 'si',
     copertina: t('copertina', 40) || null,
+    // galleria e scheda non sono più nel modulo (sono blocchi del corpo): si
+    // leggono per una pagina della dashboard aperta prima dell'aggiornamento
     galleria: t('galleria', 2000).split(',').filter(Boolean),
     corpo,
     scheda: Object.fromEntries(CAMPI_SCHEDA.map((c) => [c.chiave, t(`scheda_${c.chiave}`, 160)])),

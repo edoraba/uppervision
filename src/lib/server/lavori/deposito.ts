@@ -14,7 +14,7 @@ import { registra } from '../registro';
 import { svuota, type EsitoSvuotamento } from '../cache';
 import { mediaUsati } from '../../corpo/documento';
 import { percorso } from '../../percorsi';
-import { datiVuoti, problemiPerPubblicare, schemaDati, schemaSlug, slugDa, usiDi, type DatiLavoro } from './dati';
+import { canonico, conBlocchi, datiVuoti, problemiPerPubblicare, schemaDati, schemaSlug, slugDa, usiDi, type DatiLavoro } from './dati';
 import { dimenticaLettura } from './lettura';
 import { hrefVoce, voce } from '../contenuti/dati';
 
@@ -33,17 +33,21 @@ function vincolo(e: unknown): string | null {
 
 // ── Lettura per il pannello ──────────────────────────────────────────────
 
+/** Una riga con galleria e scheda di prima già in forma di blocchi. */
+const aBlocchi = (r: RigaLavoro): RigaLavoro => ({ ...r, bozza: conBlocchi(r.bozza), pubblicato: r.pubblicato && conBlocchi(r.pubblicato) });
+
 export async function elencoLavori(): Promise<RigaLavoro[]> {
-  return db().select().from(schema.lavori).orderBy(asc(schema.lavori.ordine), asc(schema.lavori.creatoIl));
+  const righe = await db().select().from(schema.lavori).orderBy(asc(schema.lavori.ordine), asc(schema.lavori.creatoIl));
+  return righe.map(aBlocchi);
 }
 
 export async function trovaLavoro(id: string): Promise<RigaLavoro | undefined> {
   const [r] = await db().select().from(schema.lavori).where(eq(schema.lavori.id, id)).limit(1);
-  return r;
+  return r && aBlocchi(r);
 }
 
 /** La bozza è diversa da quello che il sito mostra? */
-export const modificheDaPubblicare = (r: RigaLavoro) => r.stato === 'pubblicato' && JSON.stringify(r.bozza) !== JSON.stringify(r.pubblicato);
+export const modificheDaPubblicare = (r: RigaLavoro) => r.stato === 'pubblicato' && canonico(r.bozza) !== canonico(r.pubblicato);
 
 export async function revisioniDi(id: string) {
   return db()
@@ -190,7 +194,7 @@ export async function salvaLavoro(id: string, s: Salvataggio, ipHash: string | n
   if (!r) throw new ErroreLavori('Questo lavoro non esiste più.');
   const dati = schemaDati.safeParse(s.dati);
   if (!dati.success) throw new ErroreLavori(dati.error.issues[0]?.message ?? 'Dati non validi.');
-  const bozza = dati.data as DatiLavoro;
+  const bozza = conBlocchi(dati.data as DatiLavoro);
 
   let slug = r.slug;
   if (s.slug !== undefined && s.slug !== r.slug) {
@@ -303,7 +307,7 @@ export async function ripristinaRevisione(id: string, revisioneId: string, ipHas
   const { slug: _slug, ...resto } = rev.dati as Record<string, unknown>;
   const dati = schemaDati.safeParse(resto);
   if (!dati.success) throw new ErroreLavori('Questa versione non si può più aprire: è stata salvata con una forma diversa.');
-  const bozza = dati.data as DatiLavoro;
+  const bozza = conBlocchi(dati.data as DatiLavoro);
   await db().transaction(async (tx) => {
     await tx.update(schema.lavori).set({ bozza, aggiornatoIl: new Date() }).where(eq(schema.lavori.id, id));
     await aggiornaUsi(tx, id, bozza, r.pubblicato);

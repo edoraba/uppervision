@@ -4,9 +4,10 @@
  * revisioni e anteprima. Si salva in bozza (il sito non cambia) e si
  * pubblica quando è pronto (docs/CMS.md, "Pubblicare").
  *
- * Il testo "Il progetto" si scrive con l'editor (src/scripts/pannello/editor/),
- * che mette il documento in un campo nascosto; le foto si scelgono dalla
- * libreria con lo stesso selettore per copertina, galleria e testo.
+ * La pagina tra copertina e prossimo lavoro si compone con la struttura e
+ * l'editor (src/scripts/pannello/editor/), che mettono il documento in un
+ * campo nascosto; le foto si scelgono dalla libreria con lo stesso selettore
+ * per copertina e sezioni.
  */
 export const prerender = false;
 
@@ -19,7 +20,7 @@ import { nomeServizio, percorso } from '../../../lib/contenuti';
 import { confermaPassword } from '../../../lib/server/auth/accesso';
 import { chiudiSessione } from '../../../lib/server/auth/sessioni';
 import { quando } from '../../../lib/server/formato';
-import { CAMPI_SCHEDA, avvisi, problemiPerPubblicare, type DatiLavoro } from '../../../lib/server/lavori/dati';
+import { avvisi, conBlocchi, problemiPerPubblicare, type DatiLavoro } from '../../../lib/server/lavori/dati';
 import {
   ErroreLavori, archiviaLavoro, eliminaLavoro, fotoSenzaAlt, modificheDaPubblicare, pubblicaLavoro, revisioniDi, riprendiLavoro,
   ripristinaRevisione, salvaLavoro, trovaLavoro,
@@ -91,7 +92,7 @@ if (Astro.request.method === 'POST') {
 
 const l = riga;
 // dopo un errore si rimostra quello che era stato scritto, non la versione salvata
-const d: DatiLavoro = inviati ? (inviati.dati as DatiLavoro) : l.bozza;
+const d: DatiLavoro = inviati ? conBlocchi(inviati.dati as DatiLavoro) : l.bozza;
 const slug = inviati?.slug ?? l.slug;
 const cornice = inviati ? inviati.cornice : l.cornice;
 const libreria = (await elencoFoto()).map((m) => ({ id: m.id, mini: miniatura(m), alt: m.testoAlternativo ?? '', nome: m.nomeOriginale, w: m.larghezza, h: m.altezza }));
@@ -101,6 +102,16 @@ const daGuardare = avvisi(l.bozza);
 const revisioni = await revisioniDi(id);
 const modifiche = modificheDaPubblicare(l);
 const q = Astro.url.searchParams;
+const SEZIONI = [
+  ['testo', 'paragrafo', 'Testo'],
+  ['foto', 'foto', 'Foto'],
+  ['dati', 'dati', 'Numeri'],
+  ['luogo', 'luogo', 'Luogo'],
+  ['consegna', 'consegna', 'Consegna'],
+  ['sequenza', 'sequenza', 'Sequenza'],
+  ['provini', 'galleria', 'Provini'],
+  ['scheda', 'scheda', 'Scheda'],
+] as const;
 const nomiStato = { pubblicato: 'Pubblicato', bozza: 'Bozza', archiviato: 'Archiviato' } as const;
 const nomiMotivo: Record<string, string> = { creato: 'Creato', salvato: 'Salvato', pubblicato: 'Pubblicato', ripristinato: 'Versione ripresa' };
 ---
@@ -138,9 +149,24 @@ const nomiMotivo: Record<string, string> = { creato: 'Creato', salvato: 'Salvato
         <input id="titolo" name="titolo" value={d.titolo} maxlength="120" required />
       </div>
 
+      <section class="riquadro struttura" aria-labelledby="struttura-titolo" data-struttura>
+        <h2 id="struttura-titolo">Struttura della pagina</h2>
+        <p class="nota">Le sezioni nell’ordine del sito. Trascinale per spostarle; ognuna si può nascondere, duplicare o togliere. Il clic sul nome la apre qui sotto.</p>
+        <p class="fissa">Titolo, dati e copertina</p>
+        <ol data-sezioni></ol>
+        <p class="fissa">Prossimo lavoro</p>
+        <p class="nascosto" role="status" data-struttura-stato></p>
+        <div class="aggiungi" data-aggiungi role="group" aria-label="Aggiungi una sezione in fondo">
+          <span class="nota">Aggiungi in fondo</span>
+          {SEZIONI.map(([tipo, icona, nome]) => <button type="button" data-tipo={tipo}><Icona nome={icona} class="ic" /> {nome}</button>)}
+        </div>
+        {SEZIONI.map(([tipo, icona]) => <template data-icona={tipo}><Icona nome={icona} class="ic" /></template>)}
+        {(['maniglia', 'su', 'giu', 'occhio', 'occhio-chiuso', 'duplica', 'cestino'] as const).map((n) => <template data-icona={n}><Icona nome={n} class="ic" /></template>)}
+      </section>
+
       <section class="riquadro" aria-labelledby="progetto-titolo">
-        <h2 id="progetto-titolo">Il progetto</h2>
-        <p class="nota">Il primo paragrafo esce grande, come attacco. Il resto si legge come testo. Le foto nel testo arrivano dalla libreria.</p>
+        <h2 id="progetto-titolo">Contenuto</h2>
+        <p class="nota">Il primo paragrafo esce grande, come attacco. Il resto si legge come testo. Un titoletto grande comincia una sezione nuova.</p>
         <div class="editor" data-editor>
           <div class="editor-barra" role="toolbar" aria-label="Formattazione del testo" data-barra>
             <div class="gruppo">
@@ -172,6 +198,8 @@ const nomiMotivo: Record<string, string> = { creato: 'Creato', salvato: 'Salvato
               <button type="button" data-comando="luogo" aria-label="Il luogo: foto con punti e fasi" title="Il luogo: la foto si inquadra, compaiono i punti, le fasi scorrono accanto"><Icona nome="luogo" class="ic" /><span>Luogo</span></button>
               <button type="button" data-comando="consegna" aria-label="La consegna: che cosa ha ricevuto il cliente" title="La consegna: che cosa ha ricevuto il cliente, voce per voce, con la foto accanto se c’è"><Icona nome="consegna" class="ic" /><span>Consegna</span></button>
               <button type="button" data-comando="sequenza" aria-label="La sequenza: foto nel mirino" title="La sequenza: le foto salgono nel mirino, ognuna col suo nome"><Icona nome="sequenza" class="ic" /><span>Sequenza</span></button>
+              <button type="button" data-comando="provini" aria-label="I provini: la galleria" title="I provini: la galleria, con quante foto vuoi"><Icona nome="galleria" class="ic" /><span>Provini</span></button>
+              <button type="button" data-comando="scheda" aria-label="La scheda tecnica" title="La scheda tecnica: voci e valori"><Icona nome="scheda" class="ic" /><span>Scheda</span></button>
             </div>
             <span class="conta" data-conta aria-live="polite"></span>
           </div>
@@ -188,20 +216,6 @@ const nomiMotivo: Record<string, string> = { creato: 'Creato', salvato: 'Salvato
         </div>
       </section>
 
-      <section class="riquadro" aria-labelledby="galleria-titolo">
-        <h2 id="galleria-titolo">Galleria</h2>
-        <p class="nota">Le foto del lavoro dopo il testo, nell’ordine qui sotto: si alternano larga, stretta e media. Trascina per riordinare.</p>
-        <ol class="scelte scelte-galleria" data-scelte="galleria">
-          {d.galleria.map((g) => {
-            const m = perId.get(g);
-            return m ? <li data-id={m.id}><img src={m.mini} alt={m.alt} /></li> : null;
-          })}
-        </ol>
-        <input type="hidden" name="galleria" value={d.galleria.join(',')} data-valore="galleria" />
-        <div class="riga-bottoni">
-          <button type="button" class="bottone secondo" data-scegli-per="galleria"><Icona nome="galleria" class="ic" /> Scegli le foto</button>
-        </div>
-      </section>
     </div>
 
     <aside class="lavoro-lato">
@@ -272,17 +286,6 @@ const nomiMotivo: Record<string, string> = { creato: 'Creato', salvato: 'Salvato
         </div>
         <label class="spunta"><input type="checkbox" name="segnaposto" value="si" checked={d.segnaposto} /> È ancora un lavoro di prova</label>
       </section>
-
-      <details class="riquadro">
-        <summary><h2>Scheda tecnica</h2></summary>
-        <p class="nota">Esce sotto il testo, solo con le voci compilate.</p>
-        {CAMPI_SCHEDA.map((c) => (
-          <div class="campo">
-            <label for={`scheda_${c.chiave}`}>{c.titolo}</label>
-            <input id={`scheda_${c.chiave}`} name={`scheda_${c.chiave}`} value={d.scheda[c.chiave] ?? ''} maxlength="160" placeholder={c.esempio} />
-          </div>
-        ))}
-      </details>
 
       <details class="riquadro">
         <summary><h2>Indirizzo e motori di ricerca</h2></summary>

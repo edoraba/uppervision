@@ -9,7 +9,7 @@
 .l-foto { margin: clamp(40px, 7vh, 80px) var(--m) 0; height: calc(100svh - var(--testa) - var(--m)); min-height: 420px; overflow: hidden; background: var(--vuoto); }
 .l-foto img { width: 100%; height: 112%; object-fit: cover; will-change: transform; }
 .l-testo { padding-top: clamp(110px, 18vh, 200px); }
-.l-testo .etichetta { grid-column: 1 / 3; }
+.l-testo > .etichetta { grid-column: 1 / 3; }
 .l-corpo { grid-column: 3 / 11; font-weight: 300; font-size: clamp(24px, 2.6vw, 44px); line-height: 1.14; letter-spacing: -0.035em; }
 .l-galleria { padding-top: clamp(110px, 18vh, 200px); row-gap: 14px; align-items: end; }
 .l-galleria figure { overflow: hidden; background: var(--vuoto); }
@@ -30,13 +30,16 @@
 }
 .l-prossimo:focus-visible .t { translate: 18px 0; }
 
-/* il prossimo lavoro di una pagina lavoro: senza movimento la vista (foto con
-   il titolo); con il movimento la soglia ferma e le cornici che salgono
-   (src/scripts/blocchi/dopo.ts). Il titolo sta nello stesso punto in tutte e due. */
+/* il prossimo lavoro di una pagina lavoro: senza movimento la foto con il
+   titolo; con il movimento, sopra la carta con lo stesso titolo scuro, le
+   cornici si aprono dal centro mentre la sezione sale (src/scripts/blocchi/dopo.ts).
+   Il titolo sta nello stesso punto in tutte e due. */
 .l-dopo { margin-top: clamp(130px, 22vh, 240px); }
+.l-dopo-vista { position: relative; display: block; height: 100svh; overflow: hidden; }
 .l-dopo-soglia { display: none; }
-.l-dopo-vista { position: relative; z-index: 2; display: block; height: 100svh; overflow: hidden; background: var(--notte); color: #fff; }
-.l-dopo-foto { position: absolute; inset: 0; overflow: hidden; transition: scale 1.4s var(--dolce); }
+.l-dopo-soglia, .l-dopo-quadro { isolation: isolate; }
+.l-dopo-quadro { position: absolute; inset: 0; display: block; overflow: hidden; background: var(--notte); color: #fff; }
+.l-dopo-foto { position: absolute; inset: 0; display: block; overflow: hidden; transition: scale 1.4s var(--dolce); }
 .l-dopo-foto img { width: 100%; height: 100%; object-fit: cover; will-change: transform; }
 .l-dopo-foto::after { content: ''; position: absolute; inset: 0; background: linear-gradient(to top, rgb(0 0 0 / 0.55), rgb(0 0 0 / 0.12) 55%, rgb(0 0 0 / 0.18)); }
 .l-dopo-capo { position: absolute; inset: 0; z-index: 1; align-content: end; row-gap: 18px; padding-top: calc(var(--testa) + 24px); padding-bottom: clamp(36px, 8vh, 88px); }
@@ -44,7 +47,7 @@
 .l-dopo-t { grid-column: 1 / 10; font-weight: 300; font-size: clamp(48px, 8.4vw, 150px); line-height: 0.96; letter-spacing: -0.045em; text-wrap: balance; transition: translate 0.9s var(--dolce); }
 .l-dopo-s { grid-column: 1 / 8; align-self: end; font-size: var(--t-testo); }
 .l-dopo-vai { grid-column: 8 / 13; justify-self: end; align-self: end; display: inline-flex; align-items: center; gap: 10px; font-size: var(--t-testo); }
-.l-dopo-vista .etichetta, .l-dopo-vista .l-dopo-s { color: rgb(255 255 255 / 0.78); }
+.l-dopo-quadro .etichetta, .l-dopo-quadro .l-dopo-s { color: rgb(255 255 255 / 0.78); }
 @media (hover: hover) {
   .l-dopo-vista:hover .l-dopo-t { translate: 18px 0; }
   .l-dopo-vista:hover .l-dopo-foto { scale: 1.03; }
@@ -52,9 +55,12 @@
 }
 .l-dopo-vista:focus-visible { outline-offset: -6px; }
 .l-dopo-vista:focus-visible .l-dopo-t { translate: 18px 0; }
-.l-dopo.vivo .l-dopo-soglia { display: block; position: relative; z-index: 1; height: 100svh; overflow: hidden; background: var(--fondo); }
+.l-dopo-vista.vivo .l-dopo-soglia { display: block; position: absolute; inset: 0; overflow: hidden; background: var(--fondo); }
+.l-dopo-vista.vivo .l-dopo-quadro { will-change: clip-path; }
 .l-dopo-soglia .etichetta, .l-dopo-soglia .l-dopo-s { color: var(--grigio); }
-.l-dopo-strati i { position: absolute; left: 0; top: 0; width: 100%; height: 200%; will-change: transform; }
+/* le cornici coprono il titolo scuro */
+.l-dopo-strati { position: absolute; inset: 0; z-index: 2; }
+.l-dopo-strati i { position: absolute; inset: 0; will-change: transform; }
 .l-dopo-strati i:nth-child(1) { background: var(--vuoto); }
 .l-dopo-strati i:nth-child(2) { background: var(--filo); }
 .l-dopo-strati i:nth-child(3) { background: var(--grigio); }
@@ -81,7 +87,9 @@
 .l-ricco { grid-column: 3 / 11; }
 .l-ricco > * + * { margin-top: 1.1em; }
 .l-ricco p, .l-ricco li { font-size: var(--t-m); line-height: 1.42; letter-spacing: -0.012em; color: color-mix(in srgb, var(--inchiostro) 84%, var(--fondo)); max-width: 40em; }
-.l-ricco > p:first-child { font-weight: 300; font-size: clamp(24px, 2.6vw, 44px); line-height: 1.14; letter-spacing: -0.035em; color: var(--inchiostro); max-width: none; margin-bottom: 1.4em; }
+/* l'attacco: il primo paragrafo, se prima di lui non c'è altro testo. Una foto
+   o un blocco messi sopra dalla dashboard non glielo tolgono */
+.l-ricco > p:not(:is(p, h2, h3, ul, ol, .c-citazione) ~ p) { font-weight: 300; font-size: clamp(24px, 2.6vw, 44px); line-height: 1.14; letter-spacing: -0.035em; color: var(--inchiostro); max-width: none; margin-bottom: 1.4em; }
 .l-ricco strong { font-weight: inherit; color: var(--inchiostro); }
 .l-ricco a { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.18em; text-decoration-color: var(--filo); transition: text-decoration-color 0.4s var(--dolce); }
 .l-ricco a:hover, .l-ricco a:focus-visible { text-decoration-color: currentColor; }
@@ -112,9 +120,10 @@
 .l-ricco .c-dati dt { color: var(--grigio); font-size: var(--t-ui); }
 
 /* scheda tecnica: le voci compilate, in due colonne di righe */
-.l-scheda { padding-top: clamp(90px, 14vh, 160px); row-gap: 18px; }
+.l-scheda { row-gap: 18px; }
 .l-scheda .etichetta { grid-column: 1 / 3; }
 .l-scheda dl { grid-column: 3 / 11; display: grid; grid-template-columns: 1fr 1fr; column-gap: var(--g); }
+.l-scheda :is(dt, dd) { overflow-wrap: anywhere; }
 .l-scheda dl div { display: grid; grid-template-columns: minmax(120px, 40%) 1fr; gap: 12px; border-top: 1px solid var(--filo); padding: 12px 0 16px; }
 .l-scheda dt { color: var(--grigio); }
 
@@ -122,10 +131,10 @@
    Senza JavaScript è un foglio di provini in griglia; con, strisce strette e
    una aperta, larga --aperta, sotto il mirino. Ogni striscia è larga quanto
    la foto aperta: il clip-path ne lascia vedere la fetta centrale. */
-.l-provini { padding-top: clamp(110px, 18vh, 200px); overflow-x: clip; }
+.l-provini { overflow-x: clip; }
 .l-provini-capo { align-items: end; row-gap: 8px; }
 .l-provini-capo h2 { grid-column: 1 / 3; }
-.l-provini-conto { grid-column: 9 / 13; justify-self: end; font-weight: 300; font-size: var(--t-l); line-height: 1; letter-spacing: -0.04em; font-variant-numeric: tabular-nums; }
+.l-ricco .l-provini-conto { color: var(--inchiostro); grid-column: 9 / 13; justify-self: end; font-weight: 300; font-size: var(--t-l); line-height: 1; letter-spacing: -0.04em; font-variant-numeric: tabular-nums; }
 .l-provini-pista { margin: clamp(22px, 4vh, 40px) var(--m) 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: var(--g); }
 .l-provino { display: block; padding: 0; border: 0; aspect-ratio: 3 / 2; overflow: hidden; background: var(--vuoto); cursor: zoom-in; }
 .l-provino img { width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
@@ -160,20 +169,25 @@
 .l-visore-prima:hover .icona { translate: -5px 0; }
 .l-visore-dopo:hover .icona { translate: 5px 0; }
 
-/* ── blocchi animati del testo (src/lib/corpo/documento.ts) ──
-   Escono dalla colonna del testo e vanno da bordo a bordo, come le foto
+/* ── sezioni larghe (src/lib/corpo/documento.ts): luogo, consegna, sequenza,
+   provini, scheda ── Escono dalla colonna del testo e vanno da bordo a bordo, come le foto
    "piena". Le regole dei testi e degli elenchi di .l-ricco qui non valgono. */
 /* larghezza scritta e solo il margine sinistro negativo: ScrollTrigger, nel
    fissare un blocco, azzera i margini e ne rilegge la larghezza */
-.l-ricco :is(.c-luogo, .c-consegna, .c-sequenza) {
+.l-ricco .c-fuori {
   --fuori: calc((100vw - 2 * var(--m)) / 12 * 2 + var(--m));
   width: calc(100% + 2 * var(--fuori));
   margin: clamp(90px, 15vh, 170px) 0 clamp(90px, 15vh, 170px) calc(-1 * var(--fuori));
 }
-.l-ricco :is(.c-luogo, .c-consegna, .c-sequenza) :is(ol, ul) { padding-left: 0; }
-.l-ricco :is(.c-luogo, .c-consegna, .c-sequenza) li { list-style: none; margin-top: 0; max-width: none; font-size: inherit; color: inherit; line-height: inherit; }
-.l-ricco :is(.c-luogo, .c-consegna, .c-sequenza) :is(h2, h3) { margin-top: 0; }
-.l-ricco :is(.c-luogo, .c-consegna, .c-sequenza) p { max-width: none; }
+.l-ricco .c-fuori :is(ol, ul) { padding-left: 0; }
+.l-ricco .c-fuori li { list-style: none; margin-top: 0; max-width: none; font-size: inherit; color: inherit; line-height: inherit; }
+.l-ricco .c-fuori :is(h2, h3) { margin-top: 0; }
+.l-ricco .c-fuori p { max-width: none; }
+.l-ricco .c-fuori .etichetta { color: var(--grigio); font-size: var(--t-ui); font-weight: 400; line-height: inherit; letter-spacing: 0; }
+/* l'ordine lo sceglie il cliente: il primo blocco parte dove partirebbe il
+   testo, l'ultimo finisce dove comincia lo spazio della sezione dopo */
+.l-ricco > :first-child { margin-top: 0; }
+.l-ricco > :last-child { margin-bottom: 0; }
 .l-ricco :is(.c-luogo-titolo, .c-con-titolo, .c-seq-titolo) { font-weight: 300; font-size: var(--t-l); line-height: 1.05; letter-spacing: -0.035em; }
 
 /* il luogo: senza movimento, la foto intera con griglia e punti, le fasi sotto */
@@ -301,16 +315,16 @@ html[data-quieto] .c-luogo-segno::before { display: none; }
 .l-anteprima a { padding: 6px 12px; border-radius: 999px; background: var(--fondo); color: var(--inchiostro); }
 
 @media (max-width: 820px) {
-  .l-capo h1, .l-dati, .l-corpo, .l-testo .etichetta, .l-prossimo .t, .l-prossimo .f { grid-column: 1 / -1; }
+  .l-capo h1, .l-dati, .l-corpo, .l-testo > .etichetta, .l-prossimo .t, .l-prossimo .f { grid-column: 1 / -1; }
   .l-dopo-t, .l-dopo-s { grid-column: 1 / -1; }
   .l-dopo-vai { grid-column: 1 / -1; justify-self: start; }
   .l-ricco, .l-scheda .etichetta, .l-scheda dl { grid-column: 1 / -1; }
   .l-scheda dl { grid-template-columns: 1fr; }
   .l-ricco .c-larga, .l-ricco .c-piena { margin-left: calc(-1 * var(--m)); margin-right: calc(-1 * var(--m)); }
   .l-ricco .c-foto.c-3 .c-foto-dentro { grid-template-columns: 1fr 1fr; }
-  .l-ricco :is(.c-luogo, .c-consegna, .c-sequenza) { --fuori: var(--m); }
+  .l-ricco .c-fuori { --fuori: var(--m); }
   .l-provini-capo h2 { grid-column: 1 / 9; }
-  .l-provini-conto { grid-column: 9 / -1; align-self: end; }
+  .l-ricco .l-provini-conto { grid-column: 9 / -1; align-self: end; }
   .l-provini-pista { grid-template-columns: 1fr 1fr; }
   .l-provini-pista.vivo { height: clamp(220px, 46svh, 420px); }
   .l-visore figure { padding: 0 0 calc(var(--m) + 72px); }

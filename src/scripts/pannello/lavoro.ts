@@ -1,6 +1,6 @@
 /**
- * La scheda di un lavoro: editor del testo, copertina e galleria scelte dalla
- * libreria, e un avviso se si lascia la pagina con modifiche non salvate.
+ * La scheda di un lavoro: struttura ed editor della pagina, copertina scelta
+ * dalla libreria, e un avviso se si lascia la pagina con modifiche non salvate.
  */
 import { creaEditor } from './editor';
 import { fotoDi, scegliFoto } from './selettore';
@@ -23,7 +23,7 @@ if (modulo) {
   });
 
   const radiceEditor = modulo.querySelector<HTMLElement>('[data-editor]');
-  if (radiceEditor) creaEditor(radiceEditor, cambiato);
+  if (radiceEditor) creaEditor(radiceEditor, cambiato, modulo.querySelector<HTMLElement>('[data-struttura]'));
 
   // copertina: una foto
   const valoreCopertina = modulo.querySelector<HTMLInputElement>('[data-valore="copertina"]')!;
@@ -50,71 +50,4 @@ if (modulo) {
     }
     bottoneCopertina.focus();
   });
-
-  // galleria: molte foto, in ordine, si riordinano trascinando
-  const valoreGalleria = modulo.querySelector<HTMLInputElement>('[data-valore="galleria"]')!;
-  const vistaGalleria = modulo.querySelector<HTMLOListElement>('[data-scelte="galleria"]')!;
-  const bottoneGalleria = modulo.querySelector<HTMLButtonElement>('[data-scegli-per="galleria"]')!;
-  const ids = () => valoreGalleria.value.split(',').filter(Boolean);
-  const disegnaGalleria = () => {
-    vistaGalleria.replaceChildren(
-      ...ids().map((id, k) => {
-        const f = fotoDi(id);
-        const li = document.createElement('li');
-        li.dataset.id = id;
-        li.draggable = true;
-        const img = document.createElement('img');
-        img.src = f?.mini ?? '';
-        img.alt = f?.alt ?? '';
-        const via = document.createElement('button');
-        via.type = 'button';
-        via.className = 'togli';
-        via.setAttribute('aria-label', `Togli dalla galleria la foto ${String(k + 1)}`);
-        // l'icona Lucide arriva dalla pagina in un <template>, come tutte le altre
-        const icona = document.querySelector<HTMLTemplateElement>('template[data-icona-togli]')?.content.cloneNode(true);
-        if (icona) via.append(icona);
-        via.addEventListener('click', () => {
-          valoreGalleria.value = ids().filter((x) => x !== id).join(',');
-          disegnaGalleria();
-          cambiato();
-        });
-        li.append(img, via);
-        return li;
-      })
-    );
-  };
-  bottoneGalleria.addEventListener('click', async () => {
-    const s = await scegliFoto({ titolo: 'Galleria', massimo: 24, scelte: ids() });
-    if (s) {
-      valoreGalleria.value = s.join(',');
-      disegnaGalleria();
-      cambiato();
-    }
-    bottoneGalleria.focus();
-  });
-  let preso: HTMLLIElement | null = null;
-  vistaGalleria.addEventListener('dragstart', (e) => {
-    preso = (e.target as HTMLElement).closest('li');
-    preso?.classList.add('preso');
-    if (e.dataTransfer) e.dataTransfer.effectAllowed = 'move';
-  });
-  vistaGalleria.addEventListener('dragover', (e) => {
-    if (!preso) return;
-    e.preventDefault();
-    const sotto = (e.target as HTMLElement).closest('li');
-    if (!sotto || sotto === preso) return;
-    const r = sotto.getBoundingClientRect();
-    vistaGalleria.insertBefore(preso, e.clientX > r.left + r.width / 2 ? sotto.nextSibling : sotto);
-  });
-  vistaGalleria.addEventListener('dragend', () => {
-    preso?.classList.remove('preso');
-    preso = null;
-    const nuovo = [...vistaGalleria.children].map((li) => (li as HTMLElement).dataset.id).join(',');
-    if (nuovo !== valoreGalleria.value) {
-      valoreGalleria.value = nuovo;
-      disegnaGalleria();
-      cambiato();
-    }
-  });
-  disegnaGalleria();
 }
