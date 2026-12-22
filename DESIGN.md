@@ -146,6 +146,7 @@ sezione può contare su quella prima o dopo: il ritmo verticale sta tutto in
 `.c-fuori` (le sezioni da bordo a bordo), la prima non ha spazio sopra e
 l'ultima non ne ha sotto. Il paragrafo d'attacco resta grande anche se gli si
 mette davanti un blocco; "Il progetto" esce solo se la pagina apre col testo.
+I titoli delle sezioni hanno tutti la stessa misura (300, `--t-l`).
 
 Consiglio per chi compone, non un vincolo: mai due blocchi animati di fila,
 tra uno e l'altro ci vuole testo o una foto.

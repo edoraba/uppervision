@@ -363,4 +363,7 @@ Restano fuori dalla repo, e non servono per lavorare:
   pagina si apre già scorsa si elimina mentre GSAP lo crea, e l'errore ferma
   tutti i movimenti della pagina (22-12-2026). Un'animazione si gioca una
   volta sola da sé; `once` va bene solo nei trigger con `onEnter`.
+- I salti di pagina passano da `vai(meta, true)` (`src/scripts/motore.ts`), che
+  ferma prima l'inerzia di Lenis: senza, cambiando pagina mentre si scorre
+  quella nuova si apriva in fondo (22-12-2026).
 - Nessuno script inline: la CSP è `script-src 'self'`.

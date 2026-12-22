@@ -99,6 +99,10 @@ export function vai(meta: string | Element | number, subito = false) {
   const el = typeof meta === 'string' ? (meta === '#' || meta === '#top' ? 0 : $(meta)) : meta;
   if (el === null) return;
   if (lenis) {
+    // Un salto ferma prima lo scorrimento in corso. Lenis non lo fa da sé se è
+    // già alla meta: cambiando pagina il router la porta a 0, e l'inerzia di
+    // prima riportava in fondo quella nuova (22-12-2026)
+    if (subito) lenis.reset();
     lenis.resize();
     lenis.scrollTo(el as HTMLElement | number, subito ? { immediate: true, force: true } : { duration: 1.6, force: true });
   } else if (typeof el === 'number') {

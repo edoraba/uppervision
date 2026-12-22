@@ -135,3 +135,13 @@ export const LAVORI: Lavoro[] = [
   { slug: 'cava-sul-fiume', titolo: 'Cava sul fiume', servizio: 'fotogrammetria', settore: 'industria', luogo: 'Valle d’Aosta', foto: 'cava', segnaposto: true },
   { slug: 'inverno', titolo: 'Inverno', servizio: 'fotografia', settore: 'territorio-e-turismo', luogo: 'Alpi', foto: 'neve', segnaposto: true },
 ];
+
+/**
+ * Un'inquadratura più stretta quando il lavoro è il "prossimo" in fondo a una
+ * pagina: l'immagine più grande della cornice e spostata. L'ortofoto del fiume
+ * ha i bordi bianchi sfumati, che dietro al titolo facevano una macchia grigia.
+ * Vale solo per i lavori di prova: con quelli veri si carica la foto giusta.
+ */
+export const INQUADRATURE: Record<string, { scala: number; x: number; y: number }> = {
+  'rilievo-fluviale': { scala: 1.5, x: 39.7, y: 14 },
+};

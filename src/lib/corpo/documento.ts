@@ -436,7 +436,7 @@ export function inHtml(d: Documento | null | undefined, immagine: (id: string, m
         const titolo = titoloDi(b.attrs.titolo, 'Provini');
         const n = foto.length;
         out.push(
-          `<section class="c-fuori l-provini" data-provini-lavoro aria-label="${titolo}"><div class="l-provini-capo griglia"><h2 class="etichetta">${titolo}</h2><p class="l-provini-conto" aria-hidden="true"><span data-provini-ora>01</span> / ${due(
+          `<section class="c-fuori l-provini" data-provini-lavoro aria-label="${titolo}"><div class="l-provini-capo griglia"><h2 class="c-titolo">${titolo}</h2><p class="l-provini-conto" aria-hidden="true"><span data-provini-ora>01</span> / ${due(
             n
           )}</p></div><div class="l-provini-pista" data-provini-pista role="group" aria-label="Le foto, ${n}">${foto
             .map(
@@ -452,7 +452,7 @@ export function inHtml(d: Documento | null | undefined, immagine: (id: string, m
         if (!voci.length) break;
         const titolo = titoloDi(b.attrs.titolo, 'Scheda tecnica');
         out.push(
-          `<section class="c-fuori l-scheda griglia" aria-label="${titolo}"><h2 class="etichetta">${titolo}</h2><dl>${voci
+          `<section class="c-fuori l-scheda griglia" aria-label="${titolo}"><h2 class="c-titolo">${titolo}</h2><dl>${voci
             .map((v) => `<div><dt>${esc(v.nome)}</dt><dd>${esc(v.valore)}</dd></div>`)
             .join('')}</dl></section>`
         );
