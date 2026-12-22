@@ -64,5 +64,10 @@ const voci = [
   <main id="contenuto" tabindex="-1">
     <slot />
   </main>
+  {(['giu', 'spunta'] as const).map((n) => <template data-icona-menu={n}><Icona nome={n} class="ic" /></template>)}
 </body>
 </html>
+
+<script>
+  import '../scripts/pannello/campi';
+</script>

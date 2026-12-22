@@ -12,6 +12,7 @@
 import { Node, mergeAttributes, type Editor, type CommandProps } from '@tiptap/core';
 import { NodeSelection } from '@tiptap/pm/state';
 import type { Node as PMNode } from '@tiptap/pm/model';
+import { vesti } from '../menu';
 import { fotoDi, scegliFoto } from '../selettore';
 
 declare module '@tiptap/core' {
@@ -55,6 +56,17 @@ function togli(editor: Editor, pos: number | undefined) {
   if (pos === undefined) return;
   const nodo = editor.state.doc.nodeAt(pos);
   if (nodo) editor.chain().focus().deleteRange({ from: pos, to: pos + nodo.nodeSize }).run();
+}
+
+/** Il bottone che toglie una riga: solo la croce, il nome lo leggono i lettori di schermo. */
+function croce(nome: string) {
+  const b = el('button', 'croce');
+  b.type = 'button';
+  b.title = nome;
+  b.setAttribute('aria-label', nome);
+  const icona = document.querySelector<HTMLTemplateElement>('template[data-icona-togli]')?.content.cloneNode(true);
+  b.append(icona ?? 'Togli');
+  return b;
 }
 
 // ── Citazione ────────────────────────────────────────────────────────────
@@ -182,7 +194,7 @@ export const Foto = Node.create({
       const via = el('button', 'via', 'Togli');
       via.type = 'button';
       via.addEventListener('click', () => togli(editor, getPos()));
-      testa.append(misura, cambia, via);
+      testa.append(vesti(misura), cambia, via);
 
       const immagini = el('div', 'ed-foto-dentro');
       const dida = el('input', 'largo');
@@ -208,6 +220,7 @@ export const Foto = Node.create({
           })
         );
         misura.value = n.attrs.misura;
+        misura.dispatchEvent(new Event('riscritto'));
         if (document.activeElement !== dida) dida.value = n.attrs.didascalia ?? '';
       };
       disegna(node);
@@ -222,7 +235,7 @@ export const Foto = Node.create({
         stopEvent: (e: Event) => {
           const t = e.target as HTMLElement;
           // si trascina il blocco intero; i campi si usano come campi
-          return t !== dom && (t.closest('input, select, button') !== null);
+          return t !== dom && (t.closest('input, .menu, button') !== null);
         },
         ignoreMutation: () => true,
       };
@@ -318,8 +331,7 @@ export const Dati = Node.create({
             e.maxLength = 80;
             e.placeholder = 'punti rilevati';
             e.setAttribute('aria-label', `Che cosa conta il numero ${String(k + 1)}`);
-            const t = el('button', 'via', 'Togli');
-            t.type = 'button';
+            const t = croce(`Togli il numero ${String(k + 1)}`);
             t.addEventListener('click', () => salva(leggi().filter((_, j) => j !== k)));
             c.addEventListener('change', () => salva());
             e.addEventListener('change', () => salva());
@@ -462,10 +474,11 @@ function righe(o: { campi: Campo[]; nome: string; min: number; max: number; vuot
     lista.replaceChildren(
       ...valori.map((v, k) => {
         const r = el('div', 'ed-riga');
-        r.append(el('span', 'n', String(k + 1).padStart(2, '0')));
+        const dentro = el('div', 'ed-campi');
+        r.append(el('span', 'n', String(k + 1).padStart(2, '0')), dentro);
         for (const c of o.campi) {
           if (c.foto) {
-            r.append(campoFoto(c, k, String(v[c.chiave] ?? ''), () => o.salva(leggi())));
+            dentro.append(campoFoto(c, k, String(v[c.chiave] ?? ''), () => o.salva(leggi())));
             continue;
           }
           const f = c.lungo ? el('textarea') : el('input');
@@ -487,10 +500,9 @@ function righe(o: { campi: Campo[]; nome: string; min: number; max: number; vuot
           f.setAttribute('aria-label', `${c.etichetta} ${String(k + 1)}`);
           f.addEventListener('change', () => o.salva(leggi()));
           soloCampo(f);
-          r.append(f);
+          dentro.append(f);
         }
-        const t = el('button', 'via', 'Togli');
-        t.type = 'button';
+        const t = croce(`Togli la riga ${String(k + 1)}`);
         t.disabled = valori.length <= o.min;
         t.addEventListener('click', () => o.salva(leggi().filter((_, j) => j !== k)));
         r.append(t);

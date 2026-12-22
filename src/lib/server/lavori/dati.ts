@@ -93,6 +93,8 @@ export const schemaDati = z.object({
   scheda: schemaScheda,
   seoTitolo: breve(70),
   seoDescrizione: breve(170),
+  /** Solo per i controlli della dashboard: sul sito non esce. Manca nei lavori salvati prima del 22-12-2026. */
+  parolaChiave: breve(60).optional(),
   /** Arrivato con l'importazione dei lavori di prova: il pannello lo segnala finché non si toglie. */
   segnaposto: z.boolean(),
 });
@@ -111,6 +113,7 @@ export interface DatiLavoro {
   scheda: Scheda;
   seoTitolo: string | null;
   seoDescrizione: string | null;
+  parolaChiave?: string | null | undefined;
   segnaposto: boolean;
 }
 

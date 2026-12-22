@@ -56,6 +56,10 @@ const sequenza = (titolo: string, voci: [ChiaveFoto, string][]): Blocco => ({
   type: 'sequenza',
   attrs: { titolo, voci: voci.map(([media, t]) => ({ media, titolo: t })) },
 });
+/** Una sezione che resta nella dashboard e non esce sul sito. */
+const nascosta = <B extends Blocco>(b: B): B => ({ ...b, attrs: { ...b.attrs, nascosto: true } });
+const provini = (...media: ChiaveFoto[]): Blocco => ({ type: 'provini', attrs: { titolo: null, media } });
+const scheda = (...voci: [string, string][]): Blocco => ({ type: 'scheda', attrs: { titolo: null, voci: voci.map(([nome, valore]) => ({ nome, valore })) } });
 const doc = (...content: Blocco[]): Documento => ({ type: 'doc', content });
 
 // ── I sei esempi ────────────────────────────────────────────────────────────
@@ -109,12 +113,9 @@ export const ESEMPI: Record<string, Esempio> = {
 
   'yacht-a-motore': {
     anno: 2024,
-    galleria: ['yachtZenit', 'yachtFianco', 'gommoni', 'barcaNotte', 'vela'],
-    scheda: {
-      quota: 'Da 15 a 120 m',
-      strumenti: 'Due droni, uno di riserva sulla barca d’appoggio',
-      formati: 'Video 4K ProRes, versione verticale 9:16, foto TIFF e JPG',
-    },
+    // provini e scheda sono già nel testo, nascosti: ripetevano foto e numeri che la pagina ha già mostrato
+    galleria: [],
+    scheda: {},
     corpo: doc(
       p('Un cantiere ci ha chiesto le immagini per il lancio di uno yacht a motore: zenitali per il catalogo, riprese in corsa per il video, una notte in rada per chiudere.'),
       p('Sul mare la quota non basta. Contano il vento, il riflesso del sole e la barca d’appoggio da cui si decolla e si atterra, sempre in movimento. Prima abbiamo scelto la luce, poi l’inquadratura.'),
@@ -126,7 +127,8 @@ export const ESEMPI: Record<string, Esempio> = {
         ['Le foto per il catalogo', '140 fotografie, TIFF e JPG', 'Scelte e corrette insieme all’ufficio marketing.', 'yachtZenit'],
         ['La ripresa in rada', 'Un piano fermo di 30 secondi, 4K', 'Le luci di bordo sul mare nero, per chiudere il film.', 'barcaNotte']
       ),
-      p('Tutto è stato girato in un’uscita sola, con lo stesso equipaggio a bordo e sulla barca d’appoggio.')
+      nascosta(scheda(['Quota di volo', 'Da 15 a 120 m'], ['Strumenti', 'Due droni, uno di riserva sulla barca d’appoggio'])),
+      nascosta(provini('yachtZenit', 'yachtFianco', 'gommoni', 'barcaNotte'))
     ),
   },
 

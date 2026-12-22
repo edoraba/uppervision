@@ -11,7 +11,7 @@ const dettaglio = (d: unknown): string => {
   if (!d || typeof d !== 'object') return '';
   const o = d as Record<string, unknown>;
   if (typeof o.nome === 'string') return o.nome;
-  if (typeof o.testoAlternativo === 'string') return o.testoAlternativo;
+  for (const k of ['testoAlternativo', 'titolo', 'slug', 'chiave']) if (typeof o[k] === 'string') return o[k];
   return '';
 };
 ---
@@ -25,8 +25,8 @@ const dettaglio = (d: unknown): string => {
   {voci.length === 0 ? (
     <p class="vuoto">Nessuna azione registrata.</p>
   ) : (
-    <div class="scorre">
-      <table class="tabella">
+    <div>
+      <table class="tabella a-schede">
         <thead><tr><th>Quando</th><th>Azione</th><th>Su cosa</th><th>Provenienza</th></tr></thead>
         <tbody>
           {voci.map((v) => (
@@ -34,7 +34,7 @@ const dettaglio = (d: unknown): string => {
               <td>{quando(v.creatoIl)}</td>
               <td class:list={{ fallito: v.azione.endsWith('rifiutato') || v.azione.endsWith('bloccato') }}>{NOMI_AZIONI[v.azione] ?? v.azione}</td>
               <td>{dettaglio(v.dettagli)}</td>
-              <td class="nota">{v.ipHash ? v.ipHash.slice(0, 6) : ''}</td>
+              <td class="nota" data-nome="Provenienza">{v.ipHash ? v.ipHash.slice(0, 6) : ''}</td>
             </tr>
           ))}
         </tbody>

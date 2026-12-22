@@ -8,6 +8,7 @@ export const prerender = false;
 
 import Pannello from '../../../layouts/Pannello.astro';
 import Icona from '../../../components/Icona.astro';
+import CampoFile from '../../../components/pannello/CampoFile.astro';
 import { confermaPassword } from '../../../lib/server/auth/accesso';
 import { chiudiSessione } from '../../../lib/server/auth/sessioni';
 import { backupConfigurato, elencaBackup, eliminaBackup, eseguiBackup, leggiFileBackup } from '../../../lib/server/backup/esportazione';
@@ -95,17 +96,17 @@ const conFile = diario.filter((v) => v.esito === 'riuscito' && v.chiave);
   {diario.length === 0 ? (
     <p class="vuoto">Ancora nessun backup.</p>
   ) : (
-    <div class="scorre">
-      <table class="tabella">
+    <div>
+      <table class="tabella a-schede">
         <thead><tr><th>Quando</th><th>Esito</th><th>Peso</th><th>Dove</th><th>Origine</th><th><span class="nota">Azioni</span></th></tr></thead>
         <tbody>
           {diario.map((v) => (
             <tr>
               <td>{quando(v.creatoIl)}</td>
               <td class:list={{ fallito: v.esito === 'fallito' }}>{v.esito === 'riuscito' ? `Riuscito, ${String(v.righe ?? 0)} righe` : `Fallito: ${v.messaggio ?? ''}`}</td>
-              <td>{v.byte ? peso(v.byte) : ''}</td>
-              <td>{v.archivio === 'r2' ? 'R2' : v.archivio === 'disco' ? 'Disco del server' : ''}</td>
-              <td>{v.origine === 'pannello' ? 'A mano' : 'Automatico'}</td>
+              <td data-nome="Peso">{v.byte ? peso(v.byte) : ''}</td>
+              <td data-nome="Dove">{v.archivio === 'r2' ? 'R2' : v.archivio === 'disco' ? 'Disco del server' : ''}</td>
+              <td data-nome="Origine">{v.origine === 'pannello' ? 'A mano' : 'Automatico'}</td>
               <td>
                 {v.chiave && (
                   <div class="riga-bottoni">
@@ -143,7 +144,7 @@ const conFile = diario.filter((v) => v.esito === 'riuscito' && v.chiave);
         )}
         <div class="campo">
           <label for="file">Oppure da un file scaricato prima</label>
-          <input id="file" name="file" type="file" accept=".uppbk" />
+          <CampoFile id="file" nome="file" accetta=".uppbk" invito="Scegli il file" />
         </div>
         <div class="campo">
           <label for="password">La tua password</label>

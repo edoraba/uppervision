@@ -1,0 +1,25 @@
+---
+/**
+ * Un campo per scegliere uno o più file: tutta la zona si preme, e i file ci
+ * si possono trascinare sopra. Il campo vero copre la zona, trasparente: senza
+ * JavaScript funziona uguale, solo senza il nome del file scelto
+ * (src/scripts/pannello/campi.ts).
+ */
+import Icona from '../Icona.astro';
+
+interface Props {
+  id: string;
+  nome: string;
+  accetta: string;
+  piu?: boolean;
+  obbligatorio?: boolean;
+  /** "Scegli le foto" */
+  invito: string;
+}
+const { id, nome, accetta, piu = false, obbligatorio = false, invito } = Astro.props;
+---
+<div class="campo-file" data-file>
+  <Icona nome="carica" class="ic" />
+  <span><strong>{invito}</strong> <span class="nota" data-file-detto>o trascina qui {piu ? 'i file' : 'il file'}</span></span>
+  <input id={id} name={nome} type="file" accept={accetta} multiple={piu} required={obbligatorio} />
+</div>

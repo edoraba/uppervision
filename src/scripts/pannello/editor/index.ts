@@ -142,6 +142,13 @@ export function creaEditor(radice: HTMLElement, cambiato: () => void, struttura?
   };
 
   // la barra: ogni bottone un comando, con lo stato acceso dove ha senso
+  /** Un blocco nuovo con dei campi: si scrive subito nel primo. Il `focus` di Tiptap arriva un fotogramma dopo e lo toglierebbe. */
+  const nelCampo = (aggiungi: () => boolean) => {
+    const prima = new Set(editor.view.dom.children);
+    if (!aggiungi()) return;
+    const nuovo = [...editor.view.dom.children].find((x) => !prima.has(x) && x.querySelector('input, textarea'));
+    nuovo?.querySelector<HTMLElement>('input, textarea')?.focus();
+  };
   const comandi: Record<string, { fai: () => void; acceso?: () => boolean; puo?: () => boolean }> = {
     annulla: { fai: () => editor.chain().focus().undo().run(), puo: () => editor.can().undo() },
     ripeti: { fai: () => editor.chain().focus().redo().run(), puo: () => editor.can().redo() },
@@ -163,7 +170,7 @@ export function creaEditor(radice: HTMLElement, cambiato: () => void, struttura?
         else editor.commands.focus();
       },
     },
-    dati: { fai: () => editor.chain().focus().inserisciDati().run() },
+    dati: { fai: () => nelCampo(() => editor.commands.inserisciDati()) },
     luogo: {
       fai: async () => {
         const scelte = await scegliFoto({ titolo: 'La foto del luogo: una, presa dall’alto', massimo: 1, scelte: [] });
@@ -171,7 +178,7 @@ export function creaEditor(radice: HTMLElement, cambiato: () => void, struttura?
         else editor.commands.focus();
       },
     },
-    consegna: { fai: () => editor.chain().focus().inserisciConsegna().run() },
+    consegna: { fai: () => nelCampo(() => editor.commands.inserisciConsegna()) },
     sequenza: {
       fai: async () => {
         const scelte = await scegliFoto({ titolo: 'Le foto della sequenza, da due a otto', massimo: 8, scelte: [] });
@@ -186,7 +193,7 @@ export function creaEditor(radice: HTMLElement, cambiato: () => void, struttura?
         else editor.commands.focus();
       },
     },
-    scheda: { fai: () => editor.chain().focus().inserisciScheda().run() },
+    scheda: { fai: () => nelCampo(() => editor.commands.inserisciScheda()) },
   };
   const bottoni = [...barra.querySelectorAll<HTMLButtonElement>('button[data-comando]')];
   const stato = () => {
@@ -232,6 +239,20 @@ export function creaEditor(radice: HTMLElement, cambiato: () => void, struttura?
       e.preventDefault();
       chiudiLink();
     }
+  });
+
+  // i controlli portano a una sezione: la sua posizione nel documento salvato
+  // è la stessa che ha qui (src/scripts/pannello/banco.ts)
+  radice.closest('form')?.addEventListener('vai-al-blocco', (e) => {
+    const { indice, lampo } = (e as CustomEvent<{ indice: number; lampo: (x: Element) => void }>).detail;
+    const { doc } = editor.state;
+    if (!doc.childCount) return;
+    let pos = 0;
+    for (let k = 0; k < Math.min(indice, doc.childCount - 1); k++) pos += doc.child(k).nodeSize;
+    const dom = editor.view.nodeDOM(pos);
+    if (!(dom instanceof HTMLElement)) return;
+    dom.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    lampo(dom);
   });
 
   scrivi();

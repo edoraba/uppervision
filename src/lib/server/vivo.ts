@@ -6,12 +6,14 @@
  * momento, e il sito gira in un container solo.
  *
  * Ogni gettone vale solo per la sessione che l'ha creato e per il contenuto
- * per cui è nato; ne resta uno per sessione e contenuto (l'ultimo).
+ * per cui è nato. Ne restano tre per sessione e contenuto: chi scrive in fretta
+ * ne crea uno nuovo mentre il riquadro sta ancora caricando quello di prima.
  */
 import { randomBytes } from 'node:crypto';
 
 const DURATA = 30 * 60 * 1000;
 const MASSIMO = 200;
+const PER_CONTENUTO = 3;
 
 interface Voce {
   sessione: string;
@@ -30,7 +32,8 @@ function pulisci(ora: number) {
 
 export function metti(sessione: string, chiave: string, dati: unknown): string {
   const ora = Date.now();
-  for (const [g, v] of gettoni) if (v.sessione === sessione && v.chiave === chiave) gettoni.delete(g);
+  const miei = [...gettoni].filter(([, v]) => v.sessione === sessione && v.chiave === chiave).map(([g]) => g);
+  for (const g of miei.slice(0, Math.max(0, miei.length - PER_CONTENUTO + 1))) gettoni.delete(g);
   const g = randomBytes(16).toString('base64url');
   gettoni.set(g, { sessione, chiave, dati, scade: ora + DURATA });
   pulisci(ora);

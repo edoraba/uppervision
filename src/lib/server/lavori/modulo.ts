@@ -37,6 +37,7 @@ export function leggiModuloLavoro(m: FormData) {
     scheda: Object.fromEntries(CAMPI_SCHEDA.map((c) => [c.chiave, t(`scheda_${c.chiave}`, 160)])),
     seoTitolo: t('seoTitolo', 70),
     seoDescrizione: t('seoDescrizione', 170),
+    parolaChiave: t('parolaChiave', 60),
     segnaposto: m.get('segnaposto') === 'si',
   };
   const c = Number(t('cornice', 1));

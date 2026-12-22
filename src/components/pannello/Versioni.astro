@@ -1,5 +1,5 @@
 ---
-/** Le ultime versioni salvate di un contenuto, con "Riprendi questa". */
+/** Le ultime versioni salvate di un contenuto, con "Riprendi questa": sta nel riquadro del banco. */
 import { quando } from '../../lib/server/formato';
 
 interface Props {
@@ -7,25 +7,26 @@ interface Props {
   nota: string;
 }
 const { revisioni, nota } = Astro.props;
-const nomiMotivo: Record<string, string> = { creato: 'Creato', salvato: 'Salvato', pubblicato: 'Pubblicato', ripristinato: 'Versione ripresa' };
+const nomiMotivo: Record<string, string> = { creato: 'Creato', salvato: 'Bozza salvata', pubblicato: 'Pubblicato', ripristinato: 'Versione ripresa' };
 ---
-<section class="riquadro" aria-labelledby="versioni-titolo">
-  <h2 id="versioni-titolo">Versioni salvate</h2>
-  <p class="nota">{nota}</p>
-  {revisioni.length === 0 ? <p class="nota vuota-sotto">Ancora nessuna: la prima nasce al primo salvataggio.</p> : (
-    <table class="tabella">
-      <thead><tr><th>Quando</th><th>Cosa</th><th><span class="nascosto">Azione</span></th></tr></thead>
-      <tbody>
-        {revisioni.map((r, k) => (
-          <tr>
-            <td>{quando(r.creataIl)}</td>
-            <td>{nomiMotivo[r.motivo] ?? r.motivo}{k === 0 && ' (l’ultima)'}</td>
-            <td>{k > 0 && (
-              <form method="post"><input type="hidden" name="azione" value="revisione" /><input type="hidden" name="revisione" value={r.id} /><button class="link" type="submit">Riprendi questa</button></form>
-            )}</td>
-          </tr>
-        ))}
-      </tbody>
-    </table>
-  )}
-</section>
+<h2>Versioni salvate</h2>
+<p class="nota">{revisioni.length === 0 ? 'Ancora nessuna: la prima nasce al primo salvataggio.' : nota}</p>
+{revisioni.length > 0 && (
+  <ol>
+    {revisioni.map((r, k) => (
+      <li>
+        <div>
+          <p>{nomiMotivo[r.motivo] ?? r.motivo}</p>
+          <p class="nota">{quando(r.creataIl)}</p>
+        </div>
+        {k === 0 ? <span class="stato">L’ultima</span> : (
+          <form method="post">
+            <input type="hidden" name="azione" value="revisione" />
+            <input type="hidden" name="revisione" value={r.id} />
+            <button class="bottone secondo piccolo" type="submit">Riprendi</button>
+          </form>
+        )}
+      </li>
+    ))}
+  </ol>
+)}

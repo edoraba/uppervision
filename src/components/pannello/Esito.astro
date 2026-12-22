@@ -1,0 +1,20 @@
+---
+/** L'esito dei controlli di un lavoro, in breve, per l'elenco: errori, consigli o tutto a posto. */
+import Icona from '../Icona.astro';
+import type { EsitoControlli } from '../../lib/controlli';
+
+interface Props {
+  esito: EsitoControlli;
+}
+const { errori, avvisi } = Astro.props.esito;
+const detto =
+  errori + avvisi === 0
+    ? 'Controlli: tutto a posto'
+    : `Controlli: ${[errori && `${String(errori)} da sistemare`, avvisi && `${String(avvisi)} ${avvisi === 1 ? 'consiglio' : 'consigli'}`].filter(Boolean).join(', ')}`;
+---
+<span class="esito" title={detto}>
+  <span class="nascosto">{detto}</span>
+  {errori > 0 && <span class="errore" aria-hidden="true"><Icona nome="errore" class="ic" /> {errori}</span>}
+  {avvisi > 0 && <span class="avviso-n" aria-hidden="true"><Icona nome="avviso" class="ic" /> {avvisi}</span>}
+  {errori + avvisi === 0 && <span class="ok" aria-hidden="true"><Icona nome="ok" class="ic" /></span>}
+</span>

@@ -1,115 +1,134 @@
 /**
- * L'anteprima dal vivo (src/components/pannello/Vivo.astro): a ogni modifica
+ * L'anteprima dal vivo (src/components/pannello/Banco.astro): a ogni modifica
  * del modulo, dopo una breve pausa, i dati vanno al server senza salvarli
- * (/admin/anteprima/vivo.json) e il riquadro ricarica la pagina vera con
- * quei dati, alla stessa altezza di prima. La pagina nel riquadro è
- * "quieta": niente apertura né otturatore a ogni ricarica.
+ * (/admin/anteprima/vivo.json) e il riquadro ricarica la pagina vera con quei
+ * dati, alla stessa altezza di prima. La pagina nel riquadro è "quieta":
+ * niente apertura né otturatore a ogni ricarica.
  *
- * Il riquadro mostra la pagina larga come su un computer (1440 px, ridotta per
- * starci) o come su un telefono (390 px). Aperto o chiuso, e lo schermo, si
- * ricordano tra una scheda e l'altra.
+ * I riquadri sono due, uno sopra l'altro: la versione nuova si carica in quello
+ * nascosto e si scambiano quando è pronta, così non lampeggia mai.
+ *
+ * La pagina è larga come su un computer (1440 px, ridotta per starci), un
+ * tablet (834) o un telefono (390); la misura si ricorda.
  */
-const modulo = document.querySelector<HTMLFormElement>('form[data-vivo]');
-const riquadro = document.querySelector<HTMLElement>('[data-vivo-riquadro]');
-const apri = document.querySelector<HTMLButtonElement>('[data-vivo-apri]');
+const MISURE = { computer: 1440, tavoletta: 834, telefono: 390 } as const;
+type Misura = keyof typeof MISURE;
 
-if (modulo && riquadro && apri) {
-  const iframe = riquadro.querySelector<HTMLIFrameElement>('[data-vivo-iframe]')!;
-  const schermo = riquadro.querySelector<HTMLElement>('[data-vivo-schermo]')!;
-  const stato = riquadro.querySelector<HTMLElement>('[data-vivo-stato]')!;
-  const misure = [...riquadro.querySelectorAll<HTMLButtonElement>('[data-vivo-misura]')];
-  const MISURE = { computer: 1440, telefono: 390 } as const;
-  type Misura = keyof typeof MISURE;
-  let misura: Misura = localStorage.getItem('vivo-misura') === 'telefono' ? 'telefono' : 'computer';
+export function creaVivo(radice: HTMLElement, modulo: HTMLFormElement) {
+  const schermo = radice.querySelector<HTMLElement>('[data-vivo-schermo]')!;
+  const stato = radice.querySelector<HTMLElement>('[data-vivo-stato]')!;
+  const manca = radice.querySelector<HTMLElement>('[data-vivo-manca]')!;
+  const fuori = radice.querySelector<HTMLAnchorElement>('[data-vivo-fuori]')!;
+  const misure = [...radice.querySelectorAll<HTMLButtonElement>('[data-vivo-misura]')];
+  let [davanti, dietro] = [...radice.querySelectorAll<HTMLIFrameElement>('[data-vivo-iframe]')] as [HTMLIFrameElement, HTMLIFrameElement];
+  const ricordata = localStorage.getItem('vivo-misura') ?? '';
+  let misura: Misura = ricordata in MISURE ? (ricordata as Misura) : innerWidth < 760 ? 'telefono' : 'computer';
   let aperto = false;
+  let vecchia = true;
   let attesa: ReturnType<typeof setTimeout> | undefined;
   let richiesta: AbortController | null = null;
   let altezza = 0;
 
-  const scrivi = (testo: string, errore = false) => {
+  const scrivi = (testo: string) => {
     stato.textContent = testo;
-    stato.classList.toggle('errore', errore);
+  };
+  /** L'anteprima non si può fare (manca la copertina, un dato è sbagliato): lo dice al posto della pagina. */
+  const nonSiPuo = (testo: string | null) => {
+    manca.hidden = !testo;
+    manca.textContent = testo ?? '';
+    if (testo) scrivi('');
   };
 
   // la pagina larga quanto lo schermo scelto, ridotta per stare nel riquadro
   const adatta = () => {
     const largo = MISURE[misura];
     const scala = Math.min(1, schermo.clientWidth / largo);
-    iframe.style.width = `${String(largo)}px`;
-    iframe.style.height = `${String(schermo.clientHeight / scala)}px`;
-    iframe.style.scale = String(scala);
-    iframe.style.left = `${String(Math.max(0, (schermo.clientWidth - largo * scala) / 2))}px`;
+    for (const f of [davanti, dietro]) {
+      f.style.width = `${String(largo)}px`;
+      f.style.height = `${String(schermo.clientHeight / scala)}px`;
+      f.style.scale = String(scala);
+      f.style.left = `${String(Math.max(0, (schermo.clientWidth - largo * scala) / 2))}px`;
+    }
     for (const b of misure) b.setAttribute('aria-pressed', String(b.dataset.vivoMisura === misura));
   };
   new ResizeObserver(() => {
     if (aperto) adatta();
   }).observe(schermo);
 
-  iframe.addEventListener('load', () => {
-    if (!iframe.contentWindow || iframe.contentWindow.location.href === 'about:blank') return;
-    iframe.contentWindow.scrollTo(0, altezza);
-  });
+  const caricata = (f: HTMLIFrameElement) => {
+    const w = f.contentWindow;
+    if (!w || f !== dietro || w.location.href === 'about:blank') return;
+    // i link dell'anteprima non portano via: si sta guardando questa pagina
+    w.document.addEventListener(
+      'click',
+      (e) => {
+        if ((e.target as Element | null)?.closest?.('a[href]')) {
+          e.preventDefault();
+          e.stopPropagation();
+        }
+      },
+      true
+    );
+    w.scrollTo(0, altezza);
+    [davanti, dietro] = [dietro, davanti];
+    for (const [x, si] of [[davanti, true], [dietro, false]] as const) {
+      x.classList.toggle('davanti', si);
+      x.toggleAttribute('aria-hidden', !si);
+      if (!si) x.setAttribute('aria-hidden', 'true');
+      x.tabIndex = si ? 0 : -1;
+    }
+    scrivi('Aggiornata');
+  };
+  for (const f of [davanti, dietro]) f.addEventListener('load', () => caricata(f));
 
   async function aggiorna() {
+    clearTimeout(attesa);
     richiesta?.abort();
     richiesta = new AbortController();
-    const dati = new FormData(modulo!);
-    dati.set('_vivo', modulo!.dataset.vivo ?? '');
+    vecchia = false;
+    const dati = new FormData(modulo);
+    dati.set('_vivo', modulo.dataset.vivo ?? '');
     scrivi('Aggiorno…');
     try {
       const r = await fetch('/admin/anteprima/vivo.json', { method: 'POST', body: dati, signal: richiesta.signal });
       const esito = (await r.json()) as { href?: string; errore?: string };
       if (!esito.href) {
-        scrivi(esito.errore ?? 'L’anteprima non si è aggiornata.', true);
+        nonSiPuo(esito.errore ?? 'L’anteprima non si è aggiornata.');
         return;
       }
-      try {
-        altezza = iframe.contentWindow?.scrollY ?? 0;
-      } catch {
-        altezza = 0;
-      }
+      nonSiPuo(null);
+      fuori.href = esito.href;
+      fuori.hidden = false;
+      altezza = davanti.classList.contains('davanti') ? (davanti.contentWindow?.scrollY ?? 0) : 0;
       // replace: le ricariche non finiscono nella cronologia del browser
-      iframe.contentWindow?.location.replace(esito.href);
-      scrivi('Aggiornata, non ancora salvata');
+      dietro.contentWindow?.location.replace(esito.href);
     } catch (e) {
-      if ((e as Error).name !== 'AbortError') scrivi('L’anteprima non si è aggiornata: controlla la connessione.', true);
+      if ((e as Error).name !== 'AbortError') scrivi('Non aggiornata: controlla la connessione');
     }
   }
 
-  const presto = () => {
-    if (!aperto) return;
-    clearTimeout(attesa);
-    attesa = setTimeout(() => void aggiorna(), 600);
-  };
-
-  const imposta = (si: boolean) => {
-    aperto = si;
-    riquadro.hidden = !si;
-    document.body.classList.toggle('con-vivo', si);
-    apri.setAttribute('aria-expanded', String(si));
-    localStorage.setItem('vivo-aperto', si ? '1' : '0');
-    if (si) {
-      adatta();
-      void aggiorna();
-    } else {
-      richiesta?.abort();
-      apri.focus();
-    }
-  };
-
-  apri.addEventListener('click', () => imposta(!aperto));
-  riquadro.querySelector('[data-vivo-chiudi]')?.addEventListener('click', () => imposta(false));
   for (const b of misure) {
     b.addEventListener('click', () => {
-      misura = b.dataset.vivoMisura === 'telefono' ? 'telefono' : 'computer';
+      misura = b.dataset.vivoMisura as Misura;
       localStorage.setItem('vivo-misura', misura);
-      altezza = 0;
+      davanti.contentWindow?.scrollTo(0, 0);
       adatta();
     });
   }
-  // `cambiato` lo mandano editor, foto e righe, che non fanno nascere un input
-  for (const tipo of ['input', 'change', 'cambiato']) modulo.addEventListener(tipo, presto);
 
-  // il riquadro si apre solo dove c'è posto (lo dice il CSS, nascondendo il bottone)
-  if (localStorage.getItem('vivo-aperto') === '1' && getComputedStyle(apri).display !== 'none') imposta(true);
+  return {
+    /** il riquadro si vede o no: nascosto non chiede niente al server */
+    mostra(si: boolean) {
+      aperto = si;
+      if (!si) return;
+      adatta();
+      if (vecchia) void aggiorna();
+    },
+    cambiato() {
+      vecchia = true;
+      if (!aperto) return;
+      clearTimeout(attesa);
+      attesa = setTimeout(() => void aggiorna(), 600);
+    },
+  };
 }

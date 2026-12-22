@@ -1,7 +1,7 @@
 ---
 /**
- * La scheda di un lavoro: tutto quello che il sito mostra, più stato,
- * revisioni e anteprima. Si salva in bozza (il sito non cambia) e si
+ * La scheda di un lavoro: tutto quello che il sito mostra, con anteprima dal
+ * vivo, controlli e versioni accanto (src/components/pannello/Banco.astro). Si salva in bozza (il sito non cambia) e si
  * pubblica quando è pronto (docs/CMS.md, "Pubblicare").
  *
  * La pagina tra copertina e prossimo lavoro si compone con la struttura e
@@ -14,15 +14,16 @@ export const prerender = false;
 import Pannello from '../../../layouts/Pannello.astro';
 import Icona from '../../../components/Icona.astro';
 import Selettore from '../../../components/pannello/Selettore.astro';
-import Vivo from '../../../components/pannello/Vivo.astro';
+import Banco from '../../../components/pannello/Banco.astro';
+import Versioni from '../../../components/pannello/Versioni.astro';
 import { FAMIGLIE, SERVIZI, SETTORI } from '../../../dati/catalogo';
 import { nomeServizio, percorso } from '../../../lib/contenuti';
 import { confermaPassword } from '../../../lib/server/auth/accesso';
 import { chiudiSessione } from '../../../lib/server/auth/sessioni';
 import { quando } from '../../../lib/server/formato';
-import { avvisi, conBlocchi, problemiPerPubblicare, type DatiLavoro } from '../../../lib/server/lavori/dati';
+import { conBlocchi, type DatiLavoro } from '../../../lib/server/lavori/dati';
 import {
-  ErroreLavori, archiviaLavoro, eliminaLavoro, fotoSenzaAlt, modificheDaPubblicare, pubblicaLavoro, revisioniDi, riprendiLavoro,
+  ErroreLavori, archiviaLavoro, eliminaLavoro, modificheDaPubblicare, pubblicaLavoro, revisioniDi, riprendiLavoro,
   ripristinaRevisione, salvaLavoro, trovaLavoro,
 } from '../../../lib/server/lavori/deposito';
 import type { EsitoSvuotamento } from '../../../lib/server/cache';
@@ -47,11 +48,10 @@ if (Astro.request.method === 'POST') {
   const ipHash = ipDi(Astro);
   const sessione = Astro.locals.sessione!;
   try {
-    if (azione === 'salva' || azione === 'pubblica' || azione === 'anteprima') {
+    if (azione === 'salva' || azione === 'pubblica') {
       const letto = leggiModulo(modulo);
       inviati = letto;
       const { svuotamento } = await salvaLavoro(id, { dati: letto.dati, slug: letto.slug, cornice: letto.cornice }, ipHash);
-      if (azione === 'anteprima') return Astro.redirect(`/admin/anteprima/lavori/${id}/`, 303);
       if (azione === 'pubblica') {
         const e = await pubblicaLavoro(id, ipHash);
         return Astro.redirect(`/admin/lavori/${id}/?pubblicato=1${messaggioCache(e)}`, 303);
@@ -97,8 +97,6 @@ const slug = inviati?.slug ?? l.slug;
 const cornice = inviati ? inviati.cornice : l.cornice;
 const libreria = (await elencoFoto()).map((m) => ({ id: m.id, mini: miniatura(m), alt: m.testoAlternativo ?? '', nome: m.nomeOriginale, w: m.larghezza, h: m.altezza }));
 const perId = new Map(libreria.map((m) => [m.id, m]));
-const problemi = problemiPerPubblicare(l.bozza, await fotoSenzaAlt(l.bozza));
-const daGuardare = avvisi(l.bozza);
 const revisioni = await revisioniDi(id);
 const modifiche = modificheDaPubblicare(l);
 const q = Astro.url.searchParams;
@@ -113,256 +111,228 @@ const SEZIONI = [
   ['scheda', 'scheda', 'Scheda'],
 ] as const;
 const nomiStato = { pubblicato: 'Pubblicato', bozza: 'Bozza', archiviato: 'Archiviato' } as const;
-const nomiMotivo: Record<string, string> = { creato: 'Creato', salvato: 'Salvato', pubblicato: 'Pubblicato', ripristinato: 'Versione ripresa' };
+const salvato = errore ? 'Non salvato' : q.has('pubblicato') ? 'Pubblicato: il sito mostra questa versione' : q.has('salvato') ? 'Bozza salvata' : `Salvato ${quando(l.aggiornatoIl)}`;
 ---
 <Pannello titolo={l.bozza.titolo} sezione="lavori">
-  <div class="testa-pagina">
-    <div>
-      <p><a href="/admin/lavori/">Lavori</a></p>
-      <h1>{l.bozza.titolo}</h1>
-      <p class="segni">
-        <span class:list={['stato', l.stato]}>{nomiStato[l.stato]}</span>
-        {modifiche && <span class="stato modifiche">Modifiche da pubblicare</span>}
-        {l.cornice && <span class="stato cornice">In apertura {l.cornice}</span>}
-        {l.bozza.segnaposto && <span class="stato prova">Di prova</span>}
-      </p>
-    </div>
-    <div class="riga-bottoni">
-      <button type="button" class="bottone secondo vivo-apri" data-vivo-apri aria-expanded="false"><Icona nome="occhio" class="ic" /> Anteprima dal vivo</button>
-      {l.stato === 'pubblicato' && <a class="bottone secondo" href={percorso.lavoro(l.slug)} target="_blank" rel="noopener">Vedi sul sito</a>}
-    </div>
-  </div>
+  <Banco
+    titolo={l.bozza.titolo}
+    indietro={{ href: '/admin/lavori/', testo: 'Lavori' }}
+    modulo="modulo-lavoro"
+    schede={[{ id: 'contenuto', nome: 'Contenuto' }, { id: 'dati', nome: 'Dati' }, { id: 'ricerca', nome: 'Ricerca' }]}
+    salvato={salvato}
+    indirizzo={percorso.lavoro(slug)}
+    sulSito={l.stato === 'pubblicato' ? percorso.lavoro(l.slug) : null}
+  >
+    <Fragment slot="segni">
+      <span class:list={['stato', l.stato]}>{nomiStato[l.stato]}</span>
+      {modifiche && <span class="stato modifiche">Modifiche da pubblicare</span>}
+      {l.cornice && <span class="stato cornice">In apertura {l.cornice}</span>}
+      {l.bozza.segnaposto && <span class="stato prova">Di prova</span>}
+    </Fragment>
+    <Fragment slot="avvisi">
+      {q.has('nuovo') && <p class="avviso ok" role="status">Lavoro creato in bozza. Scegli la copertina, scrivi il testo e pubblica quando è pronto.</p>}
+      {q.has('archiviato') && <p class="avviso ok" role="status">Archiviato: il lavoro è uscito dal sito, qui resta.</p>}
+      {q.has('ripreso') && <p class="avviso ok" role="status">Ripreso dall’archivio.</p>}
+      {q.has('revisione') && <p class="avviso ok" role="status">La versione scelta è tornata nella bozza. Controlla e pubblica se va bene.</p>}
+      {q.get('cache') === 'errore' && <p class="avviso errore" role="alert">Salvato, ma Cloudflare non ha svuotato la cache: si riprova da solo ogni cinque minuti, intanto il sito può mostrare la versione di prima.</p>}
+      {errore && <p class="avviso errore" role="alert">{errore}</p>}
+    </Fragment>
 
-  {q.has('nuovo') && <p class="avviso ok" role="status">Lavoro creato in bozza. Scegli la copertina, scrivi il testo e pubblica quando è pronto.</p>}
-  {q.has('salvato') && <p class="avviso ok" role="status">Bozza salvata. {l.stato === 'pubblicato' ? 'Il sito mostra ancora la versione pubblicata: premi "Pubblica" per aggiornarlo.' : 'Il sito non cambia finché non pubblichi.'}</p>}
-  {q.has('pubblicato') && <p class="avviso ok" role="status">Pubblicato: il sito mostra questa versione.</p>}
-  {q.has('archiviato') && <p class="avviso ok" role="status">Archiviato: il lavoro è uscito dal sito, qui resta.</p>}
-  {q.has('ripreso') && <p class="avviso ok" role="status">Ripreso dall’archivio.</p>}
-  {q.has('revisione') && <p class="avviso ok" role="status">La versione scelta è tornata nella bozza. Controlla e pubblica se va bene.</p>}
-  {q.get('cache') === 'errore' && <p class="avviso errore" role="alert">Salvato, ma Cloudflare non ha svuotato la cache: si riprova da solo ogni cinque minuti, intanto il sito può mostrare la versione di prima.</p>}
-  {errore && <p class="avviso errore" role="alert">{errore}</p>}
+    <form method="post" id="modulo-lavoro" data-modulo-lavoro data-vivo={`lavoro:${id}`}>
+      <div class="scheda" data-scheda="contenuto">
+        <div class="campo campo-titolo">
+          <label for="titolo">Titolo</label>
+          <input id="titolo" name="titolo" value={d.titolo} maxlength="120" required />
+        </div>
 
-  <form class="lavoro-modulo" method="post" id="modulo-lavoro" data-modulo-lavoro data-vivo={`lavoro:${id}`}>
-    <div class="lavoro-principale">
-      <div class="campo campo-titolo">
-        <label for="titolo">Titolo</label>
-        <input id="titolo" name="titolo" value={d.titolo} maxlength="120" required />
+        <section class="riquadro struttura" aria-labelledby="struttura-titolo" data-struttura>
+          <h2 id="struttura-titolo">Struttura della pagina</h2>
+          <p class="nota">Le sezioni nell’ordine del sito. Trascinale per spostarle; ognuna si può nascondere, duplicare o togliere. Il clic sul nome porta alla sezione.</p>
+          <p class="fissa">Titolo, dati e copertina</p>
+          <ol data-sezioni></ol>
+          <p class="fissa">Prossimo lavoro</p>
+          <p class="nascosto" role="status" data-struttura-stato></p>
+          <div class="aggiungi" data-aggiungi role="group" aria-label="Aggiungi una sezione in fondo">
+            <span class="nota">Aggiungi in fondo</span>
+            {SEZIONI.map(([tipo, icona, nome]) => <button type="button" data-tipo={tipo}><Icona nome={icona} class="ic" /> {nome}</button>)}
+          </div>
+          {SEZIONI.map(([tipo, icona]) => <template data-icona={tipo}><Icona nome={icona} class="ic" /></template>)}
+          {(['maniglia', 'su', 'giu', 'occhio', 'occhio-chiuso', 'duplica', 'cestino'] as const).map((n) => <template data-icona={n}><Icona nome={n} class="ic" /></template>)}
+        </section>
+
+        <section class="riquadro" aria-labelledby="progetto-titolo">
+          <h2 id="progetto-titolo">Contenuto</h2>
+          <p class="nota">Il primo paragrafo esce grande, come attacco. Il resto si legge come testo. Un titoletto grande comincia una sezione nuova.</p>
+          <div class="editor" data-editor>
+            <div class="editor-barra" role="toolbar" aria-label="Formattazione del testo" data-barra>
+              <div class="gruppo">
+                <button type="button" data-comando="annulla" aria-label="Annulla" title="Annulla (Ctrl+Z)"><Icona nome="annulla" class="ic" /></button>
+                <button type="button" data-comando="ripeti" aria-label="Ripeti" title="Ripeti (Ctrl+Y)"><Icona nome="ripeti" class="ic" /></button>
+              </div>
+              <div class="gruppo">
+                <button type="button" data-comando="paragrafo" aria-label="Paragrafo" title="Paragrafo (Ctrl+Alt+0)"><Icona nome="paragrafo" class="ic" /></button>
+                <button type="button" data-comando="titolo2" aria-label="Titoletto" title="Titoletto (Ctrl+Alt+2)"><Icona nome="titolo2" class="ic" /></button>
+                <button type="button" data-comando="titolo3" aria-label="Titoletto piccolo" title="Titoletto piccolo (Ctrl+Alt+3)"><Icona nome="titolo3" class="ic" /></button>
+              </div>
+              <div class="gruppo">
+                <button type="button" data-comando="grassetto" aria-label="Rilievo" title="Rilievo: tono pieno (Ctrl+B)"><Icona nome="grassetto" class="ic" /></button>
+                <button type="button" data-comando="accento" aria-label="Accento" title="Accento: tono più chiaro (Ctrl+I)"><Icona nome="accento" class="ic" /></button>
+                <button type="button" data-comando="link" aria-label="Link" title="Link (Ctrl+K)"><Icona nome="link" class="ic" /></button>
+                <button type="button" data-comando="scollega" aria-label="Togli il link" title="Togli il link"><Icona nome="scollega" class="ic" /></button>
+              </div>
+              <div class="gruppo">
+                <button type="button" data-comando="elenco" aria-label="Elenco puntato" title="Elenco puntato"><Icona nome="elenco" class="ic" /></button>
+                <button type="button" data-comando="elenco-numerato" aria-label="Elenco numerato" title="Elenco numerato"><Icona nome="elenco-numerato" class="ic" /></button>
+                <button type="button" data-comando="citazione" aria-label="Citazione" title="Citazione"><Icona nome="citazione" class="ic" /></button>
+                <button type="button" data-comando="separatore" aria-label="Separatore" title="Separatore"><Icona nome="separatore" class="ic" /></button>
+              </div>
+              <div class="gruppo">
+                <button type="button" data-comando="foto" aria-label="Foto nel testo" title="Foto nel testo"><Icona nome="foto" class="ic" /><span>Foto</span></button>
+                <button type="button" data-comando="dati" aria-label="Numeri in evidenza" title="Numeri in evidenza"><Icona nome="dati" class="ic" /><span>Numeri</span></button>
+              </div>
+              <div class="gruppo">
+                <button type="button" data-comando="luogo" aria-label="Il luogo: foto con punti e fasi" title="Il luogo: la foto si inquadra, compaiono i punti, le fasi scorrono accanto"><Icona nome="luogo" class="ic" /><span>Luogo</span></button>
+                <button type="button" data-comando="consegna" aria-label="La consegna: che cosa ha ricevuto il cliente" title="La consegna: che cosa ha ricevuto il cliente, voce per voce, con la foto accanto se c’è"><Icona nome="consegna" class="ic" /><span>Consegna</span></button>
+                <button type="button" data-comando="sequenza" aria-label="La sequenza: foto nel mirino" title="La sequenza: le foto salgono nel mirino, ognuna col suo nome"><Icona nome="sequenza" class="ic" /><span>Sequenza</span></button>
+                <button type="button" data-comando="provini" aria-label="I provini: la galleria" title="I provini: la galleria, con quante foto vuoi"><Icona nome="galleria" class="ic" /><span>Provini</span></button>
+                <button type="button" data-comando="scheda" aria-label="La scheda tecnica" title="La scheda tecnica: voci e valori"><Icona nome="scheda" class="ic" /><span>Scheda</span></button>
+              </div>
+              <span class="conta" data-conta aria-live="polite"></span>
+            </div>
+            <div class="editor-link" hidden data-pannello-link>
+              <label for="link-href">Indirizzo del link</label>
+              <input id="link-href" type="text" placeholder="https://… oppure /servizi/fotografia/" data-link-href />
+              <button type="button" class="bottone" data-link-ok>Applica</button>
+              <button type="button" class="link" data-link-annulla>Annulla</button>
+              <small data-link-errore class="errore-campo"></small>
+            </div>
+            <div class="editor-area" data-area></div>
+            <noscript><p class="avviso errore">L’editor ha bisogno di JavaScript.</p></noscript>
+            <input type="hidden" name="corpo" value={d.corpo ? JSON.stringify(d.corpo) : ''} data-corpo />
+          </div>
+        </section>
       </div>
 
-      <section class="riquadro struttura" aria-labelledby="struttura-titolo" data-struttura>
-        <h2 id="struttura-titolo">Struttura della pagina</h2>
-        <p class="nota">Le sezioni nell’ordine del sito. Trascinale per spostarle; ognuna si può nascondere, duplicare o togliere. Il clic sul nome la apre qui sotto.</p>
-        <p class="fissa">Titolo, dati e copertina</p>
-        <ol data-sezioni></ol>
-        <p class="fissa">Prossimo lavoro</p>
-        <p class="nascosto" role="status" data-struttura-stato></p>
-        <div class="aggiungi" data-aggiungi role="group" aria-label="Aggiungi una sezione in fondo">
-          <span class="nota">Aggiungi in fondo</span>
-          {SEZIONI.map(([tipo, icona, nome]) => <button type="button" data-tipo={tipo}><Icona nome={icona} class="ic" /> {nome}</button>)}
-        </div>
-        {SEZIONI.map(([tipo, icona]) => <template data-icona={tipo}><Icona nome={icona} class="ic" /></template>)}
-        {(['maniglia', 'su', 'giu', 'occhio', 'occhio-chiuso', 'duplica', 'cestino'] as const).map((n) => <template data-icona={n}><Icona nome={n} class="ic" /></template>)}
-      </section>
-
-      <section class="riquadro" aria-labelledby="progetto-titolo">
-        <h2 id="progetto-titolo">Contenuto</h2>
-        <p class="nota">Il primo paragrafo esce grande, come attacco. Il resto si legge come testo. Un titoletto grande comincia una sezione nuova.</p>
-        <div class="editor" data-editor>
-          <div class="editor-barra" role="toolbar" aria-label="Formattazione del testo" data-barra>
-            <div class="gruppo">
-              <button type="button" data-comando="annulla" aria-label="Annulla" title="Annulla (Ctrl+Z)"><Icona nome="annulla" class="ic" /></button>
-              <button type="button" data-comando="ripeti" aria-label="Ripeti" title="Ripeti (Ctrl+Y)"><Icona nome="ripeti" class="ic" /></button>
-            </div>
-            <div class="gruppo">
-              <button type="button" data-comando="paragrafo" aria-label="Paragrafo" title="Paragrafo (Ctrl+Alt+0)"><Icona nome="paragrafo" class="ic" /></button>
-              <button type="button" data-comando="titolo2" aria-label="Titoletto" title="Titoletto (Ctrl+Alt+2)"><Icona nome="titolo2" class="ic" /></button>
-              <button type="button" data-comando="titolo3" aria-label="Titoletto piccolo" title="Titoletto piccolo (Ctrl+Alt+3)"><Icona nome="titolo3" class="ic" /></button>
-            </div>
-            <div class="gruppo">
-              <button type="button" data-comando="grassetto" aria-label="Rilievo" title="Rilievo: tono pieno (Ctrl+B)"><Icona nome="grassetto" class="ic" /></button>
-              <button type="button" data-comando="accento" aria-label="Accento" title="Accento: tono più chiaro (Ctrl+I)"><Icona nome="accento" class="ic" /></button>
-              <button type="button" data-comando="link" aria-label="Link" title="Link (Ctrl+K)"><Icona nome="link" class="ic" /></button>
-              <button type="button" data-comando="scollega" aria-label="Togli il link" title="Togli il link"><Icona nome="scollega" class="ic" /></button>
-            </div>
-            <div class="gruppo">
-              <button type="button" data-comando="elenco" aria-label="Elenco puntato" title="Elenco puntato"><Icona nome="elenco" class="ic" /></button>
-              <button type="button" data-comando="elenco-numerato" aria-label="Elenco numerato" title="Elenco numerato"><Icona nome="elenco-numerato" class="ic" /></button>
-              <button type="button" data-comando="citazione" aria-label="Citazione" title="Citazione"><Icona nome="citazione" class="ic" /></button>
-              <button type="button" data-comando="separatore" aria-label="Separatore" title="Separatore"><Icona nome="separatore" class="ic" /></button>
-            </div>
-            <div class="gruppo">
-              <button type="button" data-comando="foto" aria-label="Foto nel testo" title="Foto nel testo"><Icona nome="foto" class="ic" /><span>Foto</span></button>
-              <button type="button" data-comando="dati" aria-label="Numeri in evidenza" title="Numeri in evidenza"><Icona nome="dati" class="ic" /><span>Numeri</span></button>
-            </div>
-            <div class="gruppo">
-              <button type="button" data-comando="luogo" aria-label="Il luogo: foto con punti e fasi" title="Il luogo: la foto si inquadra, compaiono i punti, le fasi scorrono accanto"><Icona nome="luogo" class="ic" /><span>Luogo</span></button>
-              <button type="button" data-comando="consegna" aria-label="La consegna: che cosa ha ricevuto il cliente" title="La consegna: che cosa ha ricevuto il cliente, voce per voce, con la foto accanto se c’è"><Icona nome="consegna" class="ic" /><span>Consegna</span></button>
-              <button type="button" data-comando="sequenza" aria-label="La sequenza: foto nel mirino" title="La sequenza: le foto salgono nel mirino, ognuna col suo nome"><Icona nome="sequenza" class="ic" /><span>Sequenza</span></button>
-              <button type="button" data-comando="provini" aria-label="I provini: la galleria" title="I provini: la galleria, con quante foto vuoi"><Icona nome="galleria" class="ic" /><span>Provini</span></button>
-              <button type="button" data-comando="scheda" aria-label="La scheda tecnica" title="La scheda tecnica: voci e valori"><Icona nome="scheda" class="ic" /><span>Scheda</span></button>
-            </div>
-            <span class="conta" data-conta aria-live="polite"></span>
+      <div class="scheda" data-scheda="dati" hidden>
+        <section class="riquadro">
+          <h2>Copertina</h2>
+          <div class="scelte scelte-copertina" data-scelte="copertina">
+            {d.copertina && perId.get(d.copertina) && <img src={perId.get(d.copertina)!.mini} alt={perId.get(d.copertina)!.alt} />}
           </div>
-          <div class="editor-link" hidden data-pannello-link>
-            <label for="link-href">Indirizzo del link</label>
-            <input id="link-href" type="text" placeholder="https://… oppure /servizi/fotografia/" data-link-href />
-            <button type="button" class="bottone" data-link-ok>Applica</button>
-            <button type="button" class="link" data-link-annulla>Annulla</button>
-            <small data-link-errore class="errore-campo"></small>
-          </div>
-          <div class="editor-area" data-area></div>
-          <noscript><p class="avviso errore">L’editor ha bisogno di JavaScript.</p></noscript>
-          <input type="hidden" name="corpo" value={d.corpo ? JSON.stringify(d.corpo) : ''} data-corpo />
-        </div>
-      </section>
+          <input type="hidden" name="copertina" value={d.copertina ?? ''} data-valore="copertina" />
+          <button type="button" class="bottone secondo" data-scegli-per="copertina"><Icona nome="foto" class="ic" /> {d.copertina ? 'Cambia' : 'Scegli'} la copertina</button>
+        </section>
 
+        <section class="riquadro">
+          <h2>Dati</h2>
+          <div class="due-colonne">
+            <div class="campo">
+              <label for="servizio">Servizio</label>
+              <select id="servizio" name="servizio">
+                {(['rilievo', 'immagine'] as const).map((f) => (
+                  <optgroup label={FAMIGLIE[f].titolo}>
+                    {SERVIZI.filter((s) => s.famiglia === f).map((s) => <option value={s.slug} selected={s.slug === d.servizio}>{nomeServizio(s)}</option>)}
+                  </optgroup>
+                ))}
+              </select>
+            </div>
+            <div class="campo">
+              <label for="settore">Settore</label>
+              <select id="settore" name="settore">
+                {SETTORI.map((s) => <option value={s.slug} selected={s.slug === d.settore}>{s.titolo}</option>)}
+              </select>
+            </div>
+            <div class="campo">
+              <label for="luogo">Luogo</label>
+              <input id="luogo" name="luogo" value={d.luogo ?? ''} maxlength="80" placeholder="Langhe" />
+            </div>
+            <div class="campo">
+              <label for="anno">Anno <small>(facoltativo)</small></label>
+              <input id="anno" name="anno" value={d.anno ?? ''} inputmode="numeric" pattern="[0-9]{4}" maxlength="4" placeholder={String(new Date().getFullYear())} />
+            </div>
+            <div class="campo">
+              <label for="cliente">Cliente <small>(facoltativo)</small></label>
+              <input id="cliente" name="cliente" value={d.cliente ?? ''} maxlength="120" />
+            </div>
+            <div class="campo">
+              <label for="cornice">In apertura nella home</label>
+              <select id="cornice" name="cornice">
+                <option value="" selected={!cornice}>No</option>
+                {[1, 2, 3].map((n) => <option value={String(n)} selected={cornice === n}>Posizione {n}</option>)}
+              </select>
+              <small>Tre posizioni. Quelle libere le prendono i primi lavori dell’indice. Cambia il sito subito, se il lavoro è pubblicato.</small>
+            </div>
+          </div>
+          <label class="spunta"><input type="checkbox" name="clienteCitabile" value="si" checked={d.clienteCitabile} /> <span>Abbiamo il permesso scritto di citare il cliente <small>Senza, il nome resta qui e non esce sul sito.</small></span></label>
+          <label class="spunta"><input type="checkbox" name="segnaposto" value="si" checked={d.segnaposto} /> <span>È ancora un lavoro di prova</span></label>
+        </section>
+      </div>
+
+      <div class="scheda" data-scheda="ricerca" hidden>
+        <section class="riquadro">
+          <h2>Indirizzo e motori di ricerca</h2>
+          <div class="campo">
+            <label for="slug">Indirizzo</label>
+            <div class="con-prefisso"><span>/lavori/</span><input id="slug" name="slug" value={slug} maxlength="80" readonly={Boolean(l.pubblicatoIl)} pattern="[a-z0-9]+(-[a-z0-9]+)*" /></div>
+            <small>{l.pubblicatoIl ? 'Fissato alla prima pubblicazione: i link già condivisi continuano a funzionare.' : 'Si può cambiare fino alla prima pubblicazione.'}</small>
+          </div>
+          <div class="campo">
+            <label for="seoTitolo">Titolo per i motori <small>(facoltativo)</small></label>
+            <input id="seoTitolo" name="seoTitolo" value={d.seoTitolo ?? ''} maxlength="70" placeholder={`${d.titolo}, ${d.luogo ?? 'luogo'}`} />
+          </div>
+          <div class="campo">
+            <label for="seoDescrizione">Descrizione per i motori <small>(facoltativa, 70-155 caratteri)</small></label>
+            <textarea id="seoDescrizione" name="seoDescrizione" maxlength="170" rows="3">{d.seoDescrizione ?? ''}</textarea>
+          </div>
+          <div class="campo">
+            <label for="parolaChiave">Parola chiave <small>(facoltativa)</small></label>
+            <input id="parolaChiave" name="parolaChiave" value={d.parolaChiave ?? ''} maxlength="60" placeholder="riprese drone yacht" />
+            <small>Quello che scriverebbe su Google chi cerca un lavoro così. Sul sito non esce: serve ai controlli, che dicono dove manca.</small>
+          </div>
+        </section>
+      </div>
+    </form>
+
+    <div class="scheda" data-scheda="dati" hidden>
+      <section class="riquadro zona-pericolo" aria-labelledby="pericolo-titolo">
+        <h2 id="pericolo-titolo">Togliere dal sito</h2>
+        {l.stato === 'archiviato' ? (
+          <form method="post" class="riga-bottoni">
+            <input type="hidden" name="azione" value="riprendi" />
+            <button class="bottone secondo" type="submit"><Icona nome="riprendi" class="ic" /> Riprendi dall’archivio</button>
+            <span class="nota">{l.pubblicato ? 'Torna sul sito com’era.' : 'Torna in bozza.'}</span>
+          </form>
+        ) : (
+          <form method="post" class="riga-bottoni">
+            <input type="hidden" name="azione" value="archivia" />
+            <button class="bottone secondo" type="submit"><Icona nome="archivia" class="ic" /> Archivia</button>
+            <span class="nota">Esce dal sito e dall’apertura, qui resta con le sue versioni.</span>
+          </form>
+        )}
+        {l.stato !== 'pubblicato' && (
+          <details class="pericoloso">
+            <summary>Elimina per sempre</summary>
+            <form method="post" class="modulo">
+              <input type="hidden" name="azione" value="elimina" />
+              <div class="campo">
+                <label for="password-elimina">La tua password</label>
+                <input id="password-elimina" name="password" type="password" autocomplete="current-password" required />
+              </div>
+              <label class="spunta"><input type="checkbox" name="conferma" value="si" required /> Confermo: il lavoro e le sue versioni si cancellano e non si recuperano, se non da un backup. Le foto restano nella libreria.</label>
+              <div class="riga-bottoni"><button class="bottone pericolo" type="submit"><Icona nome="cestino" class="ic" /> Elimina</button></div>
+            </form>
+          </details>
+        )}
+      </section>
     </div>
 
-    <aside class="lavoro-lato">
-      <section class="riquadro pubblica">
-        <h2>Pubblicare</h2>
-        {problemi.length > 0 ? (
-          <div class="mancano"><p>Per pubblicare manca ancora:</p><ul>{problemi.map((p) => <li>{p}</li>)}</ul></div>
-        ) : (
-          <p class="nota">{l.stato === 'pubblicato' ? (modifiche ? 'Ci sono modifiche non ancora sul sito.' : 'Il sito mostra questa versione.') : 'Pronto per uscire.'}</p>
-        )}
-        {daGuardare.length > 0 && <ul class="da-guardare">{daGuardare.map((a) => <li>{a}</li>)}</ul>}
-        <p class="nota">I controlli si aggiornano dopo il salvataggio.</p>
-        <div class="riga-bottoni colonna">
-          <button class="bottone" type="submit" name="azione" value="pubblica">Salva e pubblica</button>
-          <button class="bottone secondo" type="submit" name="azione" value="salva">Salva la bozza</button>
-          <button class="bottone secondo" type="submit" name="azione" value="anteprima" formtarget="_blank" data-anteprima><Icona nome="occhio" class="ic" /> Anteprima</button>
-        </div>
-      </section>
-
-      <section class="riquadro">
-        <h2>Copertina</h2>
-        <div class="scelte scelte-copertina" data-scelte="copertina">
-          {d.copertina && perId.get(d.copertina) && <img src={perId.get(d.copertina)!.mini} alt={perId.get(d.copertina)!.alt} />}
-        </div>
-        <input type="hidden" name="copertina" value={d.copertina ?? ''} data-valore="copertina" />
-        <button type="button" class="bottone secondo" data-scegli-per="copertina"><Icona nome="foto" class="ic" /> {d.copertina ? 'Cambia' : 'Scegli'} la copertina</button>
-      </section>
-
-      <section class="riquadro">
-        <h2>Dati</h2>
-        <div class="campo">
-          <label for="servizio">Servizio</label>
-          <select id="servizio" name="servizio">
-            {(['rilievo', 'immagine'] as const).map((f) => (
-              <optgroup label={FAMIGLIE[f].titolo}>
-                {SERVIZI.filter((s) => s.famiglia === f).map((s) => <option value={s.slug} selected={s.slug === d.servizio}>{nomeServizio(s)}</option>)}
-              </optgroup>
-            ))}
-          </select>
-        </div>
-        <div class="campo">
-          <label for="settore">Settore</label>
-          <select id="settore" name="settore">
-            {SETTORI.map((s) => <option value={s.slug} selected={s.slug === d.settore}>{s.titolo}</option>)}
-          </select>
-        </div>
-        <div class="campo">
-          <label for="luogo">Luogo</label>
-          <input id="luogo" name="luogo" value={d.luogo ?? ''} maxlength="80" placeholder="Langhe" />
-        </div>
-        <div class="campo">
-          <label for="anno">Anno <small>(facoltativo)</small></label>
-          <input id="anno" name="anno" value={d.anno ?? ''} inputmode="numeric" pattern="[0-9]{4}" maxlength="4" placeholder={String(new Date().getFullYear())} />
-        </div>
-        <div class="campo">
-          <label for="cliente">Cliente <small>(facoltativo)</small></label>
-          <input id="cliente" name="cliente" value={d.cliente ?? ''} maxlength="120" />
-          <label class="spunta"><input type="checkbox" name="clienteCitabile" value="si" checked={d.clienteCitabile} /> Abbiamo il permesso scritto di citarlo</label>
-          <small>Senza il permesso il nome resta qui e non esce sul sito.</small>
-        </div>
-        <div class="campo">
-          <label for="cornice">In apertura nella home</label>
-          <select id="cornice" name="cornice">
-            <option value="" selected={!cornice}>No</option>
-            {[1, 2, 3].map((n) => <option value={String(n)} selected={cornice === n}>Posizione {n}</option>)}
-          </select>
-          <small>Tre posizioni. Quelle libere le prendono i primi lavori dell’indice. Cambia il sito subito, se il lavoro è pubblicato.</small>
-        </div>
-        <label class="spunta"><input type="checkbox" name="segnaposto" value="si" checked={d.segnaposto} /> È ancora un lavoro di prova</label>
-      </section>
-
-      <details class="riquadro">
-        <summary><h2>Indirizzo e motori di ricerca</h2></summary>
-        <div class="campo">
-          <label for="slug">Indirizzo</label>
-          <div class="con-prefisso"><span>/lavori/</span><input id="slug" name="slug" value={slug} maxlength="80" readonly={Boolean(l.pubblicatoIl)} pattern="[a-z0-9]+(-[a-z0-9]+)*" /></div>
-          <small>{l.pubblicatoIl ? 'Fissato alla prima pubblicazione: i link già condivisi continuano a funzionare.' : 'Si può cambiare fino alla prima pubblicazione.'}</small>
-        </div>
-        <div class="campo">
-          <label for="seoTitolo">Titolo per i motori <small>(facoltativo)</small></label>
-          <input id="seoTitolo" name="seoTitolo" value={d.seoTitolo ?? ''} maxlength="70" placeholder={`${d.titolo}, ${d.luogo ?? 'luogo'}`} />
-        </div>
-        <div class="campo">
-          <label for="seoDescrizione">Descrizione per i motori <small>(facoltativa, 140-160 caratteri)</small></label>
-          <textarea id="seoDescrizione" name="seoDescrizione" maxlength="170" rows="3">{d.seoDescrizione ?? ''}</textarea>
-        </div>
-      </details>
-    </aside>
-  </form>
-
-  <section class="riquadro" aria-labelledby="versioni-titolo">
-    <h2 id="versioni-titolo">Versioni salvate</h2>
-    <p class="nota">Le ultime 12. Riprenderne una la rimette nella bozza, senza pubblicarla.</p>
-    {revisioni.length === 0 ? <p class="nota" style="margin-top: 8px">Ancora nessuna: la prima nasce al primo salvataggio.</p> : (
-    <table class="tabella">
-      <thead><tr><th>Quando</th><th>Cosa</th><th><span class="nascosto">Azione</span></th></tr></thead>
-      <tbody>
-        {revisioni.map((r, k) => (
-          <tr>
-            <td>{quando(r.creataIl)}</td>
-            <td>{nomiMotivo[r.motivo] ?? r.motivo}{k === 0 && ' (l’ultima)'}</td>
-            <td>{k > 0 && (
-              <form method="post"><input type="hidden" name="azione" value="revisione" /><input type="hidden" name="revisione" value={r.id} /><button class="link" type="submit">Riprendi questa</button></form>
-            )}</td>
-          </tr>
-        ))}
-      </tbody>
-    </table>
-    )}
-  </section>
-
-  <section class="riquadro zona-pericolo" aria-labelledby="pericolo-titolo">
-    <h2 id="pericolo-titolo">Togliere dal sito</h2>
-    {l.stato === 'archiviato' ? (
-      <form method="post" class="riga-bottoni">
-        <input type="hidden" name="azione" value="riprendi" />
-        <button class="bottone secondo" type="submit"><Icona nome="riprendi" class="ic" /> Riprendi dall’archivio</button>
-        <span class="nota">{l.pubblicato ? 'Torna sul sito com’era.' : 'Torna in bozza.'}</span>
-      </form>
-    ) : (
-      <form method="post" class="riga-bottoni">
-        <input type="hidden" name="azione" value="archivia" />
-        <button class="bottone secondo" type="submit"><Icona nome="archivia" class="ic" /> Archivia</button>
-        <span class="nota">Esce dal sito e dall’apertura, qui resta con le sue versioni.</span>
-      </form>
-    )}
-    {l.stato !== 'pubblicato' && (
-      <details class="pericoloso">
-        <summary>Elimina per sempre</summary>
-        <form method="post" class="modulo">
-          <input type="hidden" name="azione" value="elimina" />
-          <div class="campo">
-            <label for="password-elimina">La tua password</label>
-            <input id="password-elimina" name="password" type="password" autocomplete="current-password" required />
-          </div>
-          <label class="spunta"><input type="checkbox" name="conferma" value="si" required /> Confermo: il lavoro e le sue versioni si cancellano e non si recuperano, se non da un backup. Le foto restano nella libreria.</label>
-          <div class="riga-bottoni"><button class="bottone pericolo" type="submit"><Icona nome="cestino" class="ic" /> Elimina</button></div>
-        </form>
-      </details>
-    )}
-  </section>
+    <Versioni slot="versioni" revisioni={revisioni} nota="Le ultime 12. Riprenderne una la rimette nella bozza, senza pubblicarla." />
+  </Banco>
 
   <Selettore />
-  <Vivo modulo="modulo-lavoro" />
 </Pannello>
 
 <script>
   import '../../../scripts/pannello/lavoro';
-  import '../../../scripts/pannello/vivo';
+  import '../../../scripts/pannello/banco';
 </script>

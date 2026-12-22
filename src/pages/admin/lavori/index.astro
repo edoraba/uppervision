@@ -9,6 +9,8 @@ export const prerender = false;
 
 import Pannello from '../../../layouts/Pannello.astro';
 import Icona from '../../../components/Icona.astro';
+import Esito from '../../../components/pannello/Esito.astro';
+import { esaminaLavori } from '../../../lib/server/controlli/raccolta';
 import { servizio, settore, nomeServizio } from '../../../lib/contenuti';
 import { inSospeso } from '../../../lib/server/cache';
 import { quando } from '../../../lib/server/formato';
@@ -65,6 +67,7 @@ const copertine = new Map(
     })
   )
 );
+const esiti = await esaminaLavori(lavori);
 const importazione = statoImportazione();
 const importabile = await siPuoImportare();
 const esempi = statoEsempi();
@@ -160,6 +163,7 @@ const nomi = { pubblicato: 'Pubblicato', bozza: 'Bozza', archiviato: 'Archiviato
                 {l.cornice && <span class="stato cornice">In apertura {l.cornice}</span>}
                 {l.bozza.segnaposto && <span class="stato prova">Di prova</span>}
               </span>
+              <Esito esito={esiti.get(l.id)!} />
               <small class="data">{quando(l.aggiornatoIl)}</small>
               <span class="sposta">
                 <button class="link" type="submit" name="sposta" value={`su:${l.id}`} disabled={k === 0} aria-label={`Sposta su: ${l.bozza.titolo}`}><Icona nome="su" class="ic" /></button>

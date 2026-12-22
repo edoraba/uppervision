@@ -396,7 +396,7 @@ Fatta e provata in locale (25 prove in `.jury/testi.mjs` e 15 in
   tenuti in memoria 30 minuti sotto un gettone legato alla sessione) e il
   riquadro ricarica la pagina alla stessa altezza, senza movimento
   (`data-quieto`), come computer o come telefono. Da lì si salva o si
-  pubblica.
+  pubblica. Dal 22-12-2026 sta nel banco di lavoro, sempre in vista (sotto).
 - **Il pannello si chiama Dashboard** in ogni testo che il cliente legge.
 - **Scelte diverse dal progetto, e perché** (decise il 10-12-2026):
   - nomi, accento e riga breve di servizi e settori, anagrafica,
@@ -476,3 +476,39 @@ Fatta e provata in locale (25 prove in `.jury/testi.mjs` e 15 in
   `...stato` negli attributi e `c-fuori` se è largo), nodo in `nodi.ts`,
   nome in `struttura.ts`, bottoni in `[id].astro`.
 
+
+## Banco di lavoro e controlli (22-12-2026)
+
+- **Banco** (`src/components/pannello/Banco.astro`, script
+  `src/scripts/pannello/banco.ts`): l'impianto del modulo Content di
+  redergo-hub, per lavori e testi. In alto titolo, stato e bottoni; a
+  sinistra il modulo in schede (Contenuto, Dati, Ricerca); a destra un
+  riquadro con **Anteprima**, **Controlli** e **Versioni**. Il riquadro nasce
+  aperto, si allarga trascinando il bordo, si chiude, e il browser ricorda
+  come lo si è lasciato. Sotto i 1100 px è un foglio a tutto schermo e i
+  bottoni stanno in una barra in fondo. Ctrl+S salva la bozza; dopo un
+  salvataggio si resta sulla stessa scheda, alla stessa altezza.
+- **Anteprima dal vivo**: come prima, con in più la misura tablet. Il server
+  tiene gli ultimi tre gettoni per contenuto: con uno solo, scrivere mentre
+  il riquadro caricava lo lasciava bianco (410). Metodo e "Strumenti e
+  clienti" non ce l'hanno, si pubblicano salvando.
+- **Controlli** (`src/lib/server/controlli/`, `/admin/controlli.json`):
+  leggono il modulo non salvato e dicono che cosa sistemare, per gruppo: per
+  pubblicare, link, immagini, motori di ricerca, risposte delle AI, stile di
+  scrittura, social, regole della casa. "Sistema" porta al campo, "Mostra"
+  alla sezione, i numeri stanno anche sulle linguette e nell'elenco dei
+  lavori. **Consigliano, non decidono**: pubblicando con un errore si chiede
+  conferma, e solo quello che blocca davvero il salvataggio ferma la
+  pubblicazione. I link esterni li prova il server, mai verso indirizzi
+  interni (`indirizzo.ts`).
+- **Parola chiave**: campo facoltativo nella scheda Ricerca. Sul sito non
+  esce, serve ai controlli.
+- **Parole da evitare**: `src/dati/regole-casa.ts`. È una proposta nostra,
+  **da rivedere con il cliente**.
+- **Un controllo nuovo** si aggiunge in `regole.ts`; un gruppo nuovo in
+  `src/lib/controlli.ts`.
+- **Campi**: caselle, menu, cursori e file hanno lo stile nostro. Un menu è
+  un `<select>` vero che `src/scripts/pannello/menu.ts` veste: il modulo e
+  gli altri script leggono sempre il `<select>`. Chi ne cambia il valore da
+  script manda l'evento `riscritto`. I blocchi dell'editor si adattano alla
+  larghezza della colonna (container query `corpo`), non dello schermo.

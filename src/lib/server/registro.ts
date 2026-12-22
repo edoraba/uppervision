@@ -48,6 +48,7 @@ export const NOMI_AZIONI: Record<string, string> = {
   'lavoro.ripreso': 'Lavoro ripreso dall’archivio',
   'lavoro.eliminato': 'Lavoro eliminato',
   'lavoro.revisione': 'Versione di un lavoro ripresa',
+  'lavoro.esempio': 'Lavoro riempito con un esempio',
   'lavori.ordinati': 'Ordine dei lavori cambiato',
   'lavori.importati': 'Lavori di prova importati',
   'contenuto.salvato': 'Testo salvato in bozza',

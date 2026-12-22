@@ -17,6 +17,7 @@ import { sorgenti, misure } from '../../dati/foto';
 import {
   FAMIGLIE, due, lavoriDelServizio, nomeServizio, percorso, servizi, settore, titoloServizio, type PaginaServizio, type Servizio,
 } from '../../lib/contenuti';
+import { metaServizio } from '../../lib/meta';
 import '../../styles/lavoro.css';
 import '../../styles/pagine.css';
 import Icona from '../../components/Icona.astro';
@@ -64,8 +65,8 @@ const dati = [
 ---
 <Base
   noindex={Boolean(anteprima)} quieto={Boolean(anteprima?.vivo)}
-  titolo={p.seoTitolo ?? `${nomeServizio(s)} con drone a Torino`}
-  descrizione={p.seoDescrizione ?? `${s.descrizione} Uppervision, Torino: architetti e piloti di droni.`}
+  {...metaServizio(p, s)}
+  immagine={sorgenti(s.foto, 1600).src}
   datiStrutturati={dati}
   invito={`Avete un luogo da <em>${s.famiglia === 'rilievo' ? 'misurare' : 'raccontare'}</em>?`}
 >

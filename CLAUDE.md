@@ -133,6 +133,14 @@ da un **mini CMS** (testi, foto, video, lavori): il CMS si progetta dopo, ma la 
   (`src/scripts/pannello/editor/struttura.ts`, regole in
   [docs/CMS.md](docs/CMS.md)). Nessuna sezione può contare su quella prima o
   dopo.
+- **Banco di lavoro e controlli** (22-12-2026): la scheda di un lavoro o di un
+  testo ha accanto Anteprima, Controlli e Versioni
+  (`src/components/pannello/Banco.astro`), sul modello del modulo Content di
+  redergo-hub. I controlli (`src/lib/server/controlli/`) leggono il modulo
+  non salvato e consigliano, non decidono. Le parole da evitare
+  (`src/dati/regole-casa.ts`) sono una proposta da rivedere con il cliente.
+  Menu e campi della dashboard hanno lo stile nostro: mai un controllo HTML
+  nudo. Regole in fondo a [docs/CMS.md](docs/CMS.md).
 
 ## Prossimi passi (ripresa dopo il 10-12-2026)
 

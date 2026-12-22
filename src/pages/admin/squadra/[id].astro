@@ -82,14 +82,10 @@ const q = Astro.url.searchParams;
           </div>
           <div class="campo">
             <label for="ruolo">Ruolo</label>
-            <input id="ruolo" name="ruolo" value={d.ruolo} maxlength="80" list="ruoli" required />
-            <datalist id="ruoli">
-              <option value="Architetto"></option>
-              <option value="Architetta"></option>
-              <option value="Pilota SAPR"></option>
-              <option value="Architetto e pilota SAPR"></option>
-              <option value="Architetta e pilota SAPR"></option>
-            </datalist>
+            <input id="ruolo" name="ruolo" value={d.ruolo} maxlength="80" required />
+            <div class="proposte" data-proposte="ruolo" role="group" aria-label="Ruoli proposti">
+              {['Architetto', 'Architetta', 'Pilota SAPR', 'Architetto e pilota SAPR', 'Architetta e pilota SAPR'].map((r) => <button type="button">{r}</button>)}
+            </div>
           </div>
         </div>
         <div class="campo">

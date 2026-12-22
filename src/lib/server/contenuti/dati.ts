@@ -48,6 +48,8 @@ export const schemaServizio = z.object({
     .max(10, 'Al massimo dieci domande.'),
   seoTitolo: facoltativo(70),
   seoDescrizione: facoltativo(170),
+  /** Solo per i controlli della dashboard. */
+  parolaChiave: facoltativo(60).optional(),
 });
 export type DatiServizio = z.infer<typeof schemaServizio>;
 
@@ -79,6 +81,8 @@ export const schemaSettore = z.object({
     .max(5),
   seoTitolo: facoltativo(70),
   seoDescrizione: facoltativo(170),
+  /** Solo per i controlli della dashboard. */
+  parolaChiave: facoltativo(60).optional(),
 });
 export type DatiSettore = z.infer<typeof schemaSettore>;
 

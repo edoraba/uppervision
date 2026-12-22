@@ -14,6 +14,7 @@ import Collegati from '../../components/pagine/Collegati.astro';
 import Richiesta from '../../components/pagine/Richiesta.astro';
 import { sorgenti, misure } from '../../dati/foto';
 import { lavoriDelSettore, nomeServizio, percorso, servizio, settori, type PaginaSettore, type Settore } from '../../lib/contenuti';
+import { metaSettore } from '../../lib/meta';
 import '../../styles/lavoro.css';
 import '../../styles/pagine.css';
 import Icona from '../../components/Icona.astro';
@@ -55,8 +56,8 @@ const dati = [
 ---
 <Base
   noindex={Boolean(anteprima)} quieto={Boolean(anteprima?.vivo)}
-  titolo={p.seoTitolo ?? `${s.titolo}: riprese e rilievi con drone`}
-  descrizione={p.seoDescrizione ?? `${s.breve}. Uppervision, Torino: riprese, fotografia e rilievi con drone per ${s.titolo.toLowerCase()}.`}
+  {...metaSettore(p, s)}
+  immagine={sorgenti(s.foto, 1600).src}
   datiStrutturati={dati}
 >
   {anteprima && !anteprima.vivo && (

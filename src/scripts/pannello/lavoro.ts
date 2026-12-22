@@ -11,7 +11,7 @@ if (modulo) {
   let sporco = false;
   const cambiato = () => {
     sporco = true;
-    // per l'anteprima dal vivo (src/scripts/pannello/vivo.ts)
+    // per l'anteprima dal vivo e i controlli (src/scripts/pannello/banco.ts)
     modulo.dispatchEvent(new Event('cambiato'));
   };
   modulo.addEventListener('input', cambiato);

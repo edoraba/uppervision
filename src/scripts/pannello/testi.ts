@@ -4,6 +4,7 @@
  * (src/components/pannello/Righe.astro) e un avviso se si lascia la pagina con
  * modifiche non salvate.
  */
+import { vestiTutti } from './menu';
 import { fotoDi, scegliFoto } from './selettore';
 
 const modulo = document.querySelector<HTMLFormElement>('form[data-modulo-testi]');
@@ -12,7 +13,7 @@ if (modulo) {
   let sporco = false;
   const cambiato = () => {
     sporco = true;
-    // per l'anteprima dal vivo (src/scripts/pannello/vivo.ts)
+    // per l'anteprima dal vivo e i controlli (src/scripts/pannello/banco.ts)
     modulo.dispatchEvent(new Event('cambiato'));
   };
   modulo.addEventListener('input', cambiato);
@@ -80,9 +81,10 @@ if (modulo) {
     aggiungi.addEventListener('click', () => {
       const nuova = (modello.content.cloneNode(true) as DocumentFragment).firstElementChild as HTMLLIElement;
       elenco.append(nuova);
+      vestiTutti(nuova);
       aggiorna();
       cambiato();
-      nuova.querySelector<HTMLElement>('input, textarea, select')?.focus();
+      nuova.querySelector<HTMLElement>('input, textarea, .menu-bottone, select')?.focus();
     });
     elenco.addEventListener('click', (e) => {
       const b = (e.target as HTMLElement).closest('button');

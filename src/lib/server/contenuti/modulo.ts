@@ -36,7 +36,7 @@ function ripetute<K extends string>(m: FormData, prefisso: string, campi: readon
 }
 
 export function leggiModuloVoce(v: Voce, m: FormData): Record<string, unknown> {
-  const seo = { seoTitolo: facoltativo(m, 'seoTitolo'), seoDescrizione: facoltativo(m, 'seoDescrizione') };
+  const seo = { seoTitolo: facoltativo(m, 'seoTitolo'), seoDescrizione: facoltativo(m, 'seoDescrizione'), parolaChiave: facoltativo(m, 'parolaChiave') };
   switch (v.tipo) {
     case 'servizio':
       return {

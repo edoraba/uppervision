@@ -7,6 +7,7 @@ export const prerender = false;
 
 import Pannello from '../../../layouts/Pannello.astro';
 import Icona from '../../../components/Icona.astro';
+import CampoFile from '../../../components/pannello/CampoFile.astro';
 import { peso } from '../../../lib/server/formato';
 import { caricaFoto, elencoFoto, ErroreMedia, miniatura, SOGLIA_AVVISO_BYTE, spazioUsato } from '../../../lib/server/media/deposito';
 import { ipDi } from '../../../lib/server/richiesta';
@@ -78,7 +79,7 @@ const senzaAlt = tutte.filter((f) => !f.testoAlternativo).length;
     <form class="modulo" method="post" enctype="multipart/form-data" data-carica>
       <div class="campo">
         <label for="foto">Foto, fino a {PER_VOLTA} per volta</label>
-        <input id="foto" name="foto" type="file" accept="image/jpeg,image/png,image/webp,image/avif" multiple required />
+        <CampoFile id="foto" nome="foto" accetta="image/jpeg,image/png,image/webp,image/avif" invito="Scegli le foto" piu obbligatorio />
         <small>JPEG, PNG, WebP o AVIF, al massimo 20 MB l'una. Le foto si riducono a 3200 px sul lato lungo e perdono i dati EXIF, posizione GPS compresa.</small>
       </div>
       <div class="riga-bottoni">

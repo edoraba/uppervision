@@ -1,0 +1,135 @@
+---
+/**
+ * Il banco di lavoro di un contenuto (22-12-2026), con l'impianto del modulo
+ * Content di redergo-hub: in alto titolo, stato e bottoni, a sinistra il
+ * modulo diviso in schede, a destra un riquadro con l'anteprima dal vivo, i
+ * controlli e le versioni. Lo usano i lavori e i testi.
+ *
+ * Il riquadro si allarga trascinando il bordo e si chiude; sotto i 1100 px
+ * diventa un foglio a tutto schermo, e i bottoni scendono in una barra in fondo.
+ * Comportamento in src/scripts/pannello/banco.ts, vivo.ts e controlli.ts.
+ *
+ * Nel modulo ogni scheda è un elemento `data-scheda="<id>"`; quelle dopo la prima
+ * nascono `hidden`.
+ */
+import Icona from '../Icona.astro';
+
+interface Props {
+  titolo: string;
+  indietro: { href: string; testo: string };
+  /** l'id del modulo: i bottoni stanno fuori e lo salvano da lì */
+  modulo: string;
+  schede: { id: string; nome: string }[];
+  /** "Salvato 22 dic, 10:12" */
+  salvato: string;
+  /** senza bozza c'è solo "Salva e pubblica", e nessuna anteprima */
+  conBozza?: boolean;
+  /** l'indirizzo sul sito, mostrato sopra l'anteprima */
+  indirizzo: string;
+  /** solo se la pagina è già sul sito */
+  sulSito?: string | null;
+}
+const { titolo, indietro, modulo, schede, salvato, conBozza = true, indirizzo, sulSito = null } = Astro.props;
+const parti = [
+  ...(conBozza ? [{ id: 'anteprima', nome: 'Anteprima', icona: 'occhio' as const }] : []),
+  { id: 'controlli', nome: 'Controlli', icona: 'controlli' as const },
+  { id: 'versioni', nome: 'Versioni', icona: 'versioni' as const },
+];
+---
+<div class="banco" data-banco data-modulo={modulo}>
+  <header class="banco-testa">
+    <a class="tondo" href={indietro.href} aria-label={`Torna a ${indietro.testo}`} title={`Torna a ${indietro.testo}`}><Icona nome="freccia-sinistra" class="ic" /></a>
+    <div class="banco-nome">
+      <h1>{titolo}</h1>
+      <p class="segni"><slot name="segni" /></p>
+    </div>
+    <p class="banco-stato" role="status" data-salvataggio>{salvato}</p>
+    <div class="banco-azioni">
+      {sulSito && <a class="tondo" href={sulSito} target="_blank" rel="noopener" aria-label="Vedi sul sito" title="Vedi sul sito"><Icona nome="fuori" class="ic" /></a>}
+      <button type="button" class="bottone secondo lato-apri" data-lato-apri={parti[0]!.id}><Icona nome="lato" class="ic" /> {conBozza ? 'Anteprima e controlli' : 'Controlli'} <span class="conto" data-conto hidden></span></button>
+      {conBozza && <button form={modulo} class="bottone secondo" type="submit" name="azione" value="salva" title="Ctrl+S">Salva la bozza</button>}
+      <button form={modulo} class="bottone" type="submit" name="azione" value="pubblica">Salva e pubblica</button>
+    </div>
+  </header>
+
+  <div class="banco-corpo" data-banco-corpo>
+    <div class="banco-dentro">
+      <slot name="avvisi" />
+      {schede.length > 1 && (
+        <div class="linguette" role="tablist" aria-label="Parti della scheda" data-schede>
+          {schede.map((s, k) => (
+            <button type="button" role="tab" id={`linguetta-${s.id}`} data-apre={s.id} aria-selected={k === 0 ? 'true' : 'false'} tabindex={k === 0 ? 0 : -1}>{s.nome} <span class="conto" data-conto-scheda={s.id} hidden></span></button>
+          ))}
+        </div>
+      )}
+      <slot />
+    </div>
+  </div>
+
+  <aside class="lato" data-lato aria-label={conBozza ? 'Anteprima, controlli e versioni' : 'Controlli e versioni'}>
+    <div class="lato-bordo" role="separator" aria-orientation="vertical" aria-label="Larghezza del riquadro" tabindex="0" data-lato-bordo></div>
+    <div class="lato-testa">
+      <div class="linguette" role="tablist" aria-label="Riquadro" data-parti>
+        {parti.map((p, k) => (
+          <button type="button" role="tab" id={`linguetta-${p.id}`} aria-controls={`parte-${p.id}`} data-apre={p.id} aria-selected={k === 0 ? 'true' : 'false'} tabindex={k === 0 ? 0 : -1}>
+            <Icona nome={p.icona} class="ic" /> {p.nome} {p.id === 'controlli' && <span class="conto" data-conto hidden></span>}
+          </button>
+        ))}
+      </div>
+      <button type="button" class="tondo" data-lato-chiudi aria-label="Chiudi il riquadro" title="Chiudi"><Icona nome="chiudi" class="ic" /></button>
+    </div>
+
+    {conBozza && (
+      <section class="vivo" id="parte-anteprima" role="tabpanel" aria-labelledby="linguetta-anteprima" data-parte="anteprima">
+        <div class="vivo-testa">
+          <div class="vivo-misure" role="group" aria-label="Schermo dell’anteprima">
+            <button type="button" data-vivo-misura="computer" aria-pressed="true" aria-label="Computer" title="Computer"><Icona nome="computer" class="ic" /></button>
+            <button type="button" data-vivo-misura="tavoletta" aria-pressed="false" aria-label="Tablet" title="Tablet"><Icona nome="tavoletta" class="ic" /></button>
+            <button type="button" data-vivo-misura="telefono" aria-pressed="false" aria-label="Telefono" title="Telefono"><Icona nome="telefono" class="ic" /></button>
+          </div>
+          <span class="vivo-indirizzo">{indirizzo}</span>
+          <span class="vivo-stato" data-vivo-stato role="status"></span>
+          <a class="tondo" data-vivo-fuori target="_blank" rel="noopener" aria-label="Apri l’anteprima in una scheda nuova" title="Apri in una scheda nuova" hidden><Icona nome="fuori" class="ic" /></a>
+        </div>
+        <div class="vivo-schermo" data-vivo-schermo>
+          <iframe title="Anteprima della pagina" data-vivo-iframe></iframe>
+          <iframe title="Anteprima della pagina" data-vivo-iframe aria-hidden="true" tabindex="-1"></iframe>
+          <p class="vivo-manca" data-vivo-manca hidden></p>
+        </div>
+      </section>
+    )}
+
+    <section class="controlli" id="parte-controlli" role="tabpanel" aria-labelledby="linguetta-controlli" data-parte="controlli" hidden={conBozza}>
+      <div class="controlli-testa">
+        <div>
+          <h2 data-controlli-titolo>Controllo la pagina…</h2>
+          <p class="nota">Si aggiornano mentre scrivi, prima di salvare.</p>
+        </div>
+        <button type="button" class="tondo" data-controlli-rifai aria-label="Rifai i controlli" title="Rifai i controlli"><Icona nome="ricarica" class="ic" /></button>
+      </div>
+      <div data-controlli></div>
+    </section>
+
+    <section class="versioni" id="parte-versioni" role="tabpanel" aria-labelledby="linguetta-versioni" data-parte="versioni" hidden>
+      <slot name="versioni" />
+    </section>
+  </aside>
+
+  <div class="banco-barra">
+    {conBozza && <button type="button" data-lato-apri="anteprima"><Icona nome="occhio" class="ic" /> Anteprima</button>}
+    <button type="button" data-lato-apri="controlli"><Icona nome="controlli" class="ic" /> Controlli <span class="conto" data-conto hidden></span></button>
+    {conBozza && <button form={modulo} type="submit" name="azione" value="salva"><Icona nome="salva" class="ic" /> Salva</button>}
+    <button form={modulo} type="submit" name="azione" value="pubblica" class="pieno"><Icona nome="carica" class="ic" /> Pubblica</button>
+  </div>
+
+  <dialog class="conferma" data-conferma aria-labelledby="conferma-titolo">
+    <h2 id="conferma-titolo" data-conferma-titolo></h2>
+    <ul data-conferma-elenco></ul>
+    <p class="nota" data-conferma-nota></p>
+    <div class="riga-bottoni">
+      <button type="button" class="bottone" data-conferma-guarda>Vedi i controlli</button>
+      <button type="button" class="bottone secondo" data-conferma-avanti>Pubblica comunque</button>
+    </div>
+  </dialog>
+  {(['errore', 'avviso', 'ok'] as const).map((n) => <template data-icona-controllo={n}><Icona nome={n} class="ic" /></template>)}
+</div>
