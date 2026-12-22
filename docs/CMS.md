@@ -571,9 +571,15 @@ La dashboard è quella che riceve il cliente: nessuna etichetta "di prova",
 nessun bottone di importazione, nessuna parola da tecnico. Quello che manca
 sta in questi documenti, non nelle pagine.
 
-- **I dodici lavori** hanno tutti un racconto completo: dati in
-  `src/dati/catalogo.ts`, anno, descrizione e sezioni in
-  `src/dati/racconti.ts`. Senza `DATABASE_URL` il sito li mostra da sé.
+- **Dodici lavori**, dati in `src/dati/catalogo.ts`, anno, descrizione e
+  sezioni in `src/dati/racconti.ts`. Senza `DATABASE_URL` il sito li mostra da
+  sé.
+- **Sul sito restano solo i sette ricchi** (22-12-2026): quelli con almeno tre
+  foto diverse. In archivio, con tutto il contenuto e `archiviato: true` nel
+  catalogo: Casa nel verde, Notte in mare, Laguna (una foto), Cava sul fiume,
+  Inverno (due). Si rimettono da Lavori, "In archivio", quando arrivano altre
+  foto. Finché Casa nel verde è in archivio, il settore Immobiliare non ha
+  lavori. In apertura: Residenza storica, Disegno nel campo, Yacht a motore.
 - **Da confermare prima della produzione**: committenti, luoghi, anni, numeri
   e consegne li abbiamo scritti noi guardando le foto. La dashboard non lo
   segnala più: vanno riletti uno per uno con il cliente, o sostituiti. Lo
@@ -586,9 +592,19 @@ sta in questi documenti, non nelle pagine.
   registro), quindi una variabile dimenticata non cancella niente. L'esito è
   nel log, `[semina]`. Chi serve il sito in quel momento va riavviato: tiene i
   lavori in memoria.
-- **Riepilogo**: numeri con il loro link, "Da fare" (solo cose vere: bozze,
-  controlli, foto senza testo alternativo, squadra vuota) e ultime modifiche.
+- **Riepilogo**: una carta per Lavori, Testi, Squadra e Foto con l'esito dei
+  controlli, "Da fare" (solo cose vere, prima quelle da sistemare), ultime
+  modifiche, i tre lavori in apertura e lo stato delle copie di sicurezza.
 - **Registro** per giorno, con il nome della cosa e il link alla sua scheda.
+  Si filtra per parte del sito e si cerca; le azioni uguali di seguito stanno
+  in una riga sola ("3 volte"), le più vecchie si aprono dal fondo.
+- **Backup**: in alto lo stato (quando, che cosa contiene, dove sta), poi le
+  copie con Ripristina, Scarica ed Elimina in ogni riga. **Prima di un
+  ripristino si salva da sola una copia di com'è adesso**: se non riesce, il
+  ripristino non parte. Gli errori tecnici vanno nel log del server.
+- **Account**: password (con le regole che si accendono mentre si scrive),
+  email e **dispositivi collegati**, che si scollegano uno a uno o tutti. Ogni
+  campo password ha il bottone per vederla.
 - **Campi sbagliati**: il messaggio sta sotto il campo, con parole nostre
   (`src/scripts/pannello/validi.ts`); le regole restano quelle dell'HTML.
 - **Una scheda che non c'è più** apre `/admin/non-trovato/`, con risposta 404.

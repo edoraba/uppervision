@@ -70,6 +70,9 @@ if (Astro.request.method === 'POST') {
     {!errore && Astro.url.searchParams.get('uscito') === 'conferma' && (
       <p class="avviso errore" role="alert">Troppe password di conferma sbagliate: per sicurezza sei uscito. Rientra con email e password.</p>
     )}
+    {!errore && Astro.url.searchParams.get('uscito') === 'ripristino' && (
+      <p class="avviso ok" role="status">Copia ripristinata. Rientra con la password che avevi allora: com’era il sito fino a poco fa è la prima copia in Backup.</p>
+    )}
     {errore && <p class="avviso errore" role="alert">{errore}</p>}
     <form class="modulo" method="post" action={`/admin/accedi/?dopo=${encodeURIComponent(dopo)}`}>
       <div class="campo">

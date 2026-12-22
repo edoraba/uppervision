@@ -17,7 +17,7 @@ interface Props {
 const { invito = 'Raccontateci <em>il luogo</em> da guardare.' } = Astro.props;
 const anno = new Date().getFullYear();
 const { sede } = STUDIO;
-// la foto è quella di un lavoro: la didascalia porta lì
+// la didascalia non è un link: il piede sta anche nelle pagine statiche, e un lavoro si può archiviare dalla dashboard
 const scatto = scattoDelPiede();
 const fatto = servizio(scatto.servizio)!;
 const foto = sorgenti(scatto.foto, 2400);
@@ -29,7 +29,7 @@ const foto = sorgenti(scatto.foto, 2400);
     </div>
     <div class="mirino" aria-hidden="true" data-piede-mirino><i></i><i></i><i></i><i></i></div>
     <p class="p-dida" data-piede-dida>
-      <a class="servizio-link" href={percorso.lavoro(scatto.slug)}>{scatto.titolo}, {scatto.luogo}</a>
+      <span>{scatto.titolo}, {scatto.luogo}</span>
       <span>{nomeServizio(fatto)}</span>
     </p>
     <div class="p-sopra">

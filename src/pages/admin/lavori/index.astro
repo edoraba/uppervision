@@ -2,7 +2,8 @@
 /**
  * I lavori: l'elenco nell'ordine dell'indice del sito, con lo stato di ognuno
  * e la posizione in apertura. L'ordine si cambia trascinando (o con i
- * bottoni su e giù, che funzionano anche senza JavaScript).
+ * bottoni su e giù, che funzionano anche senza JavaScript). Quelli in archivio
+ * stanno sotto, fuori dall'ordine, con il bottone per rimetterli sul sito.
  */
 export const prerender = false;
 
@@ -13,7 +14,7 @@ import { esaminaLavori } from '../../../lib/server/controlli/raccolta';
 import { servizio, settore, nomeServizio } from '../../../lib/contenuti';
 import { SITO_IN_RITARDO, inSospeso } from '../../../lib/server/cache';
 import { quando } from '../../../lib/server/formato';
-import { creaLavoro, elencoLavori, modificheDaPubblicare, ordinaLavori } from '../../../lib/server/lavori/deposito';
+import { creaLavoro, elencoLavori, modificheDaPubblicare, ordinaLavori, riprendiLavoro } from '../../../lib/server/lavori/deposito';
 import { miniatura, trovaFoto } from '../../../lib/server/media/deposito';
 import { ipDi, testo } from '../../../lib/server/richiesta';
 
@@ -29,8 +30,13 @@ if (Astro.request.method === 'POST') {
     const id = await creaLavoro(testo(modulo, 'titolo', 120), ipHash);
     return Astro.redirect(`/admin/lavori/${id}/?nuovo=1`, 303);
   }
+  if (azione === 'riprendi') {
+    await riprendiLavoro(testo(modulo, 'id', 40), ipHash);
+    return Astro.redirect('/admin/lavori/?ripreso=1', 303);
+  }
   if (azione === 'ordina' || azione === 'su' || azione === 'giu') {
-    const attuali = (await elencoLavori()).map((l) => l.id);
+    const tutti = await elencoLavori();
+    const attuali = tutti.filter((l) => l.stato !== 'archiviato').map((l) => l.id);
     let ids = azione === 'ordina' ? testo(modulo, 'ordine', 4000).split(',').filter(Boolean) : attuali;
     if (azione !== 'ordina') {
       const k = attuali.indexOf(idSposta ?? '');
@@ -39,7 +45,7 @@ if (Astro.request.method === 'POST') {
     }
     // si accetta solo una permutazione degli id che ci sono
     if (ids.length === attuali.length && new Set(ids).size === ids.length && ids.every((i) => attuali.includes(i))) {
-      await ordinaLavori(ids, ipHash);
+      await ordinaLavori([...ids, ...tutti.filter((l) => l.stato === 'archiviato').map((l) => l.id)], ipHash);
       return Astro.redirect('/admin/lavori/?ordinati=1', 303);
     }
     errore = 'L’elenco è cambiato nel frattempo: ricarica la pagina e riprova.';
@@ -58,6 +64,8 @@ const copertine = new Map(
 );
 const esiti = await esaminaLavori(lavori);
 const sospesi = await inSospeso();
+const attivi = lavori.filter((l) => l.stato !== 'archiviato');
+const inArchivio = lavori.filter((l) => l.stato === 'archiviato');
 const conta = { pubblicato: 0, bozza: 0, archiviato: 0 };
 for (const l of lavori) conta[l.stato]++;
 const nomi = { pubblicato: 'Pubblicato', bozza: 'Bozza', archiviato: 'Archiviato' } as const;
@@ -78,6 +86,7 @@ const nomi = { pubblicato: 'Pubblicato', bozza: 'Bozza', archiviato: 'Archiviato
 
   {errore && <p class="avviso errore" role="alert">{errore}</p>}
   {Astro.url.searchParams.has('ordinati') && <p class="avviso ok" role="status">Nuovo ordine salvato e pubblicato.</p>}
+  {Astro.url.searchParams.has('ripreso') && <p class="avviso ok" role="status">Lavoro ripreso dall’archivio.</p>}
   {Astro.url.searchParams.has('eliminato') && <p class="avviso ok" role="status">Lavoro eliminato.</p>}
   {sospesi.n > 0 && <p class="avviso info" role="status">{SITO_IN_RITARDO}</p>}
 
@@ -89,9 +98,9 @@ const nomi = { pubblicato: 'Pubblicato', bozza: 'Bozza', archiviato: 'Archiviato
   ) : (
     <form method="post" class="elenco-lavori" data-ordina>
       <input type="hidden" name="azione" value="ordina" />
-      <input type="hidden" name="ordine" value={lavori.map((l) => l.id).join(',')} data-ordine />
+      <input type="hidden" name="ordine" value={attivi.map((l) => l.id).join(',')} data-ordine />
       <ol>
-        {lavori.map((l, k) => {
+        {attivi.map((l, k) => {
           const s = servizio(l.bozza.servizio);
           const se = settore(l.bozza.settore);
           const mini = copertine.get(l.id);
@@ -113,7 +122,7 @@ const nomi = { pubblicato: 'Pubblicato', bozza: 'Bozza', archiviato: 'Archiviato
               <small class="data">{quando(l.aggiornatoIl)}</small>
               <span class="sposta">
                 <button class="link" type="submit" name="sposta" value={`su:${l.id}`} disabled={k === 0} aria-label={`Sposta su: ${l.bozza.titolo}`}><Icona nome="su" class="ic" /></button>
-                <button class="link" type="submit" name="sposta" value={`giu:${l.id}`} disabled={k === lavori.length - 1} aria-label={`Sposta giù: ${l.bozza.titolo}`}><Icona nome="giu" class="ic" /></button>
+                <button class="link" type="submit" name="sposta" value={`giu:${l.id}`} disabled={k === attivi.length - 1} aria-label={`Sposta giù: ${l.bozza.titolo}`}><Icona nome="giu" class="ic" /></button>
               </span>
             </li>
           );
@@ -124,6 +133,26 @@ const nomi = { pubblicato: 'Pubblicato', bozza: 'Bozza', archiviato: 'Archiviato
         <span class="nota">Il sito cambia subito.</span>
       </div>
     </form>
+  )}
+
+  {inArchivio.length > 0 && (
+    <section class="archivio" aria-labelledby="t-archivio">
+      <h2 id="t-archivio">In archivio</h2>
+      <p class="nota">Non sono sul sito. Si riprendono quando vuoi, con tutto il loro contenuto.</p>
+      <ul>
+        {inArchivio.map((l) => (
+          <li>
+            {copertine.get(l.id) ? <img src={copertine.get(l.id)} alt="" loading="lazy" /> : <i><Icona nome="foto" class="ic" /></i>}
+            <a class="titolo" href={`/admin/lavori/${l.id}/`}><strong>{l.bozza.titolo}</strong><small>{[settore(l.bozza.settore)?.titolo, l.bozza.luogo].filter(Boolean).join(' · ')}</small></a>
+            <form method="post">
+              <input type="hidden" name="azione" value="riprendi" />
+              <input type="hidden" name="id" value={l.id} />
+              <button class="bottone secondo" type="submit" aria-label={`${l.pubblicato ? 'Rimetti sul sito' : 'Riprendi'}: ${l.bozza.titolo}`}>{l.pubblicato ? 'Rimetti sul sito' : 'Riprendi'}</button>
+            </form>
+          </li>
+        ))}
+      </ul>
+    </section>
   )}
 </Pannello>
 

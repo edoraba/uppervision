@@ -113,7 +113,7 @@ export async function seminaLavori(riscrivi: boolean): Promise<string> {
         await aggiornaUsi(tx, lavoroId, dati, pubblicato);
       } else {
         await tx.insert(schema.lavori).values({
-          id: lavoroId, slug: l.slug, stato: 'pubblicato', bozza: dati, pubblicato: dati, ordine: k + 1, cornice: l.cornice ?? null, pubblicatoIl: ora,
+          id: lavoroId, slug: l.slug, stato: l.archiviato ? 'archiviato' : 'pubblicato', bozza: dati, pubblicato: dati, ordine: k + 1, cornice: l.cornice ?? null, pubblicatoIl: ora,
         });
         await aggiornaUsi(tx, lavoroId, dati, dati);
       }

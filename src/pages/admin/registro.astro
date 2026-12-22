@@ -1,17 +1,31 @@
 ---
-/** Le ultime azioni fatte nella dashboard, dalla più recente, un giorno alla volta. */
+/**
+ * Il registro: che cosa è cambiato nella dashboard, un giorno alla volta. Si
+ * filtra per parte e si cerca; le azioni uguali di fila stanno in una riga sola.
+ * La ricerca filtra mentre si scrive (src/scripts/pannello/registro.ts); senza
+ * JavaScript la fa il server.
+ */
 export const prerender = false;
 
 import { inArray } from 'drizzle-orm';
 import Pannello from '../../layouts/Pannello.astro';
+import Icona from '../../components/Icona.astro';
 import { VOCI, hrefVoce } from '../../lib/server/contenuti/dati';
 import { datiPersona, elencoPersone } from '../../lib/server/contenuti/deposito';
 import { db, schema } from '../../lib/server/db/client';
 import { giorno, ora } from '../../lib/server/formato';
 import { elencoLavori } from '../../lib/server/lavori/deposito';
-import { NOMI_AZIONI, ultimeAzioni } from '../../lib/server/registro';
+import { NOMI_AZIONI, PARTI, parteDi, ultimeAzioni, type Parte } from '../../lib/server/registro';
 
-const azioni = await ultimeAzioni(150);
+const PER_VOLTA = 150;
+const q = Astro.url.searchParams;
+const parte = PARTI.find((p) => p.id === q.get('parte'));
+const cerca = (q.get('cerca') ?? '').trim().slice(0, 80);
+const primaDi = new Date(q.get('prima') ?? '');
+const prima = Number.isNaN(primaDi.getTime()) ? undefined : primaDi;
+const lette = await ultimeAzioni(PER_VOLTA + 1, { parte, prima });
+const azioni = lette.slice(0, PER_VOLTA);
+const nudo = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 
 // di che cosa si parla: il nome di oggi e la sua pagina, se c'è ancora
 const idMedia = [...new Set(azioni.flatMap((a) => (a.entita === 'media' && a.entitaId ? [a.entitaId] : [])))];
@@ -29,40 +43,88 @@ const scritto = (d: unknown): string => {
   return typeof v === 'string' ? v : '';
 };
 
-const giorni: { nome: string; voci: { ora: string; azione: string; male: boolean; cosa: string; href: string | null }[] }[] = [];
+interface Riga { chiave: string; ora: string; dalle: string; azione: string; male: boolean; parte: Parte | undefined; cosa: string; href: string | null; volte: number; cose: Set<string> }
+const giorni: { nome: string; voci: Riga[] }[] = [];
 for (const a of azioni) {
   const nome = giorno(a.creatoIl);
   if (giorni.at(-1)?.nome !== nome) giorni.push({ nome, voci: [] });
-  const c = a.entitaId ? cose.get(a.entitaId) : undefined;
-  giorni.at(-1)!.voci.push({
-    ora: ora(a.creatoIl),
-    azione: NOMI_AZIONI[a.azione] ?? 'Altra azione',
-    male: a.azione.endsWith('rifiutato') || a.azione.endsWith('rifiutata') || a.azione.endsWith('bloccato'),
-    cosa: c?.nome ?? scritto(a.dettagli),
-    href: c?.href ?? null,
+  const voci = giorni.at(-1)!.voci;
+  // più foto di fila sono un gesto solo; per il resto conta anche la cosa toccata
+  const chiave = a.entita === 'media' ? a.azione : `${a.azione}:${a.entitaId ?? ''}`;
+  const uguale = voci.at(-1);
+  const id = a.entitaId ?? '';
+  if (uguale?.chiave === chiave) {
+    uguale.volte++;
+    uguale.dalle = ora(a.creatoIl);
+    uguale.cose.add(id);
+    continue;
+  }
+  const c = cose.get(id);
+  voci.push({
+    chiave, ora: ora(a.creatoIl), dalle: ora(a.creatoIl), azione: NOMI_AZIONI[a.azione] ?? 'Altra azione',
+    male: /rifiutat[oa]$|bloccato$/.test(a.azione), parte: parteDi(a.azione), cosa: c?.nome ?? scritto(a.dettagli), href: c?.href ?? null, volte: 1, cose: new Set([id]),
   });
 }
+const parole = (g: string, v: Riga) => nudo([g, v.azione, v.cosa, v.parte?.nome].join(' '));
+const cercate = nudo(cerca).split(/\s+/).filter(Boolean);
+const mostrati = giorni
+  .map((g) => ({ nome: g.nome, voci: g.voci.filter((v) => cercate.every((p) => parole(g.nome, v).includes(p))) }))
+  .filter((g) => g.voci.length > 0);
+const indirizzo = (cambi: Record<string, string | undefined>) => {
+  const n = new URLSearchParams();
+  for (const [k, v] of Object.entries({ parte: parte?.id, cerca: cerca || undefined, ...cambi })) if (v) n.set(k, v);
+  return `/admin/registro/${n.size ? `?${n.toString()}` : ''}`;
+};
 ---
 <Pannello titolo="Registro" sezione="registro">
   <div class="testa-pagina">
     <div>
       <h1>Registro</h1>
-      <p>Le ultime 150 azioni nella dashboard, accessi compresi.</p>
+      <p>Che cosa è cambiato, e quando. Da qui si torna alla pagina di ogni cosa.</p>
     </div>
   </div>
-  {giorni.length === 0 && <p class="vuoto">Nessuna azione registrata.</p>}
-  {giorni.map((g) => (
-    <section class="giorno">
+
+  <div class="filtri filtri-registro">
+    <nav aria-label="Filtra il registro">
+      <a href={indirizzo({ parte: undefined })} aria-current={parte ? undefined : 'page'}>Tutto</a>
+      {PARTI.map((p) => <a href={indirizzo({ parte: p.id })} aria-current={p === parte ? 'page' : undefined}>{p.nome}</a>)}
+    </nav>
+    <form method="get" role="search">
+      {parte && <input type="hidden" name="parte" value={parte.id} />}
+      <input type="search" name="cerca" value={cerca} placeholder="Cerca per nome o azione" aria-label="Cerca nel registro" data-cerca-registro />
+    </form>
+  </div>
+
+  {prima && <p class="nota piu-vecchie">Azioni più vecchie. <a href={indirizzo({})}>Torna alle ultime</a></p>}
+  <p class="vuoto" role="status" data-nessuna hidden={mostrati.length > 0}>{cerca ? `Niente per "${cerca}".` : 'Ancora nessuna azione qui.'}</p>
+
+  {mostrati.map((g) => (
+    <section class="giorno" data-giorno>
       <h2>{g.nome}</h2>
       <ol>
         {g.voci.map((v) => (
-          <li>
-            <span class="ora">{v.ora}</span>
-            <span class:list={{ fallito: v.male }}>{v.azione}</span>
-            {v.cosa && (v.href ? <a href={v.href}>{v.cosa}</a> : <span class="nota">{v.cosa}</span>)}
+          <li class:list={{ fallito: v.male }} data-parole={parole(g.nome, v)}>
+            <span class="segno-parte" title={v.parte?.nome}><Icona nome={v.parte?.icona ?? 'versioni'} class="ic" /></span>
+            <span class="che">
+              <span>{v.azione}{v.volte > 1 && <span class="volte">{v.volte} volte</span>}</span>
+              {v.cosa && (
+                <span class="cosa">
+                  {v.href ? <a href={v.href}>{v.cosa}</a> : v.cosa}{v.cose.size > 1 && ` e ${v.cose.size === 2 ? 'un’altra' : `altre ${String(v.cose.size - 1)}`}`}
+                </span>
+              )}
+            </span>
+            <span class="ora">{v.dalle === v.ora ? v.ora : `${v.dalle} - ${v.ora}`}</span>
           </li>
         ))}
       </ol>
     </section>
   ))}
+
+  {lette.length > PER_VOLTA && (
+    <p class="piu-vecchie"><a class="bottone secondo" href={indirizzo({ prima: azioni.at(-1)!.creatoIl.toISOString() })}>Azioni più vecchie</a></p>
+  )}
 </Pannello>
+
+<script>
+  import '../../scripts/pannello/registro';
+</script>

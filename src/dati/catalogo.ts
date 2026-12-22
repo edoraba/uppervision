@@ -114,19 +114,21 @@ export interface Lavoro {
   seoDescrizione?: string | null;
   /** Ordine nella cornice della home (al massimo tre, mai la vela per prima). */
   cornice?: number;
+  /** Resta nella dashboard e non esce sul sito: ha ancora poche foto (22-12-2026). */
+  archiviato?: boolean;
 }
 
 export const LAVORI: Lavoro[] = [
-  { slug: 'casa-nel-verde', titolo: 'Casa nel verde', servizio: 'fotografia', settore: 'immobiliare', luogo: 'Piemonte', foto: 'villa', cornice: 1 },
+  { slug: 'casa-nel-verde', titolo: 'Casa nel verde', servizio: 'fotografia', settore: 'immobiliare', luogo: 'Piemonte', foto: 'villa', archiviato: true },
   { slug: 'disegno-nel-campo', titolo: 'Disegno nel campo', servizio: 'riprese-aeree-e-video', settore: 'territorio-e-turismo', luogo: 'Langhe', foto: 'landArt', cornice: 2 },
-  { slug: 'residenza-storica', titolo: 'Residenza storica', servizio: 'fotografia', settore: 'beni-culturali', luogo: 'Piemonte', foto: 'reggia', cornice: 3 },
+  { slug: 'residenza-storica', titolo: 'Residenza storica', servizio: 'fotografia', settore: 'beni-culturali', luogo: 'Piemonte', foto: 'reggia', cornice: 1 },
   { slug: 'vela-d-altura', titolo: 'Vela d’altura', servizio: 'riprese-aeree-e-video', settore: 'yachting', luogo: 'Sardegna', foto: 'vela' },
-  { slug: 'yacht-a-motore', titolo: 'Yacht a motore', servizio: 'riprese-aeree-e-video', settore: 'yachting', luogo: 'Costa Azzurra', foto: 'yachtZenit' },
+  { slug: 'yacht-a-motore', titolo: 'Yacht a motore', servizio: 'riprese-aeree-e-video', settore: 'yachting', luogo: 'Costa Azzurra', foto: 'yachtZenit', cornice: 3 },
   { slug: 'rilievo-fluviale', titolo: 'Rilievo fluviale', servizio: 'fotogrammetria', settore: 'territorio-e-turismo', luogo: 'Piemonte', foto: 'fiumeTaglio' },
-  { slug: 'notte-in-mare', titolo: 'Notte in mare', servizio: 'riprese-aeree-e-video', settore: 'yachting', luogo: 'Liguria', foto: 'barcaNotte' },
+  { slug: 'notte-in-mare', titolo: 'Notte in mare', servizio: 'riprese-aeree-e-video', settore: 'yachting', luogo: 'Liguria', foto: 'barcaNotte', archiviato: true },
   { slug: 'coperture-industriali', titolo: 'Coperture industriali', servizio: 'ispezioni-e-monitoraggio', settore: 'industria', luogo: 'Torino', foto: 'capannoni' },
-  { slug: 'laguna', titolo: 'Laguna', servizio: 'riprese-aeree-e-video', settore: 'territorio-e-turismo', luogo: 'Sardegna', foto: 'laguna' },
+  { slug: 'laguna', titolo: 'Laguna', servizio: 'riprese-aeree-e-video', settore: 'territorio-e-turismo', luogo: 'Sardegna', foto: 'laguna', archiviato: true },
   { slug: 'cascina-a-corte', titolo: 'Cascina a corte', servizio: 'rilievi-laser-scanner', settore: 'architettura-e-cantieri', luogo: 'Piemonte', foto: 'cascina' },
-  { slug: 'cava-sul-fiume', titolo: 'Cava sul fiume', servizio: 'fotogrammetria', settore: 'industria', luogo: 'Valle d’Aosta', foto: 'cava' },
-  { slug: 'inverno', titolo: 'Inverno', servizio: 'fotografia', settore: 'territorio-e-turismo', luogo: 'Alpi', foto: 'neve' },
+  { slug: 'cava-sul-fiume', titolo: 'Cava sul fiume', servizio: 'fotogrammetria', settore: 'industria', luogo: 'Valle d’Aosta', foto: 'cava', archiviato: true },
+  { slug: 'inverno', titolo: 'Inverno', servizio: 'fotografia', settore: 'territorio-e-turismo', luogo: 'Alpi', foto: 'neve', archiviato: true },
 ];

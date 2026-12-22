@@ -1,5 +1,5 @@
 import { randomBytes } from 'node:crypto';
-import { desc } from 'drizzle-orm';
+import { and, desc, like, lt, or } from 'drizzle-orm';
 import { db, schema, type Esecutore } from './db/client';
 
 /**
@@ -21,8 +21,28 @@ export async function registra(
   });
 }
 
-export async function ultimeAzioni(limite = 100) {
-  return db().select().from(schema.registro).orderBy(desc(schema.registro.creatoIl)).limit(limite);
+/** Le parti della dashboard, per filtrare il registro: ognuna con l'inizio dei nomi delle sue azioni. */
+export const PARTI = [
+  { id: 'lavori', nome: 'Lavori', icona: 'galleria', inizi: ['lavor'] },
+  { id: 'testi', nome: 'Testi', icona: 'paragrafo', inizi: ['contenuto.'] },
+  { id: 'squadra', nome: 'Squadra', icona: 'persone', inizi: ['person'] },
+  { id: 'foto', nome: 'Foto', icona: 'foto', inizi: ['media.'] },
+  { id: 'backup', nome: 'Backup', icona: 'backup', inizi: ['backup.'] },
+  { id: 'accessi', nome: 'Accessi', icona: 'chiave', inizi: ['accesso.', 'conferma.', 'account.'] },
+] as const;
+export type Parte = (typeof PARTI)[number];
+export const parteDi = (azione: string): Parte | undefined => PARTI.find((p) => p.inizi.some((i) => azione.startsWith(i)));
+
+export async function ultimeAzioni(limite = 100, filtro: { parte?: Parte | undefined; prima?: Date | undefined } = {}) {
+  return db()
+    .select()
+    .from(schema.registro)
+    .where(and(
+      filtro.parte && or(...filtro.parte.inizi.map((i) => like(schema.registro.azione, `${i}%`))),
+      filtro.prima && lt(schema.registro.creatoIl, filtro.prima)
+    ))
+    .orderBy(desc(schema.registro.creatoIl))
+    .limit(limite);
 }
 
 /** Come si legge un'azione nel pannello. */
@@ -30,6 +50,7 @@ export const NOMI_AZIONI: Record<string, string> = {
   'accesso.riuscito': 'Accesso',
   'accesso.rifiutato': 'Accesso rifiutato',
   'accesso.bloccato': 'Accesso bloccato',
+  'accesso.scollegato': 'Dispositivo scollegato',
   'conferma.rifiutata': 'Password di conferma sbagliata',
   'account.creato': 'Account creato',
   'account.email': 'Email cambiata',
@@ -50,6 +71,7 @@ export const NOMI_AZIONI: Record<string, string> = {
   'lavoro.eliminato': 'Lavoro eliminato',
   'lavoro.revisione': 'Versione di un lavoro ripresa',
   'lavoro.esempio': 'Contenuto del lavoro aggiornato',
+  'lavori.scelti': 'Lavori in apertura cambiati',
   'lavori.ordinati': 'Ordine dei lavori cambiato',
   'lavori.importati': 'Lavori caricati',
   'lavori.caricati': 'Lavori caricati',

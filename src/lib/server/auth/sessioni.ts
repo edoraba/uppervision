@@ -1,5 +1,5 @@
 import { createHash, randomBytes } from 'node:crypto';
-import { and, eq, gt, lt } from 'drizzle-orm';
+import { and, desc, eq, gt, lt } from 'drizzle-orm';
 import type { AstroCookies } from 'astro';
 import { db, schema } from '../db/client';
 
@@ -80,6 +80,32 @@ export async function chiudiSessione(cookies: AstroCookies): Promise<void> {
   const token = cookies.get(NOME_COOKIE)?.value;
   if (token) await db().delete(schema.sessioni).where(eq(schema.sessioni.tokenHash, impronta(token)));
   cookies.delete(NOME_COOKIE, { path: '/' });
+}
+
+/** I dispositivi collegati adesso, dal più recente. */
+export async function sessioniAperte(accountId: string) {
+  return db()
+    .select({ id: schema.sessioni.id, creataIl: schema.sessioni.creataIl, scadeIl: schema.sessioni.scadeIl, userAgent: schema.sessioni.userAgent })
+    .from(schema.sessioni)
+    .where(and(eq(schema.sessioni.accountId, accountId), gt(schema.sessioni.scadeIl, new Date())))
+    .orderBy(desc(schema.sessioni.creataIl));
+}
+
+/** Scollega un dispositivo dell'account. */
+export async function chiudiSessioneDi(accountId: string, id: string): Promise<boolean> {
+  const tolte = await db()
+    .delete(schema.sessioni)
+    .where(and(eq(schema.sessioni.accountId, accountId), eq(schema.sessioni.id, id)))
+    .returning({ id: schema.sessioni.id });
+  return tolte.length > 0;
+}
+
+/** "Chrome su Windows", da quello che il browser dice di sé. */
+export function dispositivo(userAgent: string | null): { nome: string; mobile: boolean } {
+  const ua = userAgent ?? '';
+  const browser = /Edg/.test(ua) ? 'Edge' : /OPR\//.test(ua) ? 'Opera' : /SamsungBrowser/.test(ua) ? 'Samsung Internet' : /Firefox|FxiOS/.test(ua) ? 'Firefox' : /Chrome|CriOS/.test(ua) ? 'Chrome' : /Safari/.test(ua) ? 'Safari' : 'Browser';
+  const dove = /iPhone/.test(ua) ? 'iPhone' : /iPad/.test(ua) ? 'iPad' : /Android/.test(ua) ? 'Android' : /Windows/.test(ua) ? 'Windows' : /Mac OS/.test(ua) ? 'Mac' : /Linux|CrOS/.test(ua) ? 'Linux' : '';
+  return { nome: dove ? `${browser} su ${dove}` : browser === 'Browser' ? 'Dispositivo sconosciuto' : browser, mobile: /iPhone|Android|Mobile/.test(ua) };
 }
 
 /** Chiude tutte le altre sessioni: al cambio di email o password. */

@@ -1,56 +1,92 @@
 ---
 /**
- * Il riepilogo, la prima pagina dopo l'accesso: che cosa aspetta qualcuno, che
- * cosa è cambiato per ultimo e i numeri del sito. Gli avvisi sul server parlano
- * a chi usa la dashboard; il dettaglio tecnico va nei log.
+ * Il riepilogo, la prima pagina dopo l'accesso: com'è ogni parte del sito, che
+ * cosa aspetta qualcuno, che cosa è cambiato per ultimo e i tre lavori in
+ * apertura. Gli avvisi sul server parlano a chi usa la dashboard; il dettaglio
+ * tecnico va nei log.
  */
 export const prerender = false;
 
-import { desc, eq } from 'drizzle-orm';
 import Pannello from '../../layouts/Pannello.astro';
 import Icona from '../../components/Icona.astro';
-import { backupConfigurato } from '../../lib/server/backup/esportazione';
+import Esito from '../../components/pannello/Esito.astro';
+import type { EsitoControlli } from '../../lib/controlli';
+import { lavoriInCornice } from '../../lib/contenuti';
+import { sorgenti, stileFuoco } from '../../dati/foto';
+import { backupConfigurato, elencaBackup } from '../../lib/server/backup/esportazione';
 import { SITO_IN_RITARDO, inSospeso } from '../../lib/server/cache';
 import { VOCI, hrefVoce } from '../../lib/server/contenuti/dati';
-import { datiPersona, personaModificata, elencoPersone, statoVoci } from '../../lib/server/contenuti/deposito';
-import { esaminaLavori } from '../../lib/server/controlli/raccolta';
-import { db, schema } from '../../lib/server/db/client';
-import { peso, quandoBreve } from '../../lib/server/formato';
+import { datiPersona, elencoPersone, personaModificata, statoVoci } from '../../lib/server/contenuti/deposito';
+import { esaminaFoto, esaminaLavori, esaminaPersone, esaminaVoci } from '../../lib/server/controlli/raccolta';
+import { peso, quandoDetto } from '../../lib/server/formato';
 import { elencoLavori, modificheDaPubblicare } from '../../lib/server/lavori/deposito';
 import { archivio } from '../../lib/server/media/archivio';
 import { SOGLIA_AVVISO_BYTE, elencoFoto, miniatura, spazioUsato } from '../../lib/server/media/deposito';
+import { usiDelleFoto } from '../../lib/server/media/usi';
 
-const [lavori, voci, persone, foto, spazio, attesa, [ultimo], [riuscito]] = await Promise.all([
-  elencoLavori(), statoVoci(), elencoPersone(), elencoFoto(), spazioUsato(), inSospeso(),
-  db().select().from(schema.backupEseguiti).orderBy(desc(schema.backupEseguiti.creatoIl)).limit(1),
-  db().select().from(schema.backupEseguiti).where(eq(schema.backupEseguiti.esito, 'riuscito')).orderBy(desc(schema.backupEseguiti.creatoIl)).limit(1),
+const [tutti, voci, persone, foto, spazio, attesa, copie, usi, apertura] = await Promise.all([
+  elencoLavori(), statoVoci(), elencoPersone(), elencoFoto(), spazioUsato(), inSospeso(), elencaBackup(30), usiDelleFoto(), lavoriInCornice(),
 ]);
-const esiti = await esaminaLavori(lavori);
+const lavori = tutti.filter((l) => l.stato !== 'archiviato');
+const [esitiLavori, esitiVoci, esitiPersone] = await Promise.all([
+  esaminaLavori(lavori),
+  esaminaVoci(new Map([...voci].map(([k, s]) => [k, s.bozza]))),
+  esaminaPersone(persone.map((p) => ({ id: p.id, dati: datiPersona(p) }))),
+]);
+const esitiFoto = esaminaFoto(foto, usi);
 const mini = new Map(foto.map((m) => [m.id, miniatura(m)]));
-const visibili = persone.filter((p) => p.visibile).length;
-const pubblicati = lavori.filter((l) => l.stato === 'pubblicato').length;
 const quante = (n: number, una: string, tante: string) => `${String(n)} ${n === 1 ? una : tante}`;
+const insieme = (e: Iterable<EsitoControlli>): EsitoControlli => {
+  const l = [...e];
+  return { risultati: [], errori: l.reduce((n, x) => n + x.errori, 0), avvisi: l.reduce((n, x) => n + x.avvisi, 0), inAttesa: false };
+};
+
+// ── com'è ogni parte ──
+const pubblicati = lavori.filter((l) => l.stato === 'pubblicato').length;
+const bozze = lavori.length - pubblicati;
+const inArchivio = tutti.length - lavori.length;
+const visibili = persone.filter((p) => p.visibile).length;
+const nonUsate = foto.filter((f) => !usi.get(f.id)?.length).length;
+const parti = [
+  {
+    titolo: 'Lavori', icona: 'galleria', href: '/admin/lavori/', n: pubblicati, unita: 'sul sito', esito: insieme(esitiLavori.values()),
+    nota: [bozze && `${String(bozze)} in bozza`, inArchivio && `${String(inArchivio)} in archivio`].filter(Boolean).join(', ') || 'Tutti pubblicati',
+  },
+  { titolo: 'Testi', icona: 'paragrafo', href: '/admin/testi/', n: VOCI.length, unita: 'schede', esito: insieme(esitiVoci.values()), nota: 'Servizi, settori, metodo e Studio' },
+  {
+    titolo: 'Squadra', icona: 'persone', href: '/admin/squadra/', n: visibili, unita: 'in Studio', esito: persone.length ? insieme(esitiPersone.values()) : null,
+    nota: persone.length > visibili ? `${String(persone.length - visibili)} non ancora sul sito` : visibili ? 'Tutte sul sito' : 'Aggiungi la prima persona',
+  },
+  { titolo: 'Foto', icona: 'foto', href: '/admin/foto/', n: foto.length, unita: peso(spazio), esito: insieme(esitiFoto.values()), nota: nonUsate ? `${String(nonUsate)} non usate` : 'Tutte usate' },
+] as const;
 
 // ── che cosa aspetta qualcuno ──
-interface Passo { titolo: string; nota: string; href: string }
+interface Passo { titolo: string; nota: string; href: string; male?: boolean }
 const passi: Passo[] = [];
+const daSistemare = (n: number) => `${quante(n, 'cosa', 'cose')} da sistemare nei controlli`;
 for (const l of lavori) {
-  if (l.stato === 'archiviato') continue;
   const href = `/admin/lavori/${l.id}/`;
-  const { errori } = esiti.get(l.id)!;
-  if (errori > 0) passi.push({ titolo: l.bozza.titolo, nota: `${quante(errori, 'cosa', 'cose')} da sistemare nei controlli`, href });
+  const { errori } = esitiLavori.get(l.id)!;
+  if (errori > 0) passi.push({ titolo: l.bozza.titolo, nota: daSistemare(errori), href, male: true });
   else if (l.stato === 'bozza') passi.push({ titolo: l.bozza.titolo, nota: 'In bozza, non è ancora sul sito', href });
   else if (modificheDaPubblicare(l)) passi.push({ titolo: l.bozza.titolo, nota: 'Ha modifiche da pubblicare', href });
 }
-for (const v of VOCI) if (voci.get(v.chiave)?.modifiche) passi.push({ titolo: v.titolo, nota: 'Il testo ha modifiche da pubblicare', href: hrefVoce(v) });
-for (const p of persone) if (personaModificata(p)) passi.push({ titolo: datiPersona(p).nome, nota: 'La scheda ha modifiche da pubblicare', href: `/admin/squadra/${p.id}/` });
+for (const v of VOCI) {
+  const errori = esitiVoci.get(v.chiave)?.errori ?? 0;
+  if (errori > 0) passi.push({ titolo: v.titolo, nota: daSistemare(errori), href: hrefVoce(v), male: true });
+  else if (voci.get(v.chiave)?.modifiche) passi.push({ titolo: v.titolo, nota: 'Il testo ha modifiche da pubblicare', href: hrefVoce(v) });
+}
+for (const p of persone) {
+  if (personaModificata(p)) passi.push({ titolo: datiPersona(p).nome, nota: 'La scheda ha modifiche da pubblicare', href: `/admin/squadra/${p.id}/` });
+}
 const senzaAlt = foto.filter((f) => !f.testoAlternativo).length;
-if (senzaAlt) passi.push({ titolo: 'Foto', nota: `${quante(senzaAlt, 'foto', 'foto')} senza testo alternativo`, href: '/admin/foto/?filtro=senza-alt' });
+if (senzaAlt) passi.push({ titolo: 'Foto', nota: `${String(senzaAlt)} senza testo alternativo`, href: '/admin/foto/?filtro=senza-alt', male: true });
 if (!visibili) passi.push({ titolo: 'Squadra', nota: 'La pagina Studio non mostra ancora nessuno', href: '/admin/squadra/' });
+passi.sort((a, b) => Number(b.male ?? false) - Number(a.male ?? false));
 
 // ── le ultime modifiche ──
 const recenti = [
-  ...lavori.map((l) => ({ titolo: l.bozza.titolo, tipo: 'Lavoro', href: `/admin/lavori/${l.id}/`, foto: l.bozza.copertina, quando: l.aggiornatoIl })),
+  ...tutti.map((l) => ({ titolo: l.bozza.titolo, tipo: l.stato === 'archiviato' ? 'Lavoro in archivio' : 'Lavoro', href: `/admin/lavori/${l.id}/`, foto: l.bozza.copertina, quando: l.aggiornatoIl })),
   ...VOCI.flatMap((v) => {
     const s = voci.get(v.chiave);
     return s ? [{ titolo: v.titolo, tipo: 'Testo', href: hrefVoce(v), foto: null as string | null, quando: s.aggiornatoIl }] : [];
@@ -58,28 +94,31 @@ const recenti = [
   ...persone.map((p) => ({ titolo: datiPersona(p).nome, tipo: 'Squadra', href: `/admin/squadra/${p.id}/`, foto: datiPersona(p).foto, quando: p.aggiornatoIl })),
 ]
   .sort((a, b) => b.quando.getTime() - a.quando.getTime())
-  .slice(0, 6);
+  .slice(0, 5);
 
-// ── il server ──
-const cifratura = backupConfigurato();
-const automatico = process.env.BACKUP_AUTOMATICO === '1';
-const vecchio = !riuscito || Date.now() - riuscito.creatoIl.getTime() > 36 * 3600 * 1000;
-if (ultimo?.esito === 'fallito') console.error('[backup] ultimo non riuscito:', ultimo.messaggio);
-const avvisoBackup = !cifratura
-  ? 'Il backup non è attivo su questo server.'
-  : ultimo?.esito === 'fallito'
-    ? 'L’ultimo backup non è riuscito. Se succede ancora domani, avvisa chi gestisce il sito.'
-    : !automatico
-      ? 'Il backup di ogni notte è spento: si fa solo a mano, dalla pagina Backup.'
-      : archivio().nome === 'disco'
-        ? 'Foto e backup stanno solo sul server del sito, senza una copia altrove. Avvisa chi lo gestisce.'
-        : null;
+// ── le copie di sicurezza ──
+const riuscita = copie.find((c) => c.esito === 'riuscito' && c.chiave);
+const fallita = copie[0]?.esito === 'fallito';
+if (fallita) console.error('[backup] ultimo non riuscito:', copie[0]?.messaggio);
+const vecchia = !riuscita || Date.now() - riuscita.creatoIl.getTime() > 36 * 3600 * 1000;
+const notaCopia = !backupConfigurato()
+  ? 'Non sono attive su questo server.'
+  : fallita
+    ? 'L’ultimo tentativo non è riuscito. Se succede ancora domani, avvisa chi gestisce il sito.'
+    : process.env.BACKUP_AUTOMATICO !== '1'
+      ? 'Su questo server si fanno solo a mano.'
+      : vecchia
+        ? 'È vecchia di più di un giorno: fanne una adesso.'
+        : archivio().nome === 'disco'
+          ? 'Sta solo sul server del sito: ogni tanto scaricane una.'
+          : null;
+const idDi = new Map(tutti.map((l) => [l.slug, l.id]));
 ---
 <Pannello titolo="Riepilogo" sezione="riepilogo">
   <div class="testa-pagina">
     <div>
       <h1>Riepilogo</h1>
-      <p>Lo stato del sito e quello che resta da fare.</p>
+      <p>{passi.length === 0 ? 'Tutto a posto: il sito mostra le ultime versioni.' : `${quante(passi.length, 'cosa', 'cose')} da fare. Il resto è a posto.`}</p>
     </div>
     <div class="riga-bottoni">
       <a class="bottone secondo" href="/admin/foto/"><Icona nome="carica" class="ic" /> Carica foto</a>
@@ -89,28 +128,33 @@ const avvisoBackup = !cifratura
 
   {attesa.n > 0 && <p class="avviso info" role="status">{SITO_IN_RITARDO}</p>}
   {spazio > SOGLIA_AVVISO_BYTE && <p class="avviso errore">Le foto occupano {peso(spazio)} e lo spazio è quasi finito. <a href="/admin/foto/?filtro=non-usate">Elimina quelle non usate</a>.</p>}
-  {avvisoBackup && <p class="avviso info">{avvisoBackup}</p>}
 
-  <ul class="numeri">
-    <li><a href="/admin/lavori/"><span>Lavori sul sito</span><strong>{pubblicati}</strong><small>{lavori.length === pubblicati ? 'tutti pubblicati' : `su ${String(lavori.length)}`}</small></a></li>
-    <li><a href="/admin/foto/"><span>Foto</span><strong>{foto.length}</strong><small>{peso(spazio)}</small></a></li>
-    <li><a href="/admin/squadra/"><span>Persone in Studio</span><strong>{visibili}</strong><small>{persone.length > visibili ? `${String(persone.length - visibili)} in bozza` : visibili ? 'visibili sul sito' : 'ancora nessuna'}</small></a></li>
-    <li><a href="/admin/backup/"><span>Ultimo backup</span><strong class="data">{riuscito ? quandoBreve(riuscito.creatoIl) : 'Mai'}</strong><small>{!riuscito ? 'nessuna copia' : vecchio ? 'da rifare' : 'riuscito'}</small></a></li>
+  <ul class="parti">
+    {parti.map((p) => (
+      <li>
+        <div class="carta-testa">
+          <h2><Icona nome={p.icona} class="ic" /><a href={p.href}>{p.titolo}</a></h2>
+          {p.esito && <Esito esito={p.esito} />}
+        </div>
+        <p class="quanti"><strong>{p.n}</strong> {p.unita}</p>
+        <p class="nota">{p.nota}</p>
+      </li>
+    ))}
   </ul>
 
   <div class="due-riquadri">
     <section class="riquadro" aria-labelledby="t-passi">
       <h2 id="t-passi">Da fare</h2>
       {passi.length === 0 ? (
-        <p class="a-posto"><Icona nome="ok" class="ic" /> Tutto a posto: il sito mostra le ultime versioni.</p>
+        <p class="a-posto"><Icona nome="ok" class="ic" /> Niente in sospeso.</p>
       ) : (
         <ul class="passi">
           {passi.slice(0, 6).map((p) => (
-            <li><a href={p.href}><span><strong>{p.titolo}</strong><small>{p.nota}</small></span><Icona nome="freccia-destra" class="ic" /></a></li>
+            <li><a href={p.href}><span><strong>{p.titolo}</strong><small class:list={{ manca: p.male }}>{p.nota}</small></span><Icona nome="freccia-destra" class="ic" /></a></li>
           ))}
         </ul>
       )}
-      {passi.length > 6 && <p class="nota altri">E altre {passi.length - 6}. Gli stati sono negli elenchi di Lavori e Testi.</p>}
+      {passi.length > 6 && <p class="nota altri">E altre {passi.length - 6}: sono segnate negli elenchi di Lavori, Testi e Foto.</p>}
     </section>
 
     <section class="riquadro" aria-labelledby="t-recenti">
@@ -119,13 +163,38 @@ const avvisoBackup = !cifratura
         <ul class="passi con-mini">
           {recenti.map((r) => (
             <li><a href={r.href}>
-              <span class="mini">{r.foto && mini.get(r.foto) ? <img src={mini.get(r.foto)} alt="" loading="lazy" /> : <i><Icona nome={r.tipo === 'Testo' ? 'paragrafo' : 'foto'} class="ic" /></i>}</span>
-              <span><strong>{r.titolo}</strong><small>{r.tipo}, {quandoBreve(r.quando)}</small></span>
+              <span class="mini">{r.foto && mini.get(r.foto) ? <img src={mini.get(r.foto)} alt="" loading="lazy" /> : <i><Icona nome={r.tipo === 'Testo' ? 'paragrafo' : r.tipo === 'Squadra' ? 'persone' : 'foto'} class="ic" /></i>}</span>
+              <span><strong>{r.titolo}</strong><small>{r.tipo}, {quandoDetto(r.quando).toLowerCase()}</small></span>
               <Icona nome="freccia-destra" class="ic" />
             </a></li>
           ))}
         </ul>
       )}
+      {recenti.length > 0 && <p class="altri"><a href="/admin/registro/">Tutto il registro</a></p>}
     </section>
   </div>
+
+  {apertura.length > 0 && (
+    <section class="carte-testi apertura" aria-labelledby="t-apertura">
+      <header>
+        <h2 id="t-apertura">In apertura sulla home</h2>
+        <p class="nota">I primi tre lavori che vede chi arriva. La posizione si cambia nella scheda di ognuno.</p>
+      </header>
+      <ul>
+        {apertura.map((l, k) => (
+          <li>
+            <img src={sorgenti(l.foto, 800).src} style={stileFuoco(l.foto)} alt="" width="480" height="320" loading="lazy" />
+            <div class="carta-testa"><h3><a href={idDi.has(l.slug) ? `/admin/lavori/${idDi.get(l.slug)!}/` : '/admin/lavori/'}>{l.titolo}</a></h3><span class="nota">{k + 1}</span></div>
+            <p class="nota">{l.luogo}</p>
+          </li>
+        ))}
+      </ul>
+    </section>
+  )}
+
+  <p class:list={['riga-copia', { male: Boolean(notaCopia) }]}>
+    <Icona nome={notaCopia ? 'avviso' : 'ok'} class="ic" />
+    <span>{riuscita ? `Ultima copia di sicurezza: ${quandoDetto(riuscita.creatoIl).toLowerCase()}.` : 'Ancora nessuna copia di sicurezza.'} {notaCopia}</span>
+    <a href="/admin/backup/">Backup</a>
+  </p>
 </Pannello>

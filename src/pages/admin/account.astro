@@ -1,14 +1,17 @@
 ---
 /**
- * L'unico account del pannello: cambiare email e password. Ogni cambio chiede
- * la password attuale e chiude le altre sessioni aperte.
+ * L'unico account: email, password e dispositivi collegati. Cambiare email o
+ * password chiede quella attuale e chiude le altre sessioni; scollegare un
+ * dispositivo no, perché toglie un accesso e non ne dà.
  */
 export const prerender = false;
 
 import { z } from 'zod';
 import Pannello from '../../layouts/Pannello.astro';
+import Icona from '../../components/Icona.astro';
 import { cambiaEmail, cambiaPassword, confermaPassword } from '../../lib/server/auth/accesso';
-import { chiudiAltreSessioni, chiudiSessione } from '../../lib/server/auth/sessioni';
+import { chiudiAltreSessioni, chiudiSessione, chiudiSessioneDi, dispositivo, sessioniAperte } from '../../lib/server/auth/sessioni';
+import { giorno, ora, quandoDetto } from '../../lib/server/formato';
 import { registra } from '../../lib/server/registro';
 import { ipDi, testo } from '../../lib/server/richiesta';
 
@@ -16,10 +19,22 @@ const sessione = Astro.locals.sessione;
 if (!sessione) return Astro.redirect('/admin/accedi/', 302);
 
 let errore: string | null = null;
+let scritta = sessione.email;
+let azione = '';
 
 if (Astro.request.method === 'POST') {
   const modulo = await Astro.request.formData();
-  const azione = testo(modulo, 'azione');
+  azione = testo(modulo, 'azione');
+  if (azione === 'scollega' || azione === 'scollega-altri') {
+    const id = testo(modulo, 'id', 60);
+    const ipHash = ipDi(Astro);
+    if (azione === 'scollega-altri') await chiudiAltreSessioni(sessione.accountId, sessione.id);
+    else if (id === sessione.id || !(await chiudiSessioneDi(sessione.accountId, id))) return Astro.redirect('/admin/account/', 303);
+    await registra({ azione: 'accesso.scollegato', entita: 'account', entitaId: sessione.accountId, ipHash });
+    return Astro.redirect('/admin/account/?scollegato=1', 303);
+  }
+  // con un errore la nuova email resta scritta
+  if (azione === 'email') scritta = testo(modulo, 'email', 320);
   const attuale = modulo.get('attuale');
   const ipHash = ipDi(Astro);
   const conferma = typeof attuale === 'string' ? await confermaPassword(sessione, attuale, ipHash) : 'sbagliata';
@@ -30,7 +45,7 @@ if (Astro.request.method === 'POST') {
   if (conferma !== 'ok') {
     errore = 'La password attuale non è corretta.';
   } else if (azione === 'email') {
-    const email = z.email().safeParse(testo(modulo, 'email', 320));
+    const email = z.email().safeParse(scritta);
     if (!email.success) errore = 'Questa email non è valida.';
     else {
       await cambiaEmail(sessione.accountId, email.data);
@@ -52,39 +67,88 @@ if (Astro.request.method === 'POST') {
   }
 }
 
-const fatto = Astro.url.searchParams.has('email') ? 'Email cambiata.' : Astro.url.searchParams.has('password') ? 'Password cambiata.' : null;
+const q = Astro.url.searchParams;
+const fatto = q.has('email')
+  ? 'Email cambiata. Gli altri dispositivi sono stati scollegati.'
+  : q.has('password')
+    ? 'Password cambiata. Gli altri dispositivi sono stati scollegati.'
+    : q.has('scollegato')
+      ? 'Fatto: per rientrare da lì serve la password.'
+      : null;
+const aperte = (await sessioniAperte(sessione.accountId)).map((s) => ({ ...s, ...dispositivo(s.userAgent), qui: s.id === sessione.id }));
+const tutti = [...aperte.filter((s) => s.qui), ...aperte.filter((s) => !s.qui)];
+const dispositivi = tutti.slice(0, 5);
 ---
 <Pannello titolo="Account" sezione="account">
   <div class="testa-pagina">
     <div>
       <h1>Account</h1>
-      <p>Un accesso solo per tutto lo studio, con {sessione.email}. Cambiando email o password si esce dagli altri dispositivi.</p>
+      <p>Un accesso solo per tutto lo studio: <strong class="chi">{sessione.email}</strong></p>
     </div>
   </div>
-  {fatto && <p class="avviso ok" role="status">{fatto} Le altre sessioni aperte sono state chiuse.</p>}
-  {errore && <p class="avviso errore" role="alert">{errore}</p>}
+  {fatto && <p class="avviso ok" role="status">{fatto}</p>}
 
   <div class="due-riquadri">
-  <section class="riquadro" aria-labelledby="t-password">
-    <h2 id="t-password">Cambia la password</h2>
-    <form class="modulo" method="post">
-      <input type="hidden" name="azione" value="password" />
-      <input type="text" name="username" value={sessione.email} autocomplete="username" hidden />
-      <div class="campo"><label for="p-attuale">Password attuale</label><input id="p-attuale" name="attuale" type="password" autocomplete="current-password" required /></div>
-      <div class="campo"><label for="p-nuova">Nuova password</label><input id="p-nuova" name="nuova" type="password" autocomplete="new-password" minlength="12" required /><small>Almeno 12 caratteri. Una frase di quattro parole va benissimo.</small></div>
-      <div class="campo"><label for="p-ripeti">Ripeti la nuova password</label><input id="p-ripeti" name="ripeti" type="password" autocomplete="new-password" minlength="12" required /></div>
-      <div class="riga-bottoni"><button class="bottone" type="submit">Cambia la password</button></div>
-    </form>
-  </section>
+    <section class="riquadro" aria-labelledby="t-password">
+      <h2 id="t-password">Password</h2>
+      <p class="nota">Cambiandola si esce da tutti gli altri dispositivi.</p>
+      <form class="modulo" method="post" action="/admin/account/" data-password>
+        <input type="hidden" name="azione" value="password" />
+        <input type="text" name="username" value={sessione.email} autocomplete="username" hidden />
+        {errore && azione === 'password' && <p class="avviso errore" role="alert">{errore}</p>}
+        <div class="campo"><label for="p-attuale">Password attuale</label><input id="p-attuale" name="attuale" type="password" autocomplete="current-password" required /></div>
+        <div class="campo"><label for="p-nuova">Nuova password</label><input id="p-nuova" name="nuova" type="password" autocomplete="new-password" minlength="12" aria-describedby="p-regole" required /></div>
+        <div class="campo"><label for="p-ripeti">Ripeti la nuova password</label><input id="p-ripeti" name="ripeti" type="password" autocomplete="new-password" minlength="12" aria-describedby="p-regole" required /></div>
+        <ul class="regole" id="p-regole">
+          <li data-regola="lunga"><Icona nome="spunta" class="ic" /> Almeno 12 caratteri: quattro parole vanno benissimo</li>
+          <li data-regola="uguali"><Icona nome="spunta" class="ic" /> Le due nuove sono uguali</li>
+        </ul>
+        <div class="riga-bottoni"><button class="bottone" type="submit">Cambia la password</button></div>
+      </form>
+    </section>
 
-  <section class="riquadro" aria-labelledby="t-email">
-    <h2 id="t-email">Cambia l’email</h2>
-    <form class="modulo" method="post">
-      <input type="hidden" name="azione" value="email" />
-      <div class="campo"><label for="e-nuova">Nuova email</label><input id="e-nuova" name="email" type="email" autocomplete="email" value={sessione.email} required /></div>
-      <div class="campo"><label for="e-attuale">Password attuale</label><input id="e-attuale" name="attuale" type="password" autocomplete="current-password" required /></div>
-      <div class="riga-bottoni"><button class="bottone" type="submit">Cambia l’email</button></div>
-    </form>
-  </section>
+    <div class="colonna">
+      <section class="riquadro" aria-labelledby="t-email">
+        <h2 id="t-email">Email</h2>
+        <p class="nota">Serve solo per entrare. Non esce sul sito.</p>
+        <form class="modulo" method="post" action="/admin/account/">
+          <input type="hidden" name="azione" value="email" />
+          {errore && azione === 'email' && <p class="avviso errore" role="alert">{errore}</p>}
+          <div class="campo"><label for="e-nuova">Email</label><input id="e-nuova" name="email" type="email" autocomplete="email" value={scritta} required /></div>
+          <div class="campo"><label for="e-attuale">Password attuale</label><input id="e-attuale" name="attuale" type="password" autocomplete="current-password" required /></div>
+          <div class="riga-bottoni"><button class="bottone" type="submit">Cambia l’email</button></div>
+        </form>
+      </section>
+
+      <section class="riquadro" aria-labelledby="t-dispositivi">
+        <h2 id="t-dispositivi">Dispositivi collegati</h2>
+        <p class="nota">Dopo otto ore si esce da soli. Se non ne riconosci uno, scollegalo e cambia la password.</p>
+        <ul class="dispositivi">
+          {dispositivi.map((d) => (
+            <li>
+              <Icona nome={d.mobile ? 'telefono' : 'computer'} class="ic" />
+              <span><strong>{d.nome}</strong><small title={giorno(d.creataIl)}>{d.qui && 'Questo dispositivo, '}{d.qui ? 'entrato ' : 'Entrato '}{quandoDetto(d.creataIl).toLowerCase()}, fino alle {ora(d.scadeIl)}</small></span>
+              {!d.qui && (
+                <form method="post" action="/admin/account/">
+                  <input type="hidden" name="azione" value="scollega" />
+                  <input type="hidden" name="id" value={d.id} />
+                  <button class="link" type="submit" aria-label={`Scollega ${d.nome}, entrato ${quandoDetto(d.creataIl).toLowerCase()}`}>Scollega</button>
+                </form>
+              )}
+            </li>
+          ))}
+        </ul>
+        {tutti.length > 2 && (
+          <form method="post" action="/admin/account/">
+            <input type="hidden" name="azione" value="scollega-altri" />
+            <button class="bottone secondo" type="submit">{tutti.length > 5 ? `Scollega tutti gli altri ${String(tutti.length - 1)}` : 'Scollega tutti gli altri'}</button>
+          </form>
+        )}
+      </section>
+    </div>
   </div>
 </Pannello>
+
+<script>
+  import '../../scripts/pannello/account';
+</script>

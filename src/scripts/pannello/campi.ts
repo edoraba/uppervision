@@ -24,6 +24,32 @@ for (const zona of document.querySelectorAll<HTMLElement>('[data-file]')) {
   for (const t of ['dragleave', 'drop']) campo.addEventListener(t, () => zona.classList.remove('sopra'));
 }
 
+// una password si può rileggere mentre la si scrive
+const icona = (nome: string) => document.querySelector<HTMLTemplateElement>(`template[data-icona-menu="${nome}"]`)?.content.cloneNode(true) ?? '';
+for (const campo of document.querySelectorAll<HTMLInputElement>('input[type="password"]')) {
+  const zona = document.createElement('span');
+  zona.className = 'con-occhio';
+  campo.replaceWith(zona);
+  const b = document.createElement('button');
+  b.type = 'button';
+  const segna = () => {
+    const chiaro = campo.type === 'text';
+    b.setAttribute('aria-label', chiaro ? 'Nascondi la password' : 'Mostra la password');
+    b.replaceChildren(icona(chiaro ? 'occhio-chiuso' : 'occhio'));
+  };
+  b.addEventListener('click', () => {
+    campo.type = campo.type === 'password' ? 'text' : 'password';
+    segna();
+  });
+  // torna nascosta prima di partire: così il browser la riconosce e propone di salvarla
+  campo.form?.addEventListener('submit', () => {
+    campo.type = 'password';
+    segna();
+  });
+  segna();
+  zona.append(campo, b);
+}
+
 // valori proposti per un campo di testo: un clic lo riempie
 for (const gruppo of document.querySelectorAll<HTMLElement>('[data-proposte]')) {
   const campo = document.getElementById(gruppo.dataset.proposte ?? '') as HTMLInputElement | null;

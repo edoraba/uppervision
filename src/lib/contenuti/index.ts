@@ -52,7 +52,7 @@ const fotoWix = (id: string, misura: MisuraFoto, quante: number) => {
 };
 let delCodice: Lavoro[] | null = null;
 function lavoriDelCodice(): Lavoro[] {
-  delCodice ??= LAVORI.map((l) => {
+  delCodice ??= LAVORI.filter((l) => !l.archiviato).map((l) => {
     const r = RACCONTI[l.slug];
     if (!r) return l;
     return { ...l, anno: r.anno, seoDescrizione: r.seoDescrizione, corpo: inHtml(r.corpo, fotoWix) || null };

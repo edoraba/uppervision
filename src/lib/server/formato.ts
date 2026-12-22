@@ -35,3 +35,10 @@ export const giorno = (d: Date) => {
 };
 const ORA = new Intl.DateTimeFormat('it-IT', { timeZone: 'Europe/Rome', hour: '2-digit', minute: '2-digit' });
 export const ora = (d: Date) => ORA.format(d);
+
+const SOLO_GIORNO = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Rome' });
+/** "Oggi, 12:06", "Ieri, 18:02", poi la data: per quello che è appena successo. */
+export const quandoDetto = (d: Date, adesso = new Date()): string => {
+  const giorni = (Date.parse(SOLO_GIORNO.format(adesso)) - Date.parse(SOLO_GIORNO.format(d))) / 86_400_000;
+  return giorni === 0 ? `Oggi, ${ora(d)}` : giorni === 1 ? `Ieri, ${ora(d)}` : giorni < 300 ? quandoBreve(d) : quando(d);
+};

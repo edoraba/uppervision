@@ -94,7 +94,7 @@ da un **mini CMS** (testi, foto, video, lavori): il CMS si progetta dopo, ma la 
   [docs/CMS.md](docs/CMS.md)): lavori in bozza e pubblicati con anteprima,
   versioni e archivio, editor nostro su Tiptap (`src/scripts/pannello/editor/`,
   testo salvato come documento JSON e reso in HTML da
-  `src/lib/corpo/documento.ts`), i 12 lavori di partenza. Home,
+  `src/lib/corpo/documento.ts`), i lavori di partenza. Home,
   lavori, servizi, settori e sitemap sono **on demand** e leggono da
   `src/lib/contenuti` (dati di `src/dati/` senza `DATABASE_URL`). La pagina di un
   lavoro è `src/components/lavoro/Pagina.astro`, la stessa dell'anteprima.
@@ -150,11 +150,18 @@ da un **mini CMS** (testi, foto, video, lavori): il CMS si progetta dopo, ma la 
   subito, scheda con punto di fuoco e pagina vera accanto. Una foto non ha
   bozza: salvata, vale subito. Regole in [docs/CMS.md](docs/CMS.md), "Le foto".
 - **Dashboard da consegna** (22-12-2026): niente etichette "di prova",
-  importazioni o parole da tecnico in quello che il cliente legge. I dodici
-  lavori hanno un racconto completo in `src/dati/racconti.ts`, **scritto da
-  noi e da confermare prima della produzione**: la dashboard non lo segnala.
+  importazioni o parole da tecnico in quello che il cliente legge. I racconti
+  dei lavori stanno in `src/dati/racconti.ts`, **scritti da noi e da
+  confermare prima della produzione**: la dashboard non lo segnala.
   Nel database li porta `SEMINA_LAVORI` ([docs/CMS.md](docs/CMS.md),
   "Contenuti di partenza").
+- **Solo i lavori ricchi** (22-12-2026): sette sul sito, cinque in archivio con
+  il loro contenuto (`archiviato` in `src/dati/catalogo.ts`), finché non
+  arrivano altre foto. La foto del piede non è più un link: il suo lavoro può
+  essere in archivio.
+- **Riepilogo, Backup, Registro e Account rifatti** (22-12-2026): regole in
+  [docs/CMS.md](docs/CMS.md), "Contenuti di partenza". Prima di un ripristino
+  si salva da sola una copia di com'è adesso.
 
 ## Prossimi passi (ripresa dopo il 10-12-2026)
 
@@ -241,7 +248,7 @@ chiuso ai motori. Nessun `.env` committato, mai: il `.gitignore` lo blocca.
 | `BACKUP_KEY` | runtime: 32 byte, cifra i backup. **Va tenuta anche fuori da Envergo**: senza, i backup non si aprono |
 | `BACKUP_AUTOMATICO` | runtime: `1` accende il backup quotidiano; lo mette `deploy/database.sh` |
 | `R2_ENDPOINT`, `R2_BUCKET`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` | runtime: foto e backup su R2. Senza tutte e quattro, su disco (`MEDIA_DIR`) |
-| `SEMINA_LAVORI` | runtime, facoltativa: `1` scrive i dodici lavori in un database vuoto; `riscrivi` li rimette **coprendo le modifiche fatte dalla dashboard** |
+| `SEMINA_LAVORI` | runtime, facoltativa: `1` scrive i lavori di partenza in un database vuoto (cinque già in archivio); `riscrivi` li rimette **coprendo le modifiche fatte dalla dashboard** |
 | `CF_ZONE_ID`, `CF_API_TOKEN` | runtime, facoltative: svuotano la cache di Cloudflare dopo una pubblicazione (token con il solo "Cache Purge"). Servono in produzione |
 
 I valori di prova per il pannello in locale stanno in `.env.example` (solo

@@ -422,7 +422,7 @@ drone in primo piano, numerazioni decorative dove non c'è una sequenza
 ## Contenuti segnaposto
 
 Da confermare o sostituire con il cliente (docs/CMS.md, "Contenuti di
-partenza"): i dodici lavori in `src/dati/catalogo.ts` e `racconti.ts`, i tre settori nuovi, i testi del
+partenza"): i lavori in `src/dati/catalogo.ts` e `racconti.ts`, i tre settori nuovi, i testi del
 metodo, l'elenco clienti dello Studio, le credenziali (ENAC, Ordine degli
 architetti) e le foto, che arrivano ancora dal CDN di Wix. In
 `src/dati/pagine.ts`: consegne, fasi, formati e domande dei servizi, problema

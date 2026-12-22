@@ -209,7 +209,7 @@ export async function eliminaBackup(id: string): Promise<boolean> {
   const voce = righe[0];
   if (!voce) return false;
 
-  return cancellaFile({ ...voce, nota: 'File cancellato a mano dal pannello.' });
+  return cancellaFile({ ...voce, nota: 'File cancellato a mano dalla dashboard.' });
 }
 
 /**
