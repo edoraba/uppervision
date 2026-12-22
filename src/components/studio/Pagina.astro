@@ -1,0 +1,200 @@
+---
+/**
+ * La pagina Studio, la stessa per il sito e per l'anteprima della dashboard.
+ *
+ * Studio (template "Studio" di docs/PAGINE.md): chi siamo e la differenza,
+ * il metodo, chi c'è, gli strumenti, i clienti.
+ *
+ * Mancano dal cliente, e non si inventano: i modelli dei droni, gli
+ * attestati ENAC/EASA e l'iscrizione all'Ordine dello studio. Il blocco
+ * delle certificazioni entra quando arrivano.
+ *
+ * La differenza è un palco fermo in quattro tempi e i luoghi un campo di
+ * provini che si allargano salendo (src/scripts/studio.ts): senza movimento
+ * restano frase, tre immagini in riga e colonne, e una griglia di provini.
+ *
+ * Su richiesta (fase 3 del CMS): metodo, strumenti, clienti e squadra si
+ * cambiano dalla dashboard e la pagina li legge alla visita, in cache come
+ * le altre. La squadra esce solo se c'è almeno una persona visibile.
+ */
+import Base from '../../layouts/Base.astro';
+import Capo from '../pagine/Capo.astro';
+import Richiesta from '../pagine/Richiesta.astro';
+import Squadra from '../pagine/Squadra.astro';
+import { STUDIO, clienti, due, lavori, metodo, percorso, servizi, settori, squadra, strumenti, type Strumento } from '../../lib/contenuti';
+import { segna as segni } from '../../lib/segna';
+import { altDi, misure, sorgenti, stileFuoco, type ChiaveFoto } from '../../dati/foto';
+import '../../styles/lavoro.css';
+import '../../styles/pagine.css';
+
+interface Props {
+  strumenti?: readonly Strumento[];
+  clienti?: readonly string[];
+  /** l'anteprima del pannello: una fascia dice che non è ancora sul sito */
+  anteprima?: { indietro: string; stato: string; vivo?: boolean } | null;
+}
+const { strumenti: STRUMENTI = strumenti(), clienti: CLIENTI = clienti(), anteprima = null } = Astro.props;
+const segna = segni(anteprima?.vivo);
+const anni = new Date().getFullYear() - STUDIO.fondazione;
+const SQUADRA = squadra();
+// la differenza: la ripresa spettacolare, poi lo stesso fiume letto tre volte
+const SPETTACOLO = sorgenti('gommoni');
+const TRE: { foto: ChiaveFoto; nome: string }[] = [
+  { foto: 'cava', nome: 'La foto' },
+  { foto: 'fiumeOrto', nome: 'L’ortofoto' },
+  { foto: 'restituzione', nome: 'Il disegno' },
+];
+// i luoghi: righe di provini dei lavori. Le tre caselle centrali di ogni riga
+// tengono i lavori veri, una volta sola e come link; il resto sono doppioni
+// (aria-hidden, fuori dal tab) che riempiono la riga quando si allarga.
+const LAVORI = await lavori();
+const RIGHE = 5;
+const PER_RIGA = 7;
+const CENTRO = [2, 3, 4];
+const luoghi = LAVORI.length >= 4
+  ? Array.from({ length: RIGHE }, (_, r) => Array.from({ length: PER_RIGA }, (_, c) => {
+      const k = r * CENTRO.length + CENTRO.indexOf(c);
+      const vero = CENTRO.includes(c) && k < LAVORI.length;
+      return { lavoro: LAVORI[vero ? k : (r * 5 + c * 3 + 1) % LAVORI.length]!, vero };
+    }))
+  : [];
+const sito = Astro.site ?? new URL('http://localhost:4321');
+const dati = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'AboutPage',
+    name: 'Studio',
+    url: new URL(percorso.studio, sito).href,
+    about: {
+      '@type': 'ProfessionalService',
+      name: STUDIO.nome,
+      foundingDate: String(STUDIO.fondazione),
+      founder: { '@type': 'Person', name: STUDIO.fondatore, jobTitle: 'Architetto' },
+      ...(SQUADRA.length ? { employee: SQUADRA.map((p) => ({ '@type': 'Person', name: p.nome, jobTitle: p.ruolo })) } : {}),
+      address: { '@type': 'PostalAddress', streetAddress: STUDIO.sede.via, addressLocality: STUDIO.sede.citta, addressRegion: STUDIO.sede.provincia, addressCountry: STUDIO.sede.paese },
+    },
+  },
+];
+---
+<Base
+  noindex={Boolean(anteprima)} quieto={Boolean(anteprima?.vivo)}
+  titolo="Studio: architetti che volano"
+  descrizione="Uppervision, Torino, dal 2010: architetti e piloti di droni che guardano edifici, cantieri e paesaggi dall'alto. Chi siamo, metodo e strumenti."
+  datiStrutturati={dati}
+>
+  {anteprima && !anteprima.vivo && (
+    <div class="l-anteprima" role="status">
+      <p><strong>Anteprima</strong> {anteprima.stato}</p>
+      <a href={anteprima.indietro}>Torna alla dashboard</a>
+    </div>
+  )}
+  <Capo
+    percorso={[{ titolo: 'Studio' }]}
+    titolo="Architetti <em>che volano</em>."
+    apertura="Il drone lo sanno far volare in tanti. Noi partiamo da come si disegna un luogo: è questo che cambia l’inquadratura, la quota e la misura."
+    dati={[
+      { dt: 'Dal', dd: `${STUDIO.fondazione}, ${STUDIO.sede.citta}` },
+      { dt: 'Fondatore', dd: `${STUDIO.fondatore}, architetto` },
+      { dt: 'Squadra', dd: 'Architetti e piloti SAPR' },
+    ]}
+    foto="villa"
+  />
+
+  <section class="p-blocco p-differenza griglia" aria-labelledby="differenza-titolo" data-differenza>
+    <div class="p-dif-palco" data-dif-palco>
+      <h2 class="etichetta" id="differenza-titolo">La differenza</h2>
+      <figure class="p-dif-spettacolo" aria-hidden="true">
+        <img src={SPETTACOLO.src} srcset={SPETTACOLO.srcset} sizes="100vw" alt="" {...misure('gommoni')} style={stileFuoco('gommoni')} loading="lazy" decoding="async" />
+      </figure>
+      <p class="p-frase"><span class="p-dif-f1" data-dif-f1>Un videomaker cerca la ripresa spettacolare.</span> <span class="p-dif-f2" data-dif-f2>Un architetto cerca quella che spiega il luogo.</span></p>
+      <i class="p-dif-fessura" data-dif-fessura aria-hidden="true"></i>
+      <div class="p-dif-tre" data-dif-tre>
+        <p class="etichetta" id="tre-titolo">Lo stesso fiume</p>
+        <ul aria-labelledby="tre-titolo">
+          {TRE.map((t) => {
+            const f = sorgenti(t.foto, 1600);
+            return (
+              <li>
+                <figure>
+                  <span class="f"><img src={f.src} srcset={f.srcset} sizes="(min-width: 821px) 28vw, 70vw" alt={altDi(t.foto)} {...misure(t.foto)} style={stileFuoco(t.foto)} loading="lazy" decoding="async" /></span>
+                  <figcaption>{t.nome}</figcaption>
+                </figure>
+              </li>
+            );
+          })}
+        </ul>
+      </div>
+      <div class="p-due">
+        <p>{STUDIO.nome} nasce a {STUDIO.sede.citta} nel {STUDIO.fondazione} dallo studio di {STUDIO.fondatore}. Da allora la squadra è fatta di architetti che sono anche piloti: chi progetta il volo è la stessa persona che saprebbe disegnare l’edificio che sta guardando.</p>
+        <p>Per questo un film parte da un sopralluogo, una fotografia tiene le verticali dritte e un rilievo arriva con piante e sezioni come le fareste voi. Lo stesso occhio vale per una barca in navigazione e per la copertura di un capannone.</p>
+      </div>
+    </div>
+    <dl class="p-numeri">
+      <div><dt>Anni di lavoro</dt><dd>{anni}</dd></div>
+      <div><dt>Servizi</dt><dd>{servizi().length}</dd></div>
+      <div><dt>Settori</dt><dd>{settori().length}</dd></div>
+    </dl>
+  </section>
+
+  {luoghi.length > 0 && (
+    <section class="p-blocco p-luoghi griglia" aria-labelledby="luoghi-titolo" data-luoghi>
+      <h2 class="etichetta" id="luoghi-titolo">Luoghi</h2>
+      <p class="p-frase">Case, fiumi, cantieri e barche: <em>ogni luogo visto da vicino</em>.</p>
+      <a class="vedi p-tutti" href={percorso.lavori}>Tutti i lavori</a>
+      <div class="lg-campo" data-lg-campo>
+        {luoghi.map((riga) => (
+          <div class={`lg-riga${riga.some((v) => v.vero) ? '' : ' lg-doppia'}`} data-lg-riga>
+            {riga.map(({ lavoro: l, vero }) => {
+              const f = sorgenti(l.foto, 1200);
+              return (
+                <a class={`lg-voce${vero ? ' lg-vera' : ''}`} href={percorso.lavoro(l.slug)} aria-hidden={vero ? undefined : 'true'} tabindex={vero ? undefined : -1}>
+                  <span class="lg-foto"><img src={f.src} srcset={f.srcset} sizes="(min-width: 821px) 40vw, 80vw" alt="" {...misure(l.foto)} style={stileFuoco(l.foto)} loading="lazy" decoding="async" /></span>
+                  <span class="lg-info"><span>{l.titolo}</span>{l.anno && <span>{l.anno}</span>}</span>
+                </a>
+              );
+            })}
+          </div>
+        ))}
+      </div>
+    </section>
+  )}
+
+  <section class="p-blocco griglia" aria-labelledby="metodo-titolo">
+    <h2 class="etichetta" id="metodo-titolo">Metodo</h2>
+    <ol class="p-fasi">
+      {metodo().fasi.map((f, i) => (
+        <li>
+          <span class="n">{due(i + 1)}</span>
+          <h3>{f.titolo}</h3>
+          <p>{f.testo}</p>
+        </li>
+      ))}
+    </ol>
+  </section>
+
+  {SQUADRA.length > 0 && <Squadra persone={SQUADRA} />}
+
+  <section class="p-blocco griglia" aria-labelledby="strumenti-titolo">
+    <h2 class="etichetta" id="strumenti-titolo">Strumenti</h2>
+    <ul class="p-strumenti">
+      {STRUMENTI.map((s) => <li><h3 {...segna('strumenti_titolo')}>{s.titolo}</h3><p {...segna('strumenti_testo')}>{s.testo}</p></li>)}
+    </ul>
+  </section>
+
+  {CLIENTI.length > 0 && (
+    <section class="p-blocco griglia" aria-labelledby="clienti-titolo">
+      <h2 class="etichetta" id="clienti-titolo">Clienti</h2>
+      <ul class="p-clienti" {...segna('clienti')}>{CLIENTI.map((c) => <li>{c}</li>)}</ul>
+      <a class="vedi p-tutti" href={percorso.lavori}>Tutti i lavori</a>
+    </section>
+  )}
+
+  <Richiesta frase="Avete un luogo <em>da guardare</em>? Partiamo da lì." href={percorso.contatti} />
+</Base>
+
+<script>
+  // prima i palchi fermi dello Studio, poi gli effetti di pagina che stanno sotto
+  import '../../scripts/studio';
+  import '../../scripts/lavoro';
+  import '../../scripts/squadra';
+</script>

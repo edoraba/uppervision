@@ -6,6 +6,7 @@
  * sale lettera per lettera mentre l'otturatore si riapre.
  */
 import { sorgenti, type Foto, altDi, misure, stileFuoco } from '../../dati/foto';
+import { segna as segni, type Segna } from '../../lib/segna';
 
 interface Props {
   /** Il percorso sopra il titolo: voci con o senza link. */
@@ -15,8 +16,10 @@ interface Props {
   apertura?: string;
   dati?: { dt: string; dd: string; href?: string }[];
   foto?: Foto;
+  /** nell'anteprima della dashboard: di quale campo sono apertura e foto */
+  segna?: Segna;
 }
-const { percorso, titolo, apertura, dati = [], foto } = Astro.props;
+const { percorso, titolo, apertura, dati = [], foto, segna = segni(false) } = Astro.props;
 const f = foto ? sorgenti(foto) : null;
 ---
 <section class="l-capo p-capo griglia">
@@ -31,10 +34,10 @@ const f = foto ? sorgenti(foto) : null;
       {dati.map((d) => <div data-l-entra><dt>{d.dt}</dt><dd>{d.href ? <a class="servizio-link" href={d.href}>{d.dd}</a> : d.dd}</dd></div>)}
     </dl>
   )}
-  {apertura && <p class="p-apertura" data-l-entra>{apertura}</p>}
+  {apertura && <p class="p-apertura" data-l-entra {...segna('apertura')}>{apertura}</p>}
 </section>
 {f && foto && (
-  <figure class="l-foto" data-l-foto>
+  <figure class="l-foto" data-l-foto {...segna('foto')}>
     <img src={f.src} srcset={f.srcset} sizes="100vw" alt={altDi(foto)} {...misure(foto)} style={stileFuoco(foto)} fetchpriority="high" decoding="async" />
   </figure>
 )}

@@ -2,10 +2,12 @@
 /**
  * La scheda di una voce a struttura fissa (fase 3, docs/CMS.md): la pagina di
  * un servizio o di un settore, il metodo, strumenti e clienti. Una sola rotta
- * per tutte: cambia il modulo, non il modo di salvare.
+ * per tutte: cambia il modulo, non il modo di salvare (bozza, anteprima,
+ * pubblica, come i lavori).
  *
- * Servizi e settori: bozza, anteprima, pubblica, come i lavori. Metodo e
- * studio non hanno una pagina loro da guardare prima: salvare li pubblica.
+ * Il modulo segue la pagina (22-12-2026): un capitolo per ogni pezzo, nello
+ * stesso ordine e con lo stesso nome che ha sul sito, e i testi grandi scritti
+ * grandi. Un clic su un testo dell'anteprima porta al suo campo.
  */
 export const prerender = false;
 
@@ -14,10 +16,16 @@ import Selettore from '../../../components/pannello/Selettore.astro';
 import Banco from '../../../components/pannello/Banco.astro';
 import SceltaFoto from '../../../components/pannello/SceltaFoto.astro';
 import Righe from '../../../components/pannello/Righe.astro';
+import Capitolo from '../../../components/pannello/Capitolo.astro';
+import Capitoli from '../../../components/pannello/Capitoli.astro';
+import Etichette from '../../../components/pannello/Etichette.astro';
 import Versioni from '../../../components/pannello/Versioni.astro';
 import { SERVIZI, SETTORI } from '../../../dati/catalogo';
 import { METODO } from '../../../dati/pagine';
-import { nomeServizio, percorso } from '../../../lib/contenuti';
+import { sorgenti, stileFuoco } from '../../../dati/foto';
+import { nomeServizio, percorso, titoloServizio } from '../../../lib/contenuti';
+import { metaServizio, metaSettore } from '../../../lib/meta';
+import { titoloCompleto } from '../../../lib/seo';
 import { SITO_IN_RITARDO, type EsitoSvuotamento } from '../../../lib/server/cache';
 import { VOCI, type DatiMetodo, type DatiServizio, type DatiSettore, type DatiStudio } from '../../../lib/server/contenuti/dati';
 import { ErroreContenuti, leggiVoce, revisioniVoce, riprendiVersione, salvaVoce } from '../../../lib/server/contenuti/deposito';
@@ -34,7 +42,6 @@ const v = VOCI.find((x) => {
 if (!v) return Astro.rewrite('/admin/non-trovato/');
 
 const qui = `/admin/testi/${percorsoVoce}/`;
-const conBozza = v.tipo === 'servizio' || v.tipo === 'settore';
 const cache = (e: EsitoSvuotamento | null) => (!e || e.spento || e.ok ? '' : '&cache=errore');
 
 let errore: string | null = null;
@@ -47,14 +54,13 @@ if (Astro.request.method === 'POST') {
   try {
     if (azione === 'salva' || azione === 'pubblica') {
       inviati = leggiModuloVoce(v, modulo);
-      // metodo e studio: salvare è pubblicare
-      const pubblica = azione === 'pubblica' || !conBozza;
+      const pubblica = azione === 'pubblica';
       const e = await salvaVoce(v, inviati, pubblica, ipHash);
       return Astro.redirect(`${qui}?${pubblica ? 'pubblicato' : 'salvato'}=1${cache(e)}`, 303);
     }
     if (azione === 'revisione') {
-      const e = await riprendiVersione(v, testo(modulo, 'revisione', 40), ipHash);
-      return Astro.redirect(`${qui}?revisione=1${cache(e)}`, 303);
+      await riprendiVersione(v, testo(modulo, 'revisione', 40), ipHash);
+      return Astro.redirect(`${qui}?revisione=1`, 303);
     }
   } catch (e) {
     if (!(e instanceof ErroreContenuti)) throw e;
@@ -65,7 +71,7 @@ if (Astro.request.method === 'POST') {
 const stato = await leggiVoce(v);
 // dopo un errore si rimostra quello che era stato scritto, non la versione salvata
 const d = inviati ?? stato.bozza;
-const modifiche = conBozza && !stato.daPartenza && JSON.stringify(stato.bozza) !== JSON.stringify(stato.pubblicato);
+const modifiche = !stato.daPartenza && JSON.stringify(stato.bozza) !== JSON.stringify(stato.pubblicato);
 const revisioni = await revisioniVoce(v);
 const q = Astro.url.searchParams;
 const salvato = errore
@@ -86,207 +92,208 @@ const FASI = ['Sopralluogo', 'Piano di volo', 'Ripresa e rilievo', 'Consegna'];
 const sezioni = v.tipo === 'servizio' ? 'Servizi' : v.tipo === 'settore' ? 'Settori' : 'Studio';
 const dove =
   v.tipo === 'servizio' ? percorso.servizio(v.slug) : v.tipo === 'settore' ? percorso.settore(v.slug) : v.tipo === 'metodo' ? percorso.home : percorso.studio;
+
+// i pezzi della pagina, nell'ordine in cui escono
+const GOOGLE = { id: 'google', titolo: 'Su Google' };
+const capitoli = {
+  servizio: [
+    { id: 'apertura', titolo: 'Apertura' },
+    { id: 'foto', titolo: 'Foto' },
+    { id: 'consegne', titolo: 'Cosa consegniamo' },
+    { id: 'fasi', titolo: 'Come lavoriamo' },
+    { id: 'settori', titolo: 'Dove si usa' },
+    { id: 'domande', titolo: 'Domande frequenti' },
+    { id: 'elenchi', titolo: 'In home' },
+    GOOGLE,
+  ],
+  settore: [{ id: 'foto', titolo: 'Titolo e foto' }, { id: 'punto', titolo: 'Il punto' }, { id: 'servizi', titolo: 'Cosa serve' }, GOOGLE],
+  metodo: [...FASI.map((f, i) => ({ id: `fase-${String(i + 1)}`, titolo: me.fasi?.[i]?.titolo || f })), { id: 'consegne', titolo: 'Cosa consegniamo' }],
+  studio: [{ id: 'strumenti', titolo: 'Strumenti' }, { id: 'clienti', titolo: 'Clienti' }],
+}[v.tipo];
+
+// che cosa esce su Google con i campi vuoti: gli stessi testi della pagina
+const auto =
+  v.tipo === 'servizio' ? metaServizio({}, { ...v.servizio, descrizione: '{descrizione}' }) : v.tipo === 'settore' ? metaSettore({}, v.settore) : null;
 ---
 <Pannello titolo={v.titolo} sezione="testi">
   <Banco
     titolo={v.titolo}
     indietro={{ href: '/admin/testi/', testo: `Testi, ${sezioni}` }}
     modulo="modulo-testi"
-    schede={conBozza ? [{ id: 'contenuto', nome: 'Contenuto' }, { id: 'ricerca', nome: 'Ricerca' }] : [{ id: 'contenuto', nome: 'Contenuto' }]}
+    schede={[{ id: 'contenuto', nome: 'Contenuto' }]}
     salvato={salvato}
-    conBozza={conBozza}
-    indirizzo={dove}
-    sulSito={dove}
+    indirizzo={v.tipo === 'metodo' ? 'La sezione Metodo della home' : dove}
+    sulSito={v.tipo === 'metodo' ? `${dove}#metodo` : dove}
   >
     <Fragment slot="segni">
       {stato.daPartenza || stato.pubblicato ? <span class="stato pubblicato">Pubblicato</span> : <span class="stato bozza">Bozza</span>}
       {modifiche && <span class="stato modifiche">Modifiche da pubblicare</span>}
     </Fragment>
     <Fragment slot="avvisi">
-      {q.has('revisione') && <p class="avviso ok" role="status">{conBozza ? 'La versione scelta è tornata nella bozza. Controlla e pubblica se va bene.' : 'La versione scelta è tornata sul sito.'}</p>}
+      {q.has('revisione') && <p class="avviso ok" role="status">La versione scelta è tornata nella bozza. Controlla e pubblica se va bene.</p>}
       {q.get('cache') === 'errore' && <p class="avviso info" role="status">Salvato. {SITO_IN_RITARDO}</p>}
       {errore && <p class="avviso errore" role="alert">{errore}</p>}
-      {!conBozza && <p class="avviso info">Salvare mette subito sul sito. Se serve tornare indietro, ogni versione di prima resta in Versioni.</p>}
     </Fragment>
 
-    <form method="post" id="modulo-testi" data-modulo-testi data-vivo={v.chiave}>
+    <form method="post" id="modulo-testi" class="pagina-testi" data-modulo-testi data-vivo={v.chiave}>
+      <Capitoli capitoli={capitoli} />
       <div class="scheda" data-scheda="contenuto">
         {v.tipo === 'servizio' && (
           <Fragment>
-            <section class="riquadro">
-              <h2>In apertura</h2>
-              <p class="nota">Il nome ({nomeServizio(v.servizio)}) e la riga breve ("{v.servizio.breve}") stanno nel menu di ogni pagina e non si cambiano da qui.</p>
-              <div class="campo">
-                <label for="apertura">Frase d’apertura</label>
-                <textarea id="apertura" name="apertura" maxlength="400" rows="3" required>{sv.apertura}</textarea>
-                <small>Sotto il titolo della pagina, grande.</small>
+            <Capitolo id="apertura" titolo="Apertura" nota="Il titolo sta nel menu di ogni pagina e resta questo. La frase sotto si cambia.">
+              <p class="titolo-pagina" set:html={titoloServizio(v.servizio)} />
+              <div class="campo grande">
+                <label class="nascosto" for="apertura">Frase d’apertura</label>
+                <textarea id="apertura" name="apertura" maxlength="400" rows="3" required data-ideale="25-60" data-unita="parole" placeholder="Che cosa fate, dove e per chi.">{sv.apertura}</textarea>
               </div>
-              <div class="campo">
-                <label for="descrizione">Descrizione</label>
-                <textarea id="descrizione" name="descrizione" maxlength="240" rows="2" required>{sv.descrizione}</textarea>
-                <small>In home, nell’elenco dei servizi e per i motori di ricerca. Una o due righe.</small>
-              </div>
-            </section>
-            <section class="riquadro">
-              <h2>Cosa consegniamo</h2>
+            </Capitolo>
+            <Capitolo id="foto" titolo="Foto" nota="A tutta larghezza sotto l’apertura. È la stessa in home e nell’elenco dei servizi.">
+              <SceltaFoto nome="foto" valore={sv.foto} titolo="Foto della pagina" predefinita={v.servizio.foto} />
+            </Capitolo>
+            <Capitolo id="consegne" titolo="Cosa consegniamo" nota="Che cosa riceve chi vi chiama: il nome e, sotto, a cosa serve.">
               <Righe nome="consegne" riga="consegna" aggiungi="Aggiungi una consegna" massimo={6} valori={sv.consegne}
-                campi={[{ chiave: 'titolo', etichetta: 'Cosa', max: 80 }, { chiave: 'nota', etichetta: 'A cosa serve', tipo: 'textarea', max: 240 }]} />
-            </section>
-            <section class="riquadro">
-              <h2>Formati di consegna</h2>
-              <div class="campo">
-                <label for="formati">Un formato per riga</label>
-                <textarea id="formati" name="formati" rows="4" placeholder={'GeoTIFF\nDWG e DXF'}>{sv.formati.join('\n')}</textarea>
-                <small>Contano nei servizi di rilievo. Vuoto: il blocco non esce.</small>
+                campi={[{ chiave: 'titolo', etichetta: 'Che cosa', max: 80 }, { chiave: 'nota', etichetta: 'A cosa serve', tipo: 'textarea', max: 240 }]} />
+              <div class="sotto-capitolo">
+                <h3>Formati dei file</h3>
+                <p class="nota">Per i servizi di rilievo. Senza formati questa parte non esce.</p>
+                <Etichette nome="formati" titolo="Formati dei file" valori={sv.formati} massimo={12} lungo={24} voce="un formato" esempio="DWG" />
               </div>
-            </section>
-            <section class="riquadro">
-              <h2>Come lavoriamo</h2>
-              <p class="nota">Le quattro fasi del metodo, raccontate per questo servizio.</p>
-              {FASI.map((f, i) => (
-                <div class="campo">
-                  <label for={`fase_${i + 1}`}>{i + 1}. {f}</label>
-                  <textarea id={`fase_${i + 1}`} name={`fase_${i + 1}`} maxlength="240" rows="2" required>{sv.fasi[i] ?? ''}</textarea>
-                </div>
-              ))}
-            </section>
-            <section class="riquadro">
-              <h2>Dove si usa</h2>
-              <p class="nota">I settori in cui il servizio serve di più, nell’ordine dell’elenco.</p>
-              <div class="spunte">
-                {SETTORI.map((s) => <label class="spunta"><input type="checkbox" name="settori" value={s.slug} checked={sv.settori.includes(s.slug)} /> {s.titolo}</label>)}
+            </Capitolo>
+            <Capitolo id="fasi" titolo="Come lavoriamo" nota="Le quattro fasi hanno lo stesso nome in ogni servizio: qui si racconta che cosa succede in questo.">
+              <ol class="passaggi">
+                {FASI.map((f, i) => (
+                  <li>
+                    <span class="n" aria-hidden="true">{i + 1}</span>
+                    <label for={`fase_${i + 1}`}>{f}</label>
+                    <div class="campo"><textarea id={`fase_${i + 1}`} name={`fase_${i + 1}`} maxlength="240" rows="2" required>{sv.fasi[i] ?? ''}</textarea></div>
+                  </li>
+                ))}
+              </ol>
+            </Capitolo>
+            <Capitolo id="settori" titolo="Dove si usa" nota="I settori a cui serve di più. Ognuno diventa un link alla sua pagina.">
+              <div class="scelte-carte">
+                {SETTORI.map((s) => (
+                  <label>
+                    <input type="checkbox" name="settori" value={s.slug} checked={sv.settori.includes(s.slug)} />
+                    <img src={sorgenti(s.foto, 480).src} style={stileFuoco(s.foto)} alt="" width="56" height="42" loading="lazy" />
+                    <span>{s.titolo}</span>
+                  </label>
+                ))}
               </div>
-            </section>
-            <section class="riquadro">
-              <h2>Domande frequenti</h2>
-              <p class="nota">Escono in pagina e nei risultati di Google. Meglio poche e vere.</p>
+            </Capitolo>
+            <Capitolo id="domande" titolo="Domande frequenti" nota="Quelle che vi fanno al telefono. Escono anche su Google: meglio poche e vere.">
               <Righe nome="domande" riga="domanda" aggiungi="Aggiungi una domanda" massimo={10} valori={sv.domande}
-                campi={[{ chiave: 'd', etichetta: 'Domanda', max: 160 }, { chiave: 'r', etichetta: 'Risposta', tipo: 'textarea', max: 600, righe: 3 }]} />
-            </section>
+                campi={[{ chiave: 'd', etichetta: 'Domanda', max: 160 }, { chiave: 'r', etichetta: 'Risposta', tipo: 'textarea', max: 600, righe: 2 }]} />
+            </Capitolo>
+            <Capitolo id="elenchi" titolo="In home" nota="La frase che presenta il servizio in home e nella pagina Servizi. In questa pagina non si vede.">
+              <div class="campo">
+                <label class="nascosto" for="descrizione">Frase per la home e la pagina Servizi</label>
+                <textarea id="descrizione" name="descrizione" maxlength="240" rows="2" required>{sv.descrizione}</textarea>
+              </div>
+            </Capitolo>
           </Fragment>
         )}
 
         {v.tipo === 'settore' && (
           <Fragment>
-            <section class="riquadro">
-              <h2>Il punto</h2>
-              <p class="nota">Il nome ({v.settore.titolo}) e la riga breve ("{v.settore.breve}") stanno nel menu di ogni pagina e non si cambiano da qui.</p>
-              <div class="campo">
-                <label for="problema">Il problema di chi lavora in questo settore</label>
-                <textarea id="problema" name="problema" maxlength="400" rows="4" required>{st.problema}</textarea>
+            <Capitolo id="foto" titolo="Titolo e foto" nota="La foto esce a tutta larghezza in cima alla pagina. È la stessa in home e nell’elenco dei settori.">
+              <p class="titolo-pagina">{v.settore.titolo}</p>
+              <p class="nota">Il titolo e la riga sotto, "{v.settore.breve}", stanno nel menu di ogni pagina e restano questi.</p>
+              <SceltaFoto nome="foto" valore={st.foto} titolo="Foto della pagina" predefinita={v.settore.foto} />
+            </Capitolo>
+            <Capitolo id="punto" titolo="Il punto" nota="Il problema di chi lavora in questo settore, scritto grande sotto la foto.">
+              <div class="campo grande">
+                <label class="nascosto" for="problema">Il problema di chi lavora in questo settore</label>
+                <textarea id="problema" name="problema" maxlength="400" rows="4" required data-ideale="25-60" data-unita="parole">{st.problema}</textarea>
               </div>
-            </section>
-            <section class="riquadro">
-              <h2>Cosa serve</h2>
-              <p class="nota">I servizi che servono a questo settore, e perché.</p>
+            </Capitolo>
+            <Capitolo id="servizi" titolo="Cosa serve" nota="I servizi utili a questo settore, e perché. Ognuno diventa un link alla sua pagina.">
               <Righe nome="servizi" riga="voce" aggiungi="Aggiungi un servizio" massimo={5} valori={st.servizi}
                 campi={[
                   { chiave: 'slug', etichetta: 'Servizio', tipo: 'select', max: 60, opzioni: SERVIZI.map((s) => ({ valore: s.slug, testo: nomeServizio(s) })) },
-                  { chiave: 'perche', etichetta: 'Perché', tipo: 'textarea', max: 240 },
+                  { chiave: 'perche', etichetta: 'Perché serve', tipo: 'textarea', max: 240 },
                 ]} />
-            </section>
+            </Capitolo>
           </Fragment>
         )}
 
         {v.tipo === 'metodo' && (
           <Fragment>
-            <p class="nota">Il metodo esce in home (il quaderno con la foto nel mirino) e nella pagina Studio.</p>
             {me.fasi.map((f, i) => (
-              <section class="riquadro">
-                <h2>Fase {i + 1}</h2>
-                <div class="due-colonne">
-                  <div class="campo">
-                    <label for={`fase_${i + 1}_titolo`}>Titolo</label>
-                    <input id={`fase_${i + 1}_titolo`} name={`fase_${i + 1}_titolo`} value={f.titolo} maxlength="40" required />
-                  </div>
-                  <div class="campo">
-                    <label for={`fase_${i + 1}_dato`}>In breve</label>
-                    <input id={`fase_${i + 1}_dato`} name={`fase_${i + 1}_dato`} value={f.dato} maxlength="60" required />
-                    <small>La riga piccola sotto il testo, in home.</small>
-                  </div>
-                </div>
-                <div class="campo">
-                  <label for={`fase_${i + 1}_testo`}>Testo</label>
-                  <textarea id={`fase_${i + 1}_testo`} name={`fase_${i + 1}_testo`} maxlength="260" rows="2" required>{f.testo}</textarea>
-                </div>
-                <div class="campo">
-                  <span class="etichetta">Foto nel mirino</span>
+              <Capitolo id={`fase-${i + 1}`} titolo={`Fase ${i + 1}`} nota={i === 0 ? 'Il metodo esce in home, con una foto per fase, e nella pagina Studio.' : undefined}>
+                <div class="fase-metodo">
                   <SceltaFoto nome={`fase_${i + 1}_foto`} valore={f.foto} titolo={`Foto della fase ${i + 1}`} predefinita={METODO.fasi[i]!.foto} />
+                  <div class="fase-testi">
+                    <div class="campo riga-titolo">
+                      <label class="nascosto" for={`fase_${i + 1}_titolo`}>Nome della fase {i + 1}</label>
+                      <input id={`fase_${i + 1}_titolo`} name={`fase_${i + 1}_titolo`} value={f.titolo} maxlength="40" required placeholder="Nome della fase" />
+                    </div>
+                    <div class="campo">
+                      <label class="nascosto" for={`fase_${i + 1}_testo`}>Che cosa succede nella fase {i + 1}</label>
+                      <textarea id={`fase_${i + 1}_testo`} name={`fase_${i + 1}_testo`} maxlength="260" rows="3" required placeholder="Che cosa succede">{f.testo}</textarea>
+                    </div>
+                    <div class="campo">
+                      <label for={`fase_${i + 1}_dato`}>In breve <small>(solo in home)</small></label>
+                      <input id={`fase_${i + 1}_dato`} name={`fase_${i + 1}_dato`} value={f.dato} maxlength="60" required />
+                    </div>
+                  </div>
                 </div>
-              </section>
+              </Capitolo>
             ))}
-            <section class="riquadro">
-              <h2>Cosa consegniamo</h2>
+            <Capitolo id="consegne" titolo="Cosa consegniamo" nota="Due elenchi affiancati, in home dopo le fasi.">
               <div class="due-colonne">
                 {me.consegne.map((c, i) => (
                   <div>
-                    <div class="campo">
-                      <label for={`consegne_${i + 1}_per`}>Titolo</label>
-                      <input id={`consegne_${i + 1}_per`} name={`consegne_${i + 1}_per`} value={c.per} maxlength="40" required />
+                    <div class="campo riga-titolo">
+                      <label class="nascosto" for={`consegne_${i + 1}_per`}>Titolo dell’elenco {i + 1}</label>
+                      <input id={`consegne_${i + 1}_per`} name={`consegne_${i + 1}_per`} value={c.per} maxlength="40" required placeholder="Titolo dell’elenco" />
                     </div>
-                    <div class="campo">
-                      <label for={`consegne_${i + 1}_voci`}>Una voce per riga</label>
-                      <textarea id={`consegne_${i + 1}_voci`} name={`consegne_${i + 1}_voci`} rows="4" required>{c.voci.join('\n')}</textarea>
-                    </div>
+                    <Etichette nome={`consegne_${i + 1}_voci`} titolo={`Elenco ${i + 1}: cosa consegniamo`} valori={c.voci} massimo={6} lungo={80} voce="una voce" inColonna />
                   </div>
                 ))}
               </div>
-            </section>
+            </Capitolo>
           </Fragment>
         )}
 
         {v.tipo === 'studio' && (
           <Fragment>
-            <section class="riquadro">
-              <h2>Strumenti</h2>
-              <p class="nota">Nella pagina Studio. I modelli dei droni vanno scritti come sul libretto.</p>
+            <Capitolo id="strumenti" titolo="Strumenti" nota="Nella pagina Studio. I modelli dei droni si scrivono come sul libretto.">
               <Righe nome="strumenti" riga="voce" aggiungi="Aggiungi uno strumento" massimo={8} valori={so.strumenti}
                 campi={[{ chiave: 'titolo', etichetta: 'Nome', max: 60 }, { chiave: 'testo', etichetta: 'A cosa serve', tipo: 'textarea', max: 240 }]} />
-            </section>
-            <section class="riquadro">
-              <h2>Clienti</h2>
-              <div class="campo">
-                <label for="clienti">Un nome per riga</label>
-                <textarea id="clienti" name="clienti" rows="8">{so.clienti.join('\n')}</textarea>
-                <small>Solo chi ha dato il permesso scritto di essere citato. Escono in home e in Studio; vuoto, il blocco non esce.</small>
-              </div>
-            </section>
+            </Capitolo>
+            <Capitolo id="clienti" titolo="Clienti" nota="In home e in Studio, solo chi ha dato il permesso scritto di essere citato. Senza nomi questa parte non esce.">
+              <Etichette nome="clienti" titolo="Clienti" valori={so.clienti} massimo={30} lungo={60} voce="un cliente" />
+            </Capitolo>
           </Fragment>
         )}
 
-        {conBozza && (
-          <section class="riquadro">
-            <h2>Foto</h2>
-            <p class="nota">In testa alla pagina, nell’elenco {v.tipo === 'servizio' ? 'dei servizi e in home' : 'dei settori e in home'}.</p>
-            <SceltaFoto nome="foto" valore={(d as { foto: string | null }).foto} titolo="Foto della pagina" predefinita={v.tipo === 'servizio' ? v.servizio.foto : v.tipo === 'settore' ? v.settore.foto : undefined} />
-          </section>
+        {auto && (
+          <Capitolo id="google" titolo="Su Google" nota="Come esce la pagina tra i risultati. Se lasci vuoti i campi, il testo lo compone il sito.">
+            <div class="google" data-google data-titolo={titoloCompleto(auto.titolo)} data-coda={titoloCompleto('{titolo}')} data-descrizione={auto.descrizione} aria-hidden="true">
+              <p class="google-dove">www.uppervision.it{dove.replace(/\/$/, '').replaceAll('/', ' › ')}</p>
+              <p class="google-titolo" data-google-titolo></p>
+              <p class="google-testo" data-google-testo></p>
+            </div>
+            <div class="campo">
+              <label for="seoTitolo">Titolo <small>(facoltativo)</small></label>
+              <input id="seoTitolo" name="seoTitolo" value={(d as DatiServizio).seoTitolo ?? ''} maxlength="70" placeholder={auto.titolo} />
+            </div>
+            <div class="campo">
+              <label for="seoDescrizione">Descrizione <small>(facoltativa)</small></label>
+              <textarea id="seoDescrizione" name="seoDescrizione" maxlength="170" rows="2" data-ideale="70-155" data-unita="caratteri">{(d as DatiServizio).seoDescrizione ?? ''}</textarea>
+            </div>
+            <div class="campo">
+              <label for="parolaChiave">Che cosa scriverebbe chi vi cerca? <small>(facoltativo)</small></label>
+              <input id="parolaChiave" name="parolaChiave" value={(d as DatiServizio).parolaChiave ?? ''} maxlength="60" placeholder={v.tipo === 'servizio' ? `${v.servizio.titolo.toLowerCase()} torino` : `drone ${v.titolo.toLowerCase()}`} />
+              <small>Sul sito non esce. I controlli dicono dove manca nella pagina.</small>
+            </div>
+          </Capitolo>
         )}
       </div>
-
-      {conBozza && (
-        <div class="scheda" data-scheda="ricerca" hidden>
-          <section class="riquadro">
-            <h2>Motori di ricerca</h2>
-            <p class="nota">Vuoti, li compone la pagina dal nome e dalla descrizione.</p>
-            <div class="campo">
-              <label for="seoTitolo">Titolo per i motori <small>(facoltativo)</small></label>
-              <input id="seoTitolo" name="seoTitolo" value={(d as DatiServizio).seoTitolo ?? ''} maxlength="70" />
-            </div>
-            <div class="campo">
-              <label for="seoDescrizione">Descrizione per i motori <small>(facoltativa, 70-155 caratteri)</small></label>
-              <textarea id="seoDescrizione" name="seoDescrizione" maxlength="170" rows="3">{(d as DatiServizio).seoDescrizione ?? ''}</textarea>
-            </div>
-            <div class="campo">
-              <label for="parolaChiave">Parola chiave <small>(facoltativa)</small></label>
-              <input id="parolaChiave" name="parolaChiave" value={(d as DatiServizio).parolaChiave ?? ''} maxlength="60" />
-              <small>Quello che scriverebbe su Google chi cerca questo. Sul sito non esce: serve ai controlli, che dicono dove manca.</small>
-            </div>
-          </section>
-        </div>
-      )}
     </form>
 
-    <Versioni slot="versioni" revisioni={revisioni} nota={conBozza ? 'Le ultime 12. Riprenderne una la rimette nella bozza, senza pubblicarla.' : 'Le ultime 12. Riprenderne una la rimette subito sul sito.'} />
+    <Versioni slot="versioni" revisioni={revisioni} nota="Le ultime 12. Riprenderne una la rimette nella bozza, senza pubblicarla." />
   </Banco>
 
   <Selettore />

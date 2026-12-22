@@ -1,0 +1,18 @@
+---
+/**
+ * L'indice dei pezzi di una pagina, nell'ordine in cui escono sul sito: porta
+ * al pezzo, segna quello che si sta guardando e quanti consigli ha
+ * (src/scripts/pannello/banco.ts e testi.ts). Sono ancore: va anche senza script.
+ */
+interface Props {
+  capitoli: { id: string; titolo: string }[];
+}
+const { capitoli } = Astro.props;
+---
+<nav class="capitoli" aria-label="Pezzi della pagina" data-capitoli>
+  <ol>
+    {capitoli.map((c) => (
+      <li><a href={`#cap-${c.id}`}><span>{c.titolo}</span> <span class="conto" data-conto-capitolo={`cap-${c.id}`} hidden></span></a></li>
+    ))}
+  </ol>
+</nav>

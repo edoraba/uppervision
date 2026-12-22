@@ -28,10 +28,10 @@ export interface Strumento {
 
 export const METODO: Metodo = {
   fasi: [
-    { titolo: 'Sopralluogo', testo: 'Leggiamo il luogo come un progetto: accessi, luce, vincoli e cosa serve davvero a chi ci chiama.', dato: 'Accessi, luce, vincoli', foto: 'cascina' },
-    { titolo: 'Piano di volo', testo: 'Quote, percorsi e permessi decisi prima, secondo le regole ENAC, così in campo si lavora una volta sola.', dato: 'Quota, percorso, permessi', foto: 'landArt' },
-    { titolo: 'Ripresa e rilievo', testo: 'Drone, macchina a terra o laser scanner: lo strumento giusto per l’immagine o per la misura.', dato: 'Drone, terra, BLK360', foto: 'reggia' },
-    { titolo: 'Consegna', testo: 'Montaggio, colore, ortofoto o nuvola di punti, nei formati che il vostro studio usa già.', dato: 'Film, ortofoto, nuvole di punti', foto: 'fiumeOrto' },
+    { titolo: 'Sopralluogo', testo: 'Andiamo a vedere il luogo e lo leggiamo come un progetto, partendo da quello che serve a chi ci chiama.', dato: 'Accessi, luce, vincoli', foto: 'cascina' },
+    { titolo: 'Piano di volo', testo: 'Decidiamo quote e percorsi prima di partire e chiediamo i permessi secondo le regole ENAC. In campo si lavora una volta sola.', dato: 'Quota, percorso, permessi', foto: 'landArt' },
+    { titolo: 'Ripresa e rilievo', testo: 'Usiamo il drone, la macchina da terra o il laser scanner, a seconda che serva un’immagine o una misura.', dato: 'Drone, terra, BLK360', foto: 'reggia' },
+    { titolo: 'Consegna', testo: 'Montiamo il film o elaboriamo la nuvola di punti, poi consegniamo nei formati che il vostro studio usa già.', dato: 'Film, ortofoto, nuvole di punti', foto: 'fiumeOrto' },
   ],
   consegne: [
     { per: 'Per raccontare', voci: ['Film e spot in 4K', 'Fotografie da terra e dal cielo', 'Contenuti per i social'] },
@@ -41,9 +41,9 @@ export const METODO: Metodo = {
 
 /** Gli strumenti dello studio. Solo il BLK360 è confermato: i modelli dei droni arrivano dal cliente. */
 export const STRUMENTI: readonly Strumento[] = [
-  { titolo: 'Droni per ripresa e rilievo', testo: 'Per film e fotografie dal cielo e per i voli di fotogrammetria e ispezione.' },
-  { titolo: 'Leica BLK360', testo: 'Il laser scanner per interni, impianti e facciate: nuvole di punti a colori.' },
-  { titolo: 'Fotografia da terra', testo: 'Macchine e ottiche per l’architettura, per avere da terra la stessa cura del cielo.' },
+  { titolo: 'Droni per ripresa e rilievo', testo: 'Per film e fotografie dal cielo, e per i voli di fotogrammetria e di ispezione.' },
+  { titolo: 'Leica BLK360', testo: 'Il laser scanner per interni e facciate, da cui escono nuvole di punti a colori.' },
+  { titolo: 'Fotografia da terra', testo: 'Macchine e ottiche per l’architettura, con la stessa cura che mettiamo dal cielo.' },
 ];
 
 export interface Domanda {
@@ -70,105 +70,105 @@ export interface PaginaServizio {
 
 export const PAGINE_SERVIZI: Record<string, PaginaServizio> = {
   'riprese-aeree-e-video': {
-    apertura: 'Un film parte da un luogo. Lo guardiamo da architetti prima di farlo volare: dove sta la luce, da che parte si entra, che cosa va visto per primo.',
+    apertura: 'Giriamo film e spot con il drone e da terra, a Torino e nel resto d’Italia. Prima di volare guardiamo il luogo da architetti, per capire da che parte arriva la luce e che cosa va visto per primo.',
     consegne: [
-      { titolo: 'Film e spot', nota: 'Dal soggetto al montaggio finito, con colore e suono, per marchi, cantieri e territori.' },
-      { titolo: 'Riprese per eventi', nota: 'Regate, inaugurazioni, manifestazioni: il quadro d’insieme che da terra non si vede.' },
-      { titolo: 'Contenuti per i social', nota: 'Tagli verticali e brevi dalla stessa giornata di ripresa, pronti da pubblicare.' },
+      { titolo: 'Film e spot', nota: 'Dal soggetto al montaggio finito, colore e suono compresi.' },
+      { titolo: 'Riprese per eventi', nota: 'Una regata o un’inaugurazione vista tutta insieme, come da terra non si riesce.' },
+      { titolo: 'Contenuti per i social', nota: 'Tagli verticali e brevi ricavati dalla stessa giornata di ripresa, pronti da pubblicare.' },
     ],
     fasi: [
-      'Sopralluogo e copione: cosa raccontare, da quali punti, a che ora.',
-      'Piano di volo e permessi, con le zone e le quote verificate prima.',
-      'Una giornata di ripresa dal cielo e da terra, con la stessa squadra.',
-      'Montaggio, colore e suono in casa, fino alle versioni per ogni canale.',
+      'Andiamo sul posto e scriviamo il copione, con i punti di ripresa e gli orari.',
+      'Verifichiamo se la zona ha limiti di volo e chiediamo i permessi prima della giornata di ripresa.',
+      'Giriamo dal cielo e da terra in una giornata, sempre con la stessa squadra.',
+      'Il montaggio si fa da noi. Alla fine avete una versione pronta per ogni canale.',
     ],
     settori: ['yachting', 'territorio-e-turismo', 'immobiliare'],
     domande: [
-      { d: 'Fate anche le riprese da terra?', r: 'Sì: la stessa squadra gira dal cielo e da terra, così il film ha un solo sguardo e un solo colore.' },
-      { d: 'Chi si occupa dei permessi di volo?', r: 'Noi. Verifichiamo le zone, le quote e le autorizzazioni necessarie prima della giornata di ripresa.' },
-      { d: 'Quanto tempo serve per avere il montaggio?', r: 'Dipende dalla durata e dalle versioni richieste: lo diciamo nel preventivo, insieme al calendario delle revisioni.' },
+      { d: 'Fate anche le riprese da terra?', r: 'Sì, con la stessa squadra che vola. Il film tiene così lo stesso sguardo e lo stesso colore dall’inizio alla fine.' },
+      { d: 'Chi si occupa dei permessi di volo?', r: 'Ce ne occupiamo noi prima della giornata di ripresa. Controlliamo le quote ammesse nella zona e chiediamo le autorizzazioni che servono.' },
+      { d: 'Quanto tempo serve per avere il montaggio?', r: 'Dipende dalla durata del film e da quante versioni vi servono. Nel preventivo trovate la data di consegna e il calendario delle revisioni.' },
     ],
   },
   fotografia: {
-    apertura: 'Fotografiamo edifici, interni e paesaggi come li disegneremmo: allineati, nella luce giusta, con il contesto che li spiega.',
+    apertura: 'Fotografiamo edifici e interni da terra e con il drone, per chi li progetta e per chi li vende. Scegliamo l’ora e il punto di vista come farebbe l’architetto che li ha disegnati, tenendo le linee dritte e lasciando vedere quello che c’è intorno.',
     consegne: [
-      { titolo: 'Architettura', nota: 'Esterni e interni per studi di progettazione, imprese e riviste.' },
-      { titolo: 'Immobili', nota: 'Case e terreni mostrati con la loro posizione vera: accessi, vista, confini.' },
-      { titolo: 'Barche', nota: 'Scafi in navigazione e in porto, per cantieri, charter e vendita.' },
+      { titolo: 'Architettura', nota: 'Esterni e interni di un’opera finita, per lo studio che l’ha progettata o per una rivista.' },
+      { titolo: 'Immobili', nota: 'La casa o il terreno nella sua posizione vera, così chi guarda capisce com’è fatto il posto.' },
+      { titolo: 'Barche', nota: 'Scafi in navigazione e in porto, per il cantiere che li costruisce o per chi li noleggia.' },
     ],
     fasi: [
-      'Sopralluogo per scegliere punti di vista e ore di luce.',
-      'Piano della giornata, da terra e dal drone, con i permessi in ordine.',
-      'Scatti in bracketing, prospettive raddrizzate in ripresa.',
-      'Selezione, post-produzione e consegna in alta risoluzione e per il web.',
+      'Visitiamo il luogo per scegliere i punti di vista e le ore di luce.',
+      'Decidiamo che cosa si fotografa da terra e che cosa con il drone, poi chiediamo i permessi di volo.',
+      'Scattiamo più esposizioni della stessa inquadratura e teniamo dritte le prospettive già in ripresa.',
+      'Scelte le foto, passiamo alla post-produzione. Arrivano in alta risoluzione e in una versione leggera per il web.',
     ],
     settori: ['immobiliare', 'architettura-e-cantieri', 'yachting'],
     domande: [
-      { d: 'Fotografate anche gli interni?', r: 'Sì. Esterni dal cielo e da terra, interni con la stessa luce e la stessa cura delle linee.' },
-      { d: 'In che formati arrivano le foto?', r: 'In alta risoluzione per la stampa e in versioni leggere per il web e i social.' },
-      { d: 'Possiamo usare le foto per una rivista o un concorso?', r: 'Sì: l’uso è concordato nel preventivo, con i crediti che servono.' },
+      { d: 'Fotografate anche gli interni?', r: 'Sì, con la stessa cura per la luce e per le linee che mettiamo negli esterni.' },
+      { d: 'In che formati arrivano le foto?', r: 'In alta risoluzione per la stampa e in una versione leggera per il sito e i social.' },
+      { d: 'Possiamo usare le foto per una rivista o un concorso?', r: 'Sì. L’uso delle immagini si concorda nel preventivo, insieme ai crediti da pubblicare.' },
     ],
   },
   fotogrammetria: {
-    apertura: 'Dalle fotografie si misura. Voliamo su strade, cave, fiumi e cantieri e consegniamo ortofoto e modelli che si aprono nel vostro software.',
+    apertura: 'Dalle fotografie scattate dal drone ricaviamo misure. Voliamo su cave e cantieri, lungo strade e fiumi, e consegniamo ortofoto e modelli 3D del terreno che si aprono nel software che il vostro studio usa già.',
     consegne: [
-      { titolo: 'Ortofoto', nota: 'Una fotografia zenitale senza distorsioni, georeferenziata, su cui si misura.' },
-      { titolo: 'Modelli 3D e del terreno', nota: 'Superfici e curve di livello per progetto, cantiere e verifica.' },
-      { titolo: 'Calcolo dei volumi', nota: 'Scavi, cumuli e cave misurati nel tempo, volo dopo volo.' },
+      { titolo: 'Ortofoto', nota: 'Una fotografia dall’alto georeferenziata e senza distorsioni, su cui si misura come su una carta.' },
+      { titolo: 'Modelli 3D e del terreno', nota: 'Superfici e curve di livello da cui far partire il progetto o da confrontare con il cantiere.' },
+      { titolo: 'Calcolo dei volumi', nota: 'Quanto materiale c’è in uno scavo o in un cumulo, e quanto se n’è mosso dal volo precedente.' },
     ],
     fasi: [
-      'Sopralluogo e scelta dei punti di appoggio a terra.',
-      'Piano di volo con sovrapposizioni e quota decise dalla precisione richiesta.',
-      'Volo e rilievo dei punti a terra.',
-      'Elaborazione, controllo e consegna nei formati del vostro studio.',
+      'Visitiamo l’area e scegliamo dove mettere i punti di appoggio a terra.',
+      'Fissiamo la quota di volo e la sovrapposizione delle foto in base alla precisione che vi serve.',
+      'Facciamo il volo e misuriamo i punti a terra, che servono a controllare il risultato.',
+      'Elaborate le immagini, controlliamo le misure sui punti a terra. Poi consegniamo nei formati del vostro studio.',
     ],
     formati: ['GeoTIFF', 'DWG e DXF', 'OBJ', 'LAS'],
     settori: ['industria', 'territorio-e-turismo', 'architettura-e-cantieri'],
     domande: [
-      { d: 'Che precisione posso aspettarmi?', r: 'Dipende dalla quota di volo e dai punti a terra: la fissiamo insieme prima del volo e la scriviamo nel preventivo.' },
-      { d: 'Lavorate con il nostro sistema di riferimento?', r: 'Sì: georeferenziamo nel sistema che usate già, così il dato si sovrappone ai vostri disegni.' },
-      { d: 'Si può ripetere il rilievo nel tempo?', r: 'Sì, con lo stesso piano di volo: è il modo più semplice per misurare l’avanzamento di un cantiere o di una cava.' },
+      { d: 'Che precisione posso aspettarmi?', r: 'Dipende dalla quota di volo e dai punti a terra. La decidiamo insieme prima del rilievo e la scriviamo nel preventivo.' },
+      { d: 'Lavorate con il nostro sistema di riferimento?', r: 'Sì, georeferenziamo in quello che usate già. Il rilievo si sovrappone così ai vostri disegni.' },
+      { d: 'Si può ripetere il rilievo nel tempo?', r: 'Sì. Con lo stesso piano di volo i rilievi si confrontano tra loro, e si vede quanto è avanzato un cantiere o quanto si è scavato in una cava.' },
     ],
   },
   'rilievi-laser-scanner': {
-    apertura: 'Il laser misura quello che la fotografia non raggiunge: interni, impianti, facciate strette. Ne ricaviamo piante e sezioni da architetti.',
+    apertura: 'Con il laser scanner Leica BLK360 rileviamo edifici e impianti anche dove non c’è spazio per fotografare. Dalla nuvola di punti ricaviamo piante e sezioni, disegnate da architetti per chi deve progettare su quell’edificio.',
     consegne: [
-      { titolo: 'Nuvole di punti', nota: 'Il rilievo completo, a colori, da aprire e misurare nel vostro software.' },
-      { titolo: 'Piante, prospetti e sezioni', nota: 'Disegni ricavati dalla nuvola, con le convenzioni di uno studio di progettazione.' },
+      { titolo: 'Nuvole di punti', nota: 'Il rilievo completo e a colori, che si misura nel vostro software.' },
+      { titolo: 'Piante, prospetti e sezioni', nota: 'Disegni ricavati dalla nuvola, con le convenzioni che usa uno studio di progettazione.' },
       { titolo: 'Stato di fatto', nota: 'La base per un progetto di recupero o per una pratica edilizia.' },
     ],
     fasi: [
-      'Sopralluogo per decidere le stazioni e cosa serve davvero disegnare.',
-      'Piano delle scansioni, dentro e fuori, unite al volo del drone se serve.',
-      'Scansioni con il Leica BLK360.',
-      'Registrazione, pulizia e disegno, consegnati nei vostri formati.',
+      'Giriamo l’edificio per decidere dove mettere le stazioni e che cosa va disegnato.',
+      'Prepariamo le scansioni dentro e fuori. Se serve anche la copertura aggiungiamo un volo con il drone.',
+      'Scansioniamo con il Leica BLK360, una stazione dopo l’altra.',
+      'Uniamo le scansioni e puliamo la nuvola. Da lì ricaviamo i disegni, nei formati che usate voi.',
     ],
     formati: ['E57', 'LAS', 'RCP', 'DWG', 'IFC'],
     settori: ['architettura-e-cantieri', 'beni-culturali', 'industria'],
     domande: [
-      { d: 'Il laser e il drone si possono unire?', r: 'Sì: la nuvola da terra e il rilievo dal drone si uniscono in un solo modello, interni e coperture insieme.' },
-      { d: 'Consegnate solo la nuvola o anche i disegni?', r: 'Entrambi, se servono: siamo architetti, i disegni li facciamo come li fareste voi.' },
-      { d: 'Serve chiudere l’edificio durante le scansioni?', r: 'Di solito no: organizziamo le stazioni per disturbare il meno possibile chi ci lavora.' },
+      { d: 'Il laser e il drone si possono unire?', r: 'Sì. La nuvola presa da terra e il rilievo dal drone diventano un modello solo, che tiene insieme interni e coperture.' },
+      { d: 'Consegnate solo la nuvola o anche i disegni?', r: 'Anche i disegni, se vi servono. Siamo architetti e li prepariamo come li fareste voi.' },
+      { d: 'Serve chiudere l’edificio durante le scansioni?', r: 'Di solito no, perché organizziamo le stazioni in modo da disturbare il meno possibile chi ci lavora.' },
     ],
   },
   'ispezioni-e-monitoraggio': {
-    apertura: 'Guardiamo da vicino quello che non si raggiunge senza ponteggi: coperture, facciate, impianti. E lo riguardiamo nel tempo, dallo stesso punto.',
+    apertura: 'Con il drone guardiamo da vicino coperture, facciate e impianti senza montare ponteggi. Fotografiamo ogni punto critico con la sua posizione e possiamo tornare a distanza di mesi, dallo stesso punto di vista, per vedere che cosa è cambiato.',
     consegne: [
       { titolo: 'Ispezioni di coperture e facciate', nota: 'Foto e video ad alta risoluzione dei punti critici, con la loro posizione.' },
-      { titolo: 'Monitoraggio nel tempo', nota: 'Voli ripetuti dagli stessi punti, per confrontare lo stato prima e dopo.' },
-      { titolo: 'Rapporto illustrato', nota: 'Le immagini ordinate e commentate, pronte per il tecnico o l’assicurazione.' },
+      { titolo: 'Monitoraggio nel tempo', nota: 'Voli ripetuti dagli stessi punti, per confrontare il prima e il dopo.' },
+      { titolo: 'Rapporto illustrato', nota: 'Le immagini in ordine e commentate, pronte per il tecnico o per l’assicurazione.' },
     ],
     fasi: [
-      'Sopralluogo e lista dei punti da controllare.',
-      'Piano di volo vicino alle strutture, con le distanze di sicurezza.',
-      'Volo di ispezione, foto e video ad alta risoluzione.',
-      'Rapporto con le immagini ordinate e la loro posizione.',
+      'Sul posto facciamo con voi la lista dei punti da controllare.',
+      'Studiamo un percorso vicino alle strutture che rispetti le distanze di sicurezza.',
+      'Durante il volo fotografiamo e filmiamo ad alta risoluzione ogni punto della lista.',
+      'Ordiniamo le immagini in un rapporto che riporta la posizione di ognuna.',
     ],
     settori: ['industria', 'architettura-e-cantieri', 'beni-culturali'],
     domande: [
-      { d: 'Serve fermare l’attività durante l’ispezione?', r: 'Raramente: il volo dura poco e si organizza negli orari più tranquilli.' },
-      { d: 'Le immagini bastano per un preventivo di riparazione?', r: 'Spesso sì: le consegniamo con la posizione di ogni punto, così il tecnico sa dove intervenire.' },
-      { d: 'Potete ripetere il controllo ogni anno?', r: 'Sì, dagli stessi punti di vista: il confronto nel tempo è il valore del monitoraggio.' },
+      { d: 'Serve fermare l’attività durante l’ispezione?', r: 'Raramente, perché il volo dura poco e si può fare negli orari più tranquilli.' },
+      { d: 'Le immagini bastano per un preventivo di riparazione?', r: 'Spesso sì. Ogni foto ha la sua posizione, quindi il tecnico sa già dove intervenire.' },
+      { d: 'Potete ripetere il controllo ogni anno?', r: 'Sì, dagli stessi punti di vista. Mettendo le foto nuove accanto a quelle di prima si vede subito se qualcosa è peggiorato.' },
     ],
   },
 };
@@ -184,49 +184,49 @@ export interface PaginaSettore {
 
 export const PAGINE_SETTORI: Record<string, PaginaSettore> = {
   yachting: {
-    problema: 'Una barca si vende e si noleggia per come appare in navigazione: le linee, la scia, il mare intorno. Da terra o da un gommone si vede solo una parte.',
+    problema: 'Una barca si vende e si noleggia per come appare in navigazione, con la scia e il mare intorno. Da terra o da un gommone se ne vede solo una parte, mentre dal cielo si leggono tutte le linee dello scafo.',
     servizi: [
-      { slug: 'riprese-aeree-e-video', perche: 'Lo scafo in navigazione, seguito dal cielo, per varo, saloni e vendita.' },
-      { slug: 'fotografia', perche: 'Esterni e interni per cataloghi, charter e annunci.' },
+      { slug: 'riprese-aeree-e-video', perche: 'Lo scafo in navigazione seguito dal cielo, per il varo o per un salone.' },
+      { slug: 'fotografia', perche: 'Esterni e interni per il catalogo del cantiere o per l’annuncio di vendita.' },
     ],
   },
   immobiliare: {
-    problema: 'Chi compra vuole capire dove sta una casa: la vista, gli accessi, i confini, i vicini. Le foto da terra non lo dicono.',
+    problema: 'Chi compra una casa vuole capire dove si trova, che vista ha e quanto sono vicini gli altri edifici. Le foto da terra non lo mostrano. Dall’alto si leggono anche gli accessi e i confini del terreno.',
     servizi: [
-      { slug: 'fotografia', perche: 'La casa, gli interni e il contesto, con le linee dritte.' },
-      { slug: 'riprese-aeree-e-video', perche: 'Un film breve che porta dal paesaggio fino alla porta d’ingresso.' },
+      { slug: 'fotografia', perche: 'La casa e quello che ha intorno, con gli interni e le linee dritte.' },
+      { slug: 'riprese-aeree-e-video', perche: 'Un film breve che parte dal paesaggio e arriva alla porta d’ingresso.' },
       { slug: 'fotogrammetria', perche: 'Ortofoto e misure del lotto, per progettare o per vendere un terreno.' },
     ],
   },
   industria: {
-    problema: 'Stabilimenti, coperture e impianti vanno controllati senza fermare la produzione e senza montare ponteggi.',
+    problema: 'Stabilimenti e impianti vanno controllati senza fermare la produzione. Per guardare da vicino una copertura di solito si montano i ponteggi, con i loro tempi e i loro costi. Il drone ci arriva dall’esterno, e sotto si continua a lavorare.',
     servizi: [
-      { slug: 'ispezioni-e-monitoraggio', perche: 'Coperture e impianti visti da vicino, e riguardati nel tempo.' },
-      { slug: 'fotogrammetria', perche: 'Piazzali, cave e cumuli misurati volo dopo volo.' },
-      { slug: 'rilievi-laser-scanner', perche: 'Impianti e capannoni rilevati per un progetto di ampliamento.' },
+      { slug: 'ispezioni-e-monitoraggio', perche: 'Coperture e impianti visti da vicino, e ricontrollati nel tempo.' },
+      { slug: 'fotogrammetria', perche: 'Piazzali e cave misurati a ogni volo, con i volumi dei cumuli.' },
+      { slug: 'rilievi-laser-scanner', perche: 'Impianti e capannoni rilevati prima di un ampliamento.' },
     ],
   },
   'architettura-e-cantieri': {
-    problema: 'Un progetto parte da uno stato di fatto affidabile e un cantiere va documentato mese dopo mese, dagli stessi punti.',
+    problema: 'Un progetto parte bene se lo stato di fatto è affidabile. Quando poi comincia il cantiere serve documentarlo mese dopo mese, sempre dagli stessi punti, per chi lo dirige e per chi lo ha commissionato.',
     servizi: [
       { slug: 'rilievi-laser-scanner', perche: 'Lo stato di fatto, con piante e sezioni disegnate da architetti.' },
-      { slug: 'fotogrammetria', perche: 'Ortofoto e modelli del lotto e dell’intorno.' },
+      { slug: 'fotogrammetria', perche: 'Ortofoto e modelli del lotto e di quello che ha intorno.' },
       { slug: 'fotografia', perche: 'L’opera finita, fotografata come la vede chi l’ha progettata.' },
     ],
   },
   'territorio-e-turismo': {
-    problema: 'Un territorio si racconta con il paesaggio intero, e si gestisce con dati che si possono misurare e confrontare.',
+    problema: 'Un territorio si racconta mostrando il paesaggio intero, e da terra è difficile riuscirci. Chi lo amministra ha bisogno anche di dati da misurare e da confrontare negli anni. Noi ci occupiamo di tutte e due le cose.',
     servizi: [
-      { slug: 'riprese-aeree-e-video', perche: 'Film per enti, consorzi ed eventi, dal cielo e da terra.' },
-      { slug: 'fotogrammetria', perche: 'Ortofoto di fiumi, versanti e aree protette.' },
+      { slug: 'riprese-aeree-e-video', perche: 'Film per enti ed eventi, girati dal cielo e da terra.' },
+      { slug: 'fotogrammetria', perche: 'Ortofoto di fiumi e versanti, per studiarli e per confrontarli nel tempo.' },
     ],
   },
   'beni-culturali': {
-    problema: 'Un edificio storico va misurato senza toccarlo, nei dettagli e nell’insieme, prima di ogni restauro.',
+    problema: 'Un edificio storico va misurato senza toccarlo, nell’insieme e nei dettagli, prima di ogni restauro. Volte e cornicioni sono difficili da raggiungere, e i disegni che esistono spesso non corrispondono a quello che c’è.',
     servizi: [
-      { slug: 'rilievi-laser-scanner', perche: 'Facciate, volte e interni rilevati senza contatto.' },
+      { slug: 'rilievi-laser-scanner', perche: 'Facciate e volte rilevate senza contatto, dentro e fuori.' },
       { slug: 'ispezioni-e-monitoraggio', perche: 'Coperture e parti alte viste da vicino, senza ponteggi.' },
-      { slug: 'fotografia', perche: 'Il monumento e il suo parco, per la documentazione e la comunicazione.' },
+      { slug: 'fotografia', perche: 'Il monumento e il suo parco, per l’archivio o per una pubblicazione.' },
     ],
   },
 };

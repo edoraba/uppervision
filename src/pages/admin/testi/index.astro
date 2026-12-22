@@ -2,62 +2,71 @@
 /**
  * I testi a struttura fissa (fase 3, docs/CMS.md): le pagine dei cinque
  * servizi e dei sei settori, il metodo, strumenti e clienti. Sono sempre
- * quelli: qui si cambiano, non si creano né si cancellano.
+ * quelli: qui si cambiano, non si creano né si cancellano. Ogni carta ha la
+ * foto che la pagina mostra adesso e l'esito dei controlli.
  */
 export const prerender = false;
 
 import Pannello from '../../../layouts/Pannello.astro';
-import Icona from '../../../components/Icona.astro';
+import Esito from '../../../components/pannello/Esito.astro';
 import { SITO_IN_RITARDO, inSospeso } from '../../../lib/server/cache';
 import { VOCI, hrefVoce, type Voce } from '../../../lib/server/contenuti/dati';
 import { statoVoci } from '../../../lib/server/contenuti/deposito';
+import { esaminaVoci } from '../../../lib/server/controlli/raccolta';
 import { quando } from '../../../lib/server/formato';
 import { sorgenti, stileFuoco, type Foto } from '../../../dati/foto';
-import { servizi, settori } from '../../../lib/contenuti';
+import { metodo, servizi, settori } from '../../../lib/contenuti';
 
 const stati = await statoVoci();
 const attesa = await inSospeso();
+const esiti = await esaminaVoci(new Map([...stati].map(([k, s]) => [k, s.bozza])));
 // la foto e la riga come le mostra il sito adesso
-const righe = new Map<string, { breve: string; foto: Foto | null }>([
+const carte = new Map<string, { breve: string; foto: Foto }>([
   ...servizi().map((s) => [`servizio:${s.slug}`, { breve: s.breve, foto: s.foto }] as const),
   ...settori().map((s) => [`settore:${s.slug}`, { breve: s.breve, foto: s.foto }] as const),
-  ['metodo', { breve: 'Le quattro fasi del lavoro e che cosa consegniamo', foto: null }],
-  ['studio', { breve: 'Droni, laser scanner e i nomi di chi si può citare', foto: null }],
+  ['metodo', { breve: 'Le quattro fasi del lavoro e che cosa consegniamo', foto: metodo().fasi[1]!.foto }],
+  ['studio', { breve: 'Droni, laser scanner e i nomi di chi si può citare', foto: 'restituzione' }],
 ]);
 const gruppi: { titolo: string; nota: string; voci: Voce[] }[] = [
-  { titolo: 'Servizi', nota: 'La pagina di ogni servizio: apertura, consegne, fasi, formati, domande.', voci: VOCI.filter((v) => v.tipo === 'servizio') },
-  { titolo: 'Settori', nota: 'La pagina di ogni settore: il problema di chi ci lavora e i servizi che servono.', voci: VOCI.filter((v) => v.tipo === 'settore') },
-  { titolo: 'Studio', nota: 'Il metodo esce in home e in Studio, gli strumenti in Studio, i clienti in tutte e due.', voci: VOCI.filter((v) => v.tipo === 'metodo' || v.tipo === 'studio') },
+  { titolo: 'Servizi', nota: 'Una pagina per servizio: apertura, consegne, fasi, domande.', voci: VOCI.filter((v) => v.tipo === 'servizio') },
+  { titolo: 'Settori', nota: 'Una pagina per settore: il problema di chi ci lavora e i servizi che servono.', voci: VOCI.filter((v) => v.tipo === 'settore') },
+  { titolo: 'Home e Studio', nota: 'I testi che escono in più di una pagina.', voci: VOCI.filter((v) => v.tipo === 'metodo' || v.tipo === 'studio') },
 ];
 ---
 <Pannello titolo="Testi" sezione="testi">
   <div class="testa-pagina">
     <div>
       <h1>Testi</h1>
-      <p class="nota">Le pagine fisse del sito: servizi, settori, metodo, strumenti e clienti.</p>
+      <p>Le pagine fisse del sito. Scegline una: la modifichi con la pagina vera accanto.</p>
     </div>
   </div>
 
   {attesa.n > 0 && <p class="avviso info" role="status">{SITO_IN_RITARDO}</p>}
 
-  {gruppi.map((g) => (
-    <section class="elenco-testi" aria-labelledby={`gruppo-${g.titolo}`}>
-      <h2 id={`gruppo-${g.titolo}`}>{g.titolo}</h2>
-      <p class="nota">{g.nota}</p>
+  {gruppi.map((g, i) => (
+    <section class="carte-testi" aria-labelledby={`gruppo-${i}`}>
+      <header>
+        <h2 id={`gruppo-${i}`}>{g.titolo}</h2>
+        <p class="nota">{g.nota}</p>
+      </header>
       <ul>
         {g.voci.map((v) => {
           const s = stati.get(v.chiave);
-          const r = righe.get(v.chiave);
+          const c = carte.get(v.chiave)!;
           return (
             <li>
-              <span class="mini">{r?.foto ? <img src={sorgenti(r.foto, 480).src} style={stileFuoco(r.foto)} alt="" width="64" height="44" loading="lazy" /> : <i><Icona nome="paragrafo" class="ic" /></i>}</span>
-              <a class="titolo" href={hrefVoce(v)}><strong>{v.titolo}</strong>{r && <small>{r.breve}</small>}</a>
-              <span class="segni">
-                {!s || s.pubblicata ? <span class="stato pubblicato">Pubblicato</span> : <span class="stato bozza">Bozza</span>}
-                {s?.pubblicata && s.modifiche && <span class="stato modifiche">Modifiche da pubblicare</span>}
-              </span>
-              <span class="data">{s ? quando(s.aggiornatoIl) : ''}</span>
-              <a class="vai" href={hrefVoce(v)} aria-label={`Apri ${v.titolo}`}><Icona nome="freccia-destra" class="ic" /></a>
+              <img src={sorgenti(c.foto, 800).src} style={stileFuoco(c.foto)} alt="" width="480" height="320" loading="lazy" />
+              <div class="carta-testa">
+                <h3><a href={hrefVoce(v)}>{v.titolo}</a></h3>
+                <Esito esito={esiti.get(v.chiave)!} />
+              </div>
+              <p class="nota">{c.breve}</p>
+              {s && (
+                <p class="carta-stato">
+                  {!s.pubblicata ? <span class="stato bozza">Bozza</span> : s.modifiche ? <span class="stato modifiche">Modifiche da pubblicare</span> : null}
+                  <small>Modificato {quando(s.aggiornatoIl)}</small>
+                </p>
+              )}
             </li>
           );
         })}

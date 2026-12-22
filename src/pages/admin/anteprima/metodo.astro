@@ -1,0 +1,29 @@
+---
+/** L'anteprima del metodo: la sezione della home da sola, con la bozza e la foto che cambia a ogni fase. */
+import Base from '../../../layouts/Base.astro';
+import Metodo from '../../../components/home/Metodo.astro';
+import '../../../styles/home.css';
+import '../../../styles/lavoro.css';
+import { voce, type DatiMetodo } from '../../../lib/server/contenuti/dati';
+import { bozzaDaMostrare } from '../../../lib/server/contenuti/anteprima';
+import { comeMetodo, immaginiPer } from '../../../lib/server/contenuti/lettura';
+
+export const prerender = false;
+
+const b = await bozzaDaMostrare<DatiMetodo>(voce('metodo')!, Astro.url.searchParams.get('vivo'), Astro.locals.sessione!.id);
+if (b instanceof Response) return b;
+const dati = comeMetodo(b.dati, await immaginiPer(b.dati.fasi.flatMap((f) => (f.foto ? [f.foto] : []))));
+---
+<Base titolo="Metodo" descrizione="Anteprima del metodo." noindex quieto={b.vivo}>
+  {!b.vivo && (
+    <div class="l-anteprima" role="status">
+      <p><strong>Anteprima</strong> {b.stato}</p>
+      <a href="/admin/testi/metodo/">Torna alla dashboard</a>
+    </div>
+  )}
+  <Metodo dati={dati} vivo={b.vivo} />
+</Base>
+
+<script>
+  import '../../../scripts/home/home';
+</script>

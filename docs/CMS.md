@@ -387,9 +387,8 @@ Fatta e provata in locale (25 prove in `.jury/testi.mjs` e 15 in
   `src/components/settore/Pagina.astro`, le stesse dell'anteprima.
 - **Dashboard**: Testi (elenco delle 13 voci e scheda di ognuna) e Squadra
   (elenco con ordine, scheda con ritratto, credenziali facoltative, visibile
-  o nascosta). Servizi e settori hanno bozza, anteprima e pubblica; metodo e
-  "Strumenti e clienti" si pubblicano salvando. Versioni (ultime 12) per
-  tutte le voci. Le foto scelte contano negli usi, come quelle dei lavori.
+  o nascosta). Tutte e tredici le voci hanno bozza, anteprima, pubblica e
+  versioni (ultime 12), dal 22-12-2026 anche metodo e "Strumenti e clienti". Le foto scelte contano negli usi, come quelle dei lavori.
 - **Anteprima dal vivo** (chiesta il 10-12-2026): in lavori, servizi e
   settori un bottone apre la pagina vera accanto al modulo. A ogni modifica
   i dati vanno al server senza salvarli (`/admin/anteprima/vivo.json`,
@@ -475,8 +474,7 @@ Fatta e provata in locale (25 prove in `.jury/testi.mjs` e 15 in
   salvataggio si resta sulla stessa scheda, alla stessa altezza.
 - **Anteprima dal vivo**: come prima, con in più la misura tablet. Il server
   tiene gli ultimi tre gettoni per contenuto: con uno solo, scrivere mentre
-  il riquadro caricava lo lasciava bianco (410). Metodo e "Strumenti e
-  clienti" non ce l'hanno, si pubblicano salvando.
+  il riquadro caricava lo lasciava bianco (410).
 - **Controlli** (`src/lib/server/controlli/`, `/admin/controlli.json`):
   leggono il modulo non salvato e dicono che cosa sistemare, per gruppo: per
   pubblicare, link, immagini, motori di ricerca, risposte delle AI, stile di
@@ -497,6 +495,26 @@ Fatta e provata in locale (25 prove in `.jury/testi.mjs` e 15 in
   gli altri script leggono sempre il `<select>`. Chi ne cambia il valore da
   script manda l'evento `riscritto`. I blocchi dell'editor si adattano alla
   larghezza della colonna (container query `corpo`), non dello schermo.
+
+## Le schede dei Testi (22-12-2026)
+
+- **Elenco**: una carta con foto per pagina, in tre gruppi, con l'esito dei
+  controlli e le modifiche non pubblicate.
+- **Scheda**: capitoli nell'ordine della pagina vera, con l'indice a sinistra
+  (in alto sul telefono) che conta quello che c'è da sistemare. I campi hanno
+  l'aspetto che il testo avrà sul sito.
+- **Dal testo al campo e ritorno**: nell'anteprima un clic su un testo porta
+  al suo campo, e il campo in cui si scrive accende il testo nella pagina. I
+  componenti del sito dichiarano il campo con `data-campo`
+  (`src/lib/segna.ts`), solo nell'anteprima dal vivo: nelle pagine pubbliche
+  non esce.
+- **Elenchi**: le righe si trascinano o si spostano con le frecce, e una riga
+  tolta si rimette con un clic. Formati, clienti e voci delle consegne sono
+  etichette (`etichette.ts`) sopra un'area di testo vera, una voce per riga:
+  il modulo legge sempre quella.
+- **Su Google**: titolo e descrizione si vedono come escono nei risultati.
+- **I testi di partenza** (`src/dati/pagine.ts`, `src/dati/catalogo.ts`)
+  passano tutti i controlli. Restano da validare con il cliente.
 
 ## Contenuti di partenza e dashboard da consegna (22-12-2026)
 

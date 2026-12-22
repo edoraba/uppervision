@@ -10,11 +10,17 @@
  *
  * La pagina è larga come su un computer (1440 px, ridotta per starci), un
  * tablet (834) o un telefono (390); la misura si ricorda.
+ *
+ * Dove la pagina dice da quale campo viene un testo (`data-campo`,
+ * src/lib/segna.ts) i due lati si parlano: un clic sul testo porta al campo
+ * (`suTesto`), e `guarda` porta la pagina al testo che si sta scrivendo.
  */
+import type { Dove } from '../../lib/controlli';
+
 const MISURE = { computer: 1440, tavoletta: 834, telefono: 390 } as const;
 type Misura = keyof typeof MISURE;
 
-export function creaVivo(radice: HTMLElement, modulo: HTMLFormElement) {
+export function creaVivo(radice: HTMLElement, modulo: HTMLFormElement, suTesto: (d: Dove) => void) {
   const schermo = radice.querySelector<HTMLElement>('[data-vivo-schermo]')!;
   const stato = radice.querySelector<HTMLElement>('[data-vivo-stato]')!;
   const manca = radice.querySelector<HTMLElement>('[data-vivo-manca]')!;
@@ -28,6 +34,7 @@ export function creaVivo(radice: HTMLElement, modulo: HTMLFormElement) {
   let attesa: ReturnType<typeof setTimeout> | undefined;
   let richiesta: AbortController | null = null;
   let altezza = 0;
+  let guardato: Dove | null = null;
 
   const scrivi = (testo: string) => {
     stato.textContent = testo;
@@ -55,6 +62,22 @@ export function creaVivo(radice: HTMLElement, modulo: HTMLFormElement) {
     if (aperto) adatta();
   }).observe(schermo);
 
+  const testi = (doc: Document, campo: string) => [...doc.querySelectorAll<HTMLElement>(`[data-campo="${CSS.escape(campo)}"]`)];
+  /** Accende nella pagina il testo del campo in cui si scrive; `porta` la fa scorrere fin lì. */
+  const accendi = (w: Window, porta: boolean) => {
+    for (const e of w.document.querySelectorAll('.qui-si-scrive')) e.classList.remove('qui-si-scrive');
+    if (!guardato?.campo) return;
+    const tutti = testi(w.document, guardato.campo);
+    const e = tutti[guardato.indice ?? 0] ?? tutti[0];
+    if (!e) return;
+    e.classList.add('qui-si-scrive');
+    const piega = e.closest('details');
+    if (piega) piega.open = true;
+    const r = e.getBoundingClientRect();
+    if (!porta || (r.top > 90 && r.bottom < w.innerHeight * 0.9)) return;
+    w.scrollTo({ top: w.scrollY + r.top - w.innerHeight * 0.3, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  };
+
   const caricata = (f: HTMLIFrameElement) => {
     const w = f.contentWindow;
     if (!w || f !== dietro || w.location.href === 'about:blank') return;
@@ -62,13 +85,17 @@ export function creaVivo(radice: HTMLElement, modulo: HTMLFormElement) {
     w.document.addEventListener(
       'click',
       (e) => {
-        if ((e.target as Element | null)?.closest?.('a[href]')) {
+        const chi = e.target as Element | null;
+        const testo = chi?.closest?.<HTMLElement>('[data-campo]');
+        if (testo || chi?.closest?.('a[href]')) {
           e.preventDefault();
           e.stopPropagation();
         }
+        if (testo) suTesto({ campo: testo.dataset.campo!, indice: testi(w.document, testo.dataset.campo!).indexOf(testo) });
       },
       true
     );
+    accendi(w, false);
     w.scrollTo(0, altezza);
     [davanti, dietro] = [dietro, davanti];
     for (const [x, si] of [[davanti, true], [dietro, false]] as const) {
@@ -123,6 +150,12 @@ export function creaVivo(radice: HTMLElement, modulo: HTMLFormElement) {
       if (!si) return;
       adatta();
       if (vecchia) void aggiorna();
+    },
+    /** il campo in cui si scrive: la pagina ci va, se dice dov'è */
+    guarda(d: Dove) {
+      guardato = d;
+      const w = davanti.contentWindow;
+      if (aperto && w && davanti.classList.contains('davanti')) accendi(w, true);
     },
     cambiato() {
       vecchia = true;

@@ -1,0 +1,19 @@
+---
+/**
+ * Un pezzo della pagina nel modulo dei testi: dice come si chiama sul sito e
+ * dove esce, poi i suoi campi. L'indice accanto (Capitoli.astro) ci porta.
+ */
+interface Props {
+  id: string;
+  titolo: string;
+  nota?: string | undefined;
+}
+const { id, titolo, nota } = Astro.props;
+---
+<section class="capitolo" id={`cap-${id}`} data-capitolo aria-labelledby={`cap-${id}-titolo`}>
+  <header>
+    <h2 id={`cap-${id}-titolo`} tabindex="-1">{titolo}</h2>
+    {nota && <p class="nota">{nota}</p>}
+  </header>
+  <slot />
+</section>

@@ -118,6 +118,9 @@ main:focus { outline: none; }
 
 /* l'anteprima dal vivo della dashboard: come reduced motion (src/scripts/motore.ts) */
 html[data-quieto] *, html[data-quieto] *::before, html[data-quieto] *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+/* lì i testi si cliccano per andare al loro campo (src/lib/segna.ts) */
+[data-campo] { cursor: pointer; outline: 2px solid transparent; outline-offset: 6px; }
+[data-campo]:hover, [data-campo].qui-si-scrive { outline-color: var(--ciano); }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }

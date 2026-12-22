@@ -3,10 +3,9 @@
  * 3, docs/CMS.md). Come per i lavori: una transazione sola per dati, usi dei
  * media, revisione e registro; poi lettura da rifare e cache da svuotare.
  *
- * Servizi e settori hanno bozza, anteprima e pubblicazione come i lavori.
- * Metodo e "Strumenti e clienti" si salvano e si pubblicano insieme: non
- * hanno una pagina loro da guardare in anteprima. La squadra si vede appena
- * si salva, se la persona è visibile.
+ * Tutte le voci hanno bozza, anteprima e pubblicazione come i lavori (metodo e
+ * "Strumenti e clienti" dal 22-12-2026). La squadra si vede appena si salva,
+ * se la persona è visibile.
  */
 import { randomBytes } from 'node:crypto';
 import { and, asc, desc, eq, inArray, notInArray, sql } from 'drizzle-orm';
@@ -88,13 +87,13 @@ export async function leggiVoce(v: Voce): Promise<StatoVoce> {
   return { bozza: r.bozza, pubblicato: r.pubblicato, pubblicatoIl: r.pubblicatoIl, aggiornatoIl: r.aggiornatoIl, daPartenza: false };
 }
 
-/** Per l'elenco: quando è stata toccata ogni voce e se ha modifiche da pubblicare. */
-export async function statoVoci(): Promise<Map<string, { aggiornatoIl: Date; modifiche: boolean; pubblicata: boolean }>> {
+/** Per l'elenco: la bozza di ogni voce salvata, quando è stata toccata e se ha modifiche da pubblicare. */
+export async function statoVoci(): Promise<Map<string, { bozza: Dati; aggiornatoIl: Date; modifiche: boolean; pubblicata: boolean }>> {
   const righe = await db().select().from(schema.contenuti);
   return new Map(
     righe.map((r) => [
       r.chiave,
-      { aggiornatoIl: r.aggiornatoIl, pubblicata: r.pubblicato !== null, modifiche: JSON.stringify(r.bozza) !== JSON.stringify(r.pubblicato) },
+      { bozza: r.bozza, aggiornatoIl: r.aggiornatoIl, pubblicata: r.pubblicato !== null, modifiche: JSON.stringify(r.bozza) !== JSON.stringify(r.pubblicato) },
     ])
   );
 }
@@ -146,11 +145,8 @@ export async function revisioniVoce(v: Voce) {
     .orderBy(desc(schema.revisioni.creataIl));
 }
 
-/**
- * Riprende una versione salvata. Per servizi e settori torna nella bozza; per
- * metodo e studio, che non hanno bozza, torna sul sito.
- */
-export async function riprendiVersione(v: Voce, revisioneId: string, ipHash: string | null): Promise<EsitoSvuotamento | null> {
+/** Riprende una versione salvata: torna nella bozza, il sito non cambia. */
+export async function riprendiVersione(v: Voce, revisioneId: string, ipHash: string | null): Promise<void> {
   const [rev] = await db()
     .select()
     .from(schema.revisioni)
@@ -159,9 +155,7 @@ export async function riprendiVersione(v: Voce, revisioneId: string, ipHash: str
   if (!rev) throw new ErroreContenuti('Questa versione non c’è più.');
   const r = regoleDi(v).schema.safeParse(rev.dati);
   if (!r.success) throw new ErroreContenuti('Questa versione non si può più aprire: è stata salvata con una forma diversa.');
-  const subito = v.tipo === 'metodo' || v.tipo === 'studio';
-  await scrivi(v, r.data, subito, 'ripristinato', ipHash);
-  return subito ? sitoCambiato() : null;
+  await scrivi(v, r.data, false, 'ripristinato', ipHash);
 }
 
 // ── Squadra ──────────────────────────────────────────────────────────────

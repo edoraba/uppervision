@@ -1,11 +1,15 @@
 /**
  * Le schede di testi e squadra: foto scelte dalla libreria
  * (src/components/pannello/SceltaFoto.astro), righe che si ripetono
- * (src/components/pannello/Righe.astro) e un avviso se si lascia la pagina con
- * modifiche non salvate.
+ * (src/components/pannello/Righe.astro), elenchi di voci corte
+ * (./etichette.ts), aiuti a chi scrive (./scrittura.ts) e un avviso se si
+ * lascia la pagina con modifiche non salvate.
  */
+import { vestiEtichette } from './etichette';
 import { vestiTutti } from './menu';
+import { vestiCapitoli, vestiGoogle, vestiMisure } from './scrittura';
 import { fotoDi, scegliFoto } from './selettore';
+import { trascina } from './trascina';
 
 const modulo = document.querySelector<HTMLFormElement>('form[data-modulo-testi]');
 
@@ -24,6 +28,21 @@ if (modulo) {
   window.addEventListener('beforeunload', (e) => {
     if (sporco) e.preventDefault();
   });
+  // Invio in un campo di una riga salverebbe senza volerlo: si salva dai bottoni
+  modulo.addEventListener('keydown', (e) => {
+    const chi = e.target as HTMLElement;
+    if (e.key === 'Enter' && (chi.matches('[data-una-riga]') || (chi instanceof HTMLInputElement && chi.type !== 'checkbox'))) e.preventDefault();
+  });
+  // un titolo incollato da un documento può portarsi dietro gli a capo
+  modulo.addEventListener('input', (e) => {
+    const chi = e.target as HTMLTextAreaElement;
+    if (chi.matches('[data-una-riga]') && chi.value.includes('\n')) chi.value = chi.value.replace(/\s*\n\s*/g, ' ');
+  });
+
+  vestiEtichette(modulo, cambiato);
+  vestiMisure(modulo);
+  vestiGoogle(modulo);
+  vestiCapitoli(modulo);
 
   // ── una foto dalla libreria ──
   for (const scelta of modulo.querySelectorAll<HTMLElement>('[data-foto-scelta]')) {
@@ -70,11 +89,14 @@ if (modulo) {
     const elenco = righe.querySelector<HTMLOListElement>('[data-righe-elenco]')!;
     const modello = righe.querySelector<HTMLTemplateElement>('template[data-modello]')!;
     const aggiungi = righe.querySelector<HTMLButtonElement>('[data-aggiungi-riga]')!;
+    const tolta = righe.querySelector<HTMLElement>('[data-tolta]')!;
     const massimo = Number(righe.dataset.massimo) || 10;
+    let ultima: { li: HTMLLIElement; dopo: Element | null } | null = null;
     const tutte = () => [...elenco.querySelectorAll<HTMLLIElement>(':scope > [data-riga-ripetuta]')];
     const aggiorna = () => {
       const r = tutte();
       aggiungi.hidden = r.length >= massimo;
+      tolta.querySelector<HTMLButtonElement>('[data-rimetti]')!.disabled = r.length >= massimo;
       r.forEach((li, k) => {
         li.querySelector<HTMLButtonElement>('[data-sposta="su"]')!.disabled = k === 0;
         li.querySelector<HTMLButtonElement>('[data-sposta="giu"]')!.disabled = k === r.length - 1;
@@ -94,7 +116,10 @@ if (modulo) {
       if (!b || !li) return;
       if (b.hasAttribute('data-togli-riga')) {
         const vicina = li.nextElementSibling ?? li.previousElementSibling;
+        ultima = { li, dopo: li.nextElementSibling };
         li.remove();
+        tolta.querySelector('span')!.textContent = `Hai tolto una ${righe.dataset.riga ?? 'riga'}.`;
+        tolta.hidden = false;
         // con l'ultima riga tolta resta il bottone per aggiungerne una
         (vicina?.querySelector<HTMLElement>('[data-togli-riga]') ?? aggiungi).focus();
       } else if (b.dataset.sposta === 'su' && li.previousElementSibling) {
@@ -104,6 +129,19 @@ if (modulo) {
         elenco.insertBefore(li.nextElementSibling, li);
         b.focus();
       } else return;
+      aggiorna();
+      cambiato();
+    });
+    tolta.querySelector('[data-rimetti]')!.addEventListener('click', () => {
+      if (!ultima) return;
+      elenco.insertBefore(ultima.li, ultima.dopo?.isConnected ? ultima.dopo : null);
+      tolta.hidden = true;
+      ultima.li.querySelector<HTMLElement>('[data-togli-riga]')?.focus();
+      ultima = null;
+      aggiorna();
+      cambiato();
+    });
+    trascina(elenco, () => {
       aggiorna();
       cambiato();
     });

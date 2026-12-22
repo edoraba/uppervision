@@ -5,13 +5,13 @@
  * da aprire nel riquadro, o con l'errore da mostrare sopra.
  *
  * Il campo `_vivo` dice di chi è il modulo: `lavoro:<id>`, `servizio:<slug>`,
- * `settore:<slug>`.
+ * `settore:<slug>`, `metodo`, `studio`.
  */
 import type { APIRoute } from 'astro';
 import { schemaDati } from '../../../lib/server/lavori/dati';
 import { ErroreLavori, trovaLavoro } from '../../../lib/server/lavori/deposito';
 import { leggiModuloLavoro } from '../../../lib/server/lavori/modulo';
-import { regoleDi, voce } from '../../../lib/server/contenuti/dati';
+import { hrefVoce, regoleDi, voce } from '../../../lib/server/contenuti/dati';
 import { leggiModuloVoce } from '../../../lib/server/contenuti/modulo';
 import { metti } from '../../../lib/server/vivo';
 
@@ -37,12 +37,12 @@ export const POST: APIRoute = async ({ request, locals }) => {
       const g = metti(sessione.id, chi, d.data);
       return json({ href: `/admin/anteprima/lavori/${id}/?vivo=${g}` });
     }
-    const v = (tipo === 'servizio' || tipo === 'settore') && voce(chi);
+    const v = voce(chi);
     if (v) {
       const d = regoleDi(v).schema.safeParse(leggiModuloVoce(v, modulo));
       if (!d.success) return json({ errore: d.error.issues[0]?.message ?? 'Dati non validi.' });
       const g = metti(sessione.id, chi, d.data);
-      return json({ href: `/admin/anteprima/${tipo === 'servizio' ? 'servizi' : 'settori'}/${id}/?vivo=${g}` });
+      return json({ href: `${hrefVoce(v).replace('/admin/testi/', '/admin/anteprima/')}?vivo=${g}` });
     }
   } catch (e) {
     if (e instanceof ErroreLavori) return json({ errore: e.message });

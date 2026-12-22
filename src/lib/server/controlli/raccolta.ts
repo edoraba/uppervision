@@ -13,7 +13,7 @@ import { metaLavoro, metaServizio, metaSettore, type Meta } from '../../meta';
 import { percorso } from '../../percorsi';
 import { titoloCompleto } from '../../seo';
 import { db, schema } from '../db/client';
-import { regoleDi, voce, type DatiMetodo, type DatiServizio, type DatiSettore, type DatiStudio, type Voce } from '../contenuti/dati';
+import { VOCI, regoleDi, voce, type DatiMetodo, type DatiServizio, type DatiSettore, type DatiStudio, type Voce } from '../contenuti/dati';
 import { fotoDi } from '../contenuti/dati';
 import { leggiModuloVoce } from '../contenuti/modulo';
 import { conBlocchi, schemaDati, type DatiLavoro } from '../lavori/dati';
@@ -271,6 +271,18 @@ function paginaVoce(v: Voce, dati: Record<string, unknown>, c: Contesto): Pagina
     p(x.testo, 'li', 'strumenti_testo', k);
   });
   return base;
+}
+
+/** I controlli di tutte le voci insieme, per la colonna dell'elenco dei testi. `bozze`: quelle salvate, per chiave. */
+export async function esaminaVoci(bozze: Map<string, Record<string, unknown>>): Promise<Map<string, EsitoControlli>> {
+  const dati = VOCI.map((v) => [v, bozze.get(v.chiave) ?? regoleDi(v).partenza()] as const);
+  const c = await contesto(dati.flatMap(([v, d]) => fotoDi(v, d)));
+  return new Map(
+    dati.map(([v, d]) => {
+      const r = regoleDi(v).schema.safeParse(d);
+      return [v.chiave, r.success ? controlla(paginaVoce(v, r.data, c)) : daSchema(r.error, v)];
+    })
+  );
 }
 
 /** Il campo del modulo a cui si riferisce un errore dello schema. */

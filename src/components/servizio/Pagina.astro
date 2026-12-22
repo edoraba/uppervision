@@ -18,6 +18,7 @@ import {
   FAMIGLIE, due, lavoriDelServizio, nomeServizio, percorso, servizi, settore, titoloServizio, type PaginaServizio, type Servizio,
 } from '../../lib/contenuti';
 import { metaServizio } from '../../lib/meta';
+import { segna as segni } from '../../lib/segna';
 import '../../styles/lavoro.css';
 import '../../styles/pagine.css';
 import Icona from '../../components/Icona.astro';
@@ -29,6 +30,7 @@ interface Props {
   anteprima?: { indietro: string; stato: string; vivo?: boolean } | null;
 }
 const { servizio: s, pagina: p, anteprima = null } = Astro.props;
+const segna = segni(anteprima?.vivo);
 const tutti = servizi();
 const k = tutti.findIndex((x) => x.slug === s.slug);
 const dopo = tutti[(k + 1) % tutti.length]!;
@@ -87,17 +89,18 @@ const dati = [
       ...(doveSiUsa[0] ? [{ dt: 'Per', dd: doveSiUsa.map((x) => x.titolo).join(', ') }] : []),
     ]}
     foto={s.foto}
+    segna={segna}
   />
 
   <section class="p-blocco griglia" aria-labelledby="consegne-titolo">
     <h2 class="etichetta" id="consegne-titolo">Cosa consegniamo</h2>
     <ul class="p-consegne">
-      {p.consegne.map((c) => <li><h3>{c.titolo}</h3><p>{c.nota}</p></li>)}
+      {p.consegne.map((c) => <li><h3 {...segna('consegne_titolo')}>{c.titolo}</h3><p {...segna('consegne_nota')}>{c.nota}</p></li>)}
     </ul>
     {p.formati && (
       <div>
         <p class="p-formati-nota">Formati di consegna, scelti con il vostro studio</p>
-        <ul class="p-formati">{p.formati.map((f) => <li>{f}</li>)}</ul>
+        <ul class="p-formati" {...segna('formati')}>{p.formati.map((f) => <li>{f}</li>)}</ul>
       </div>
     )}
   </section>
@@ -109,7 +112,7 @@ const dati = [
         <li data-l-fase>
           <span class="n">{due(i + 1)}</span>
           <h3>{FASI[i]}</h3>
-          <p>{f}</p>
+          <p {...segna(`fase_${i + 1}`)}>{f}</p>
         </li>
       ))}
     </ol>
@@ -120,7 +123,7 @@ const dati = [
   {doveSiUsa.length > 0 && (
     <section class="p-blocco griglia" aria-labelledby="settori-titolo">
       <h2 class="etichetta" id="settori-titolo">Dove si usa</h2>
-      <ul class="p-righe">
+      <ul class="p-righe" {...segna('settori')}>
         {doveSiUsa.map((x) => (
           <li><a href={percorso.settore(x.slug)}><span class="t">{x.titolo}</span><span class="d">{x.breve}</span><Icona nome="freccia-destra" class="freccia" /></a></li>
         ))}
@@ -128,7 +131,7 @@ const dati = [
     </section>
   )}
 
-  <Domande domande={p.domande} />
+  <Domande domande={p.domande} segna={segna} />
 
   <Richiesta frase={`Raccontateci il luogo, <em>pensiamo noi</em> a come guardarlo.`} href={`${percorso.contatti}?servizio=${s.slug}`} />
 

@@ -15,6 +15,7 @@ import Richiesta from '../../components/pagine/Richiesta.astro';
 import { sorgenti, misure } from '../../dati/foto';
 import { lavoriDelSettore, nomeServizio, percorso, servizio, settori, type PaginaSettore, type Settore } from '../../lib/contenuti';
 import { metaSettore } from '../../lib/meta';
+import { segna as segni } from '../../lib/segna';
 import '../../styles/lavoro.css';
 import '../../styles/pagine.css';
 import Icona from '../../components/Icona.astro';
@@ -26,6 +27,7 @@ interface Props {
   anteprima?: { indietro: string; stato: string; vivo?: boolean } | null;
 }
 const { settore: s, pagina: p, anteprima = null } = Astro.props;
+const segna = segni(anteprima?.vivo);
 const tutti = settori();
 const k = tutti.findIndex((x) => x.slug === s.slug);
 const dopo = tutti[(k + 1) % tutti.length]!;
@@ -76,18 +78,19 @@ const dati = [
       { dt: 'Lavori', dd: `${suoi.length} in archivio`, href: percorso.lavori },
     ]}
     foto={s.foto}
+    segna={(campo) => (campo === 'apertura' ? {} : segna(campo))}
   />
 
   <section class="p-blocco griglia" aria-labelledby="problema-titolo">
     <h2 class="etichetta" id="problema-titolo">Il punto</h2>
-    <p class="p-frase" data-righe>{p.problema}</p>
+    <p class="p-frase" data-righe {...segna('problema')}>{p.problema}</p>
   </section>
 
   <section class="p-blocco griglia" aria-labelledby="tecniche-titolo">
     <h2 class="etichetta" id="tecniche-titolo">Cosa serve</h2>
     <ul class="p-righe">
       {tecniche.map((x) => (
-        <li><a href={percorso.servizio(x.slug)}><span class="t">{nomeServizio(x.s!)}</span><span class="d">{x.perche}</span><Icona nome="freccia-destra" class="freccia" /></a></li>
+        <li><a href={percorso.servizio(x.slug)}><span class="t" {...segna('servizi_slug')}>{nomeServizio(x.s!)}</span><span class="d" {...segna('servizi_perche')}>{x.perche}</span><Icona nome="freccia-destra" class="freccia" /></a></li>
       ))}
     </ul>
   </section>

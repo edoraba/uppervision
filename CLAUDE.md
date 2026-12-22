@@ -138,6 +138,10 @@ da un **mini CMS** (testi, foto, video, lavori): il CMS si progetta dopo, ma la 
   (`src/dati/regole-casa.ts`) sono una proposta da rivedere con il cliente.
   Menu e campi della dashboard hanno lo stile nostro: mai un controllo HTML
   nudo. Regole in fondo a [docs/CMS.md](docs/CMS.md).
+- **Schede dei Testi** (22-12-2026): capitoli nell'ordine della pagina, clic
+  su un testo dell'anteprima per andare al suo campo (`data-campo`, solo
+  nell'anteprima dal vivo), bozza e anteprima anche per metodo e Studio.
+  Regole in [docs/CMS.md](docs/CMS.md), "Le schede dei Testi".
 - **Dashboard da consegna** (22-12-2026): niente etichette "di prova",
   importazioni o parole da tecnico in quello che il cliente legge. I dodici
   lavori hanno un racconto completo in `src/dati/racconti.ts`, **scritto da

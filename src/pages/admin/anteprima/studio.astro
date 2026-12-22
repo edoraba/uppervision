@@ -1,0 +1,12 @@
+---
+/** L'anteprima di "Strumenti e clienti": la pagina Studio intera, con la bozza al posto dei testi pubblicati. */
+import Pagina from '../../../components/studio/Pagina.astro';
+import { voce, type DatiStudio } from '../../../lib/server/contenuti/dati';
+import { bozzaDaMostrare } from '../../../lib/server/contenuti/anteprima';
+
+export const prerender = false;
+
+const b = await bozzaDaMostrare<DatiStudio>(voce('studio')!, Astro.url.searchParams.get('vivo'), Astro.locals.sessione!.id);
+if (b instanceof Response) return b;
+---
+<Pagina strumenti={b.dati.strumenti} clienti={b.dati.clienti} anteprima={{ indietro: '/admin/testi/studio/', stato: b.stato, vivo: b.vivo }} />

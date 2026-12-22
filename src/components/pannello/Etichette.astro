@@ -1,0 +1,37 @@
+---
+/**
+ * Un elenco di voci corte (formati, clienti, consegne): ognuna si scrive nella
+ * sua casella, Invio ne apre un'altra. Il valore vero è una `textarea` con una
+ * voce per riga, che è anche quello che si usa senza JavaScript: lo script
+ * (src/scripts/pannello/etichette.ts) la nasconde e la tiene in pari.
+ */
+import Icona from '../Icona.astro';
+
+interface Props {
+  nome: string;
+  /** il nome dell'elenco, per chi usa un lettore di schermo */
+  titolo: string;
+  valori: readonly string[];
+  /** quante voci, e quanti caratteri ognuna */
+  massimo: number;
+  lungo: number;
+  /** come si chiama una voce: "un formato" */
+  voce: string;
+  esempio?: string;
+  /** una sotto l'altra invece che di seguito */
+  inColonna?: boolean;
+}
+const { nome, titolo, valori, massimo, lungo, voce, esempio = '', inColonna = false } = Astro.props;
+---
+<div class:list={['etichette', { colonna: inColonna }]} data-etichette data-massimo={massimo} data-lungo={lungo} data-voce={voce} data-esempio={esempio}>
+  <textarea name={nome} rows={Math.max(3, valori.length)} aria-label={`${titolo}, una voce per riga`} placeholder={esempio}>{valori.join('\n')}</textarea>
+  <ul data-elenco hidden aria-label={titolo}></ul>
+  <button type="button" class="bottone secondo piccolo" data-aggiungi hidden><Icona nome="piu" class="ic" /> Aggiungi {voce}</button>
+  <template data-modello>
+    <li>
+      <span class="maniglia" data-presa title="Trascina per spostare"><Icona nome="maniglia" class="ic" /></span>
+      <input type="text" maxlength={lungo} aria-label={titolo} />
+      <button type="button" data-togli title="Togli"><Icona nome="chiudi" class="ic" /></button>
+    </li>
+  </template>
+</div>

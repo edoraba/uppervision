@@ -5,19 +5,21 @@
  */
 import type { Domanda } from '../../lib/contenuti';
 import Icona from '../Icona.astro';
+import { segna as segni, type Segna } from '../../lib/segna';
 
 interface Props {
   domande: Domanda[];
+  segna?: Segna;
 }
-const { domande } = Astro.props;
+const { domande, segna = segni(false) } = Astro.props;
 ---
 <section class="p-blocco p-domande griglia" aria-labelledby="domande-titolo">
   <h2 class="etichetta" id="domande-titolo">Domande frequenti</h2>
   <div class="p-elenco-domande">
     {domande.map((q) => (
       <details>
-        <summary><span>{q.d}</span><Icona nome="piu" class="piu" /></summary>
-        <p>{q.r}</p>
+        <summary><span {...segna('domande_d')}>{q.d}</span><Icona nome="piu" class="piu" /></summary>
+        <p {...segna('domande_r')}>{q.r}</p>
       </details>
     ))}
   </div>

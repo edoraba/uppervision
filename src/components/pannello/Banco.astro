@@ -22,16 +22,14 @@ interface Props {
   schede: { id: string; nome: string }[];
   /** "Salvato 22 dic, 10:12" */
   salvato: string;
-  /** senza bozza c'è solo "Salva e pubblica", e nessuna anteprima */
-  conBozza?: boolean;
   /** l'indirizzo sul sito, mostrato sopra l'anteprima */
   indirizzo: string;
   /** solo se la pagina è già sul sito */
   sulSito?: string | null;
 }
-const { titolo, indietro, modulo, schede, salvato, conBozza = true, indirizzo, sulSito = null } = Astro.props;
+const { titolo, indietro, modulo, schede, salvato, indirizzo, sulSito = null } = Astro.props;
 const parti = [
-  ...(conBozza ? [{ id: 'anteprima', nome: 'Anteprima', icona: 'occhio' as const }] : []),
+  { id: 'anteprima', nome: 'Anteprima', icona: 'occhio' as const },
   { id: 'controlli', nome: 'Controlli', icona: 'controlli' as const },
   { id: 'versioni', nome: 'Versioni', icona: 'versioni' as const },
 ];
@@ -46,8 +44,8 @@ const parti = [
     <p class="banco-stato" role="status" data-salvataggio>{salvato}</p>
     <div class="banco-azioni">
       {sulSito && <a class="tondo" href={sulSito} target="_blank" rel="noopener" aria-label="Vedi sul sito" title="Vedi sul sito"><Icona nome="fuori" class="ic" /></a>}
-      <button type="button" class="bottone secondo lato-apri" data-lato-apri={parti[0]!.id}><Icona nome="lato" class="ic" /> {conBozza ? 'Anteprima e controlli' : 'Controlli'} <span class="conto" data-conto hidden></span></button>
-      {conBozza && <button form={modulo} class="bottone secondo" type="submit" name="azione" value="salva" title="Ctrl+S">Salva la bozza</button>}
+      <button type="button" class="bottone secondo lato-apri" data-lato-apri="anteprima"><Icona nome="lato" class="ic" /> Anteprima e controlli <span class="conto" data-conto hidden></span></button>
+      <button form={modulo} class="bottone secondo" type="submit" name="azione" value="salva" title="Ctrl+S">Salva la bozza</button>
       <button form={modulo} class="bottone" type="submit" name="azione" value="pubblica">Salva e pubblica</button>
     </div>
   </header>
@@ -66,7 +64,7 @@ const parti = [
     </div>
   </div>
 
-  <aside class="lato" data-lato aria-label={conBozza ? 'Anteprima, controlli e versioni' : 'Controlli e versioni'}>
+  <aside class="lato" data-lato aria-label="Anteprima, controlli e versioni">
     <div class="lato-bordo" role="separator" aria-orientation="vertical" aria-label="Larghezza del riquadro" tabindex="0" data-lato-bordo></div>
     <div class="lato-testa">
       <div class="linguette" role="tablist" aria-label="Riquadro" data-parti>
@@ -79,8 +77,7 @@ const parti = [
       <button type="button" class="tondo" data-lato-chiudi aria-label="Chiudi il riquadro" title="Chiudi"><Icona nome="chiudi" class="ic" /></button>
     </div>
 
-    {conBozza && (
-      <section class="vivo" id="parte-anteprima" role="tabpanel" aria-labelledby="linguetta-anteprima" data-parte="anteprima">
+    <section class="vivo" id="parte-anteprima" role="tabpanel" aria-labelledby="linguetta-anteprima" data-parte="anteprima">
         <div class="vivo-testa">
           <div class="vivo-misure" role="group" aria-label="Schermo dell’anteprima">
             <button type="button" data-vivo-misura="computer" aria-pressed="true" aria-label="Computer" title="Computer"><Icona nome="computer" class="ic" /></button>
@@ -96,10 +93,9 @@ const parti = [
           <iframe title="Anteprima della pagina" data-vivo-iframe aria-hidden="true" tabindex="-1"></iframe>
           <p class="vivo-manca" data-vivo-manca hidden></p>
         </div>
-      </section>
-    )}
+    </section>
 
-    <section class="controlli" id="parte-controlli" role="tabpanel" aria-labelledby="linguetta-controlli" data-parte="controlli" hidden={conBozza}>
+    <section class="controlli" id="parte-controlli" role="tabpanel" aria-labelledby="linguetta-controlli" data-parte="controlli" hidden>
       <div class="controlli-testa">
         <div>
           <h2 data-controlli-titolo>Controllo la pagina…</h2>
@@ -116,9 +112,9 @@ const parti = [
   </aside>
 
   <div class="banco-barra">
-    {conBozza && <button type="button" data-lato-apri="anteprima"><Icona nome="occhio" class="ic" /> Anteprima</button>}
+    <button type="button" data-lato-apri="anteprima"><Icona nome="occhio" class="ic" /> Anteprima</button>
     <button type="button" data-lato-apri="controlli"><Icona nome="controlli" class="ic" /> Controlli <span class="conto" data-conto hidden></span></button>
-    {conBozza && <button form={modulo} type="submit" name="azione" value="salva"><Icona nome="salva" class="ic" /> Salva</button>}
+    <button form={modulo} type="submit" name="azione" value="salva"><Icona nome="salva" class="ic" /> Salva</button>
     <button form={modulo} type="submit" name="azione" value="pubblica" class="pieno"><Icona nome="carica" class="ic" /> Pubblica</button>
   </div>
 

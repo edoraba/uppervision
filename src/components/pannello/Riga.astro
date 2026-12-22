@@ -1,0 +1,45 @@
+---
+/** Una riga di Righe.astro: la maniglia, i campi scritti come usciranno, i comandi. */
+import Icona from '../Icona.astro';
+
+export interface Campo {
+  chiave: string;
+  /** letta dai lettori di schermo, e nel campo finché è vuoto */
+  etichetta: string;
+  /** `titolo`: una riga sola che va a capo se è lunga, senza ritorni a capo suoi */
+  tipo?: 'titolo' | 'textarea' | 'select';
+  max: number;
+  righe?: number;
+  opzioni?: { valore: string; testo: string }[];
+}
+interface Props {
+  nome: string;
+  campi: Campo[];
+  valori?: Record<string, string>;
+  /** come si chiama una riga: "domanda" */
+  riga: string;
+}
+const { nome, campi, valori = {}, riga } = Astro.props;
+---
+<li class="riga-ripetuta" data-riga-ripetuta>
+  <span class="maniglia" data-presa title="Trascina per spostare"><Icona nome="maniglia" class="ic" /></span>
+  <div class="riga-campi">
+    {campi.map((c, k) => (
+      <label class:list={['campo', k === 0 ? 'riga-titolo' : 'riga-testo']}>
+        <span class="nascosto">{c.etichetta}</span>
+        {c.tipo === 'textarea' ? (
+          <textarea name={`${nome}_${c.chiave}`} maxlength={c.max} rows={c.righe ?? 2} placeholder={c.etichetta}>{valori[c.chiave] ?? ''}</textarea>
+        ) : c.tipo === 'select' ? (
+          <select name={`${nome}_${c.chiave}`}>{(c.opzioni ?? []).map((o) => <option value={o.valore} selected={o.valore === valori[c.chiave]}>{o.testo}</option>)}</select>
+        ) : (
+          <textarea name={`${nome}_${c.chiave}`} maxlength={c.max} rows="1" placeholder={c.etichetta} data-una-riga>{valori[c.chiave] ?? ''}</textarea>
+        )}
+      </label>
+    ))}
+  </div>
+  <div class="riga-azioni">
+    <button type="button" data-sposta="su" aria-label={`Sposta su questa ${riga}`} title="Sposta su"><Icona nome="su" class="ic" /></button>
+    <button type="button" data-sposta="giu" aria-label={`Sposta giù questa ${riga}`} title="Sposta giù"><Icona nome="giu" class="ic" /></button>
+    <button type="button" data-togli-riga aria-label={`Togli questa ${riga}`} title="Togli"><Icona nome="cestino" class="ic" /></button>
+  </div>
+</li>

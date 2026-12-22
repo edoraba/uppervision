@@ -41,7 +41,7 @@ export const schemaServizio = z.object({
     .min(1, 'Serve almeno una consegna.')
     .max(6, 'Al massimo sei consegne.'),
   fasi: z.tuple([testo('la fase 1', 240), testo('la fase 2', 240), testo('la fase 3', 240), testo('la fase 4', 240)]),
-  formati: z.array(z.string().trim().min(1).max(24)).max(12, 'Al massimo dodici formati.'),
+  formati: z.array(z.string().trim().min(1).max(24, 'Un formato è troppo lungo: al massimo 24 caratteri.')).max(12, 'Al massimo dodici formati.'),
   settori: z.array(z.enum(slugSettori)).max(6),
   domande: z
     .array(z.object({ d: testo('una domanda', 160), r: testo('una risposta', 600) }))
@@ -78,7 +78,7 @@ export const schemaSettore = z.object({
   servizi: z
     .array(z.object({ slug: z.enum(slugServizi), perche: testo('il perché di un servizio', 240) }))
     .min(1, 'Serve almeno un servizio.')
-    .max(5),
+    .max(5, 'Al massimo cinque servizi.'),
   seoTitolo: facoltativo(70),
   seoDescrizione: facoltativo(170),
   /** Solo per i controlli della dashboard. */
@@ -101,12 +101,16 @@ const fase = (n: number) =>
     foto: idMedia,
   });
 
+const consegne = z.object({
+  per: testo('il titolo delle consegne', 40),
+  voci: z
+    .array(z.string().trim().min(1).max(80, 'Una voce delle consegne è troppo lunga: al massimo 80 caratteri.'))
+    .min(1, 'Serve almeno una voce per ogni elenco di consegne.')
+    .max(6, 'Al massimo sei voci per ogni elenco di consegne.'),
+});
 export const schemaMetodo = z.object({
   fasi: z.tuple([fase(1), fase(2), fase(3), fase(4)]),
-  consegne: z.tuple([
-    z.object({ per: testo('il titolo delle consegne', 40), voci: z.array(z.string().trim().min(1).max(80)).min(1).max(6) }),
-    z.object({ per: testo('il titolo delle consegne', 40), voci: z.array(z.string().trim().min(1).max(80)).min(1).max(6) }),
-  ]),
+  consegne: z.tuple([consegne, consegne]),
 });
 export type DatiMetodo = z.infer<typeof schemaMetodo>;
 
@@ -121,9 +125,9 @@ export const schemaStudio = z.object({
   strumenti: z
     .array(z.object({ titolo: testo('il nome di uno strumento', 60), testo: testo('il testo di uno strumento', 240) }))
     .min(1, 'Serve almeno uno strumento.')
-    .max(8),
+    .max(8, 'Al massimo otto strumenti.'),
   /** Solo nomi con il permesso scritto del cliente (docs/PAGINE.md). */
-  clienti: z.array(z.string().trim().min(1).max(60)).max(30, 'Al massimo trenta clienti.'),
+  clienti: z.array(z.string().trim().min(1).max(60, 'Il nome di un cliente è troppo lungo: al massimo 60 caratteri.')).max(30, 'Al massimo trenta clienti.'),
 });
 export type DatiStudio = z.infer<typeof schemaStudio>;
 

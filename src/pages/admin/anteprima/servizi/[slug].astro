@@ -6,9 +6,8 @@
  */
 import Pagina from '../../../../components/servizio/Pagina.astro';
 import { servizio } from '../../../../lib/contenuti';
-import { schemaServizio, voce } from '../../../../lib/server/contenuti/dati';
-import { leggiVoce } from '../../../../lib/server/contenuti/deposito';
-import { prendi } from '../../../../lib/server/vivo';
+import { bozzaDaMostrare } from '../../../../lib/server/contenuti/anteprima';
+import { voce, type DatiServizio } from '../../../../lib/server/contenuti/dati';
 import { comeServizio, immaginiPer } from '../../../../lib/server/contenuti/lettura';
 
 export const prerender = false;
@@ -16,20 +15,12 @@ export const prerender = false;
 const s = servizio(Astro.params.slug ?? '');
 const v = s && voce(`servizio:${s.slug}`);
 if (!s || !v) return new Response('Servizio non trovato', { status: 404 });
-const stato = await leggiVoce(v);
-const gettone = Astro.url.searchParams.get('vivo');
-const vivi = gettone ? prendi(Astro.locals.sessione!.id, v.chiave, gettone) : undefined;
-if (gettone && !vivi) return new Response('Anteprima scaduta: modifica un campo per aggiornarla.', { status: 410, headers: { 'content-type': 'text/plain; charset=utf-8' } });
-const d = schemaServizio.safeParse(vivi ?? stato.bozza);
-if (!d.success) return new Response('La bozza non si apre: salvala di nuovo dalla dashboard.', { status: 409, headers: { 'content-type': 'text/plain; charset=utf-8' } });
-const vivo = comeServizio(d.data, await immaginiPer(d.data.foto ? [d.data.foto] : []));
-const avviso =
-  stato.daPartenza || (stato.pubblicato && JSON.stringify(stato.pubblicato) === JSON.stringify(stato.bozza))
-    ? 'della versione pubblicata.'
-    : 'della bozza: il sito mostra ancora la versione di prima.';
+const b = await bozzaDaMostrare<DatiServizio>(v, Astro.url.searchParams.get('vivo'), Astro.locals.sessione!.id);
+if (b instanceof Response) return b;
+const vivo = comeServizio(b.dati, await immaginiPer(b.dati.foto ? [b.dati.foto] : []));
 ---
 <Pagina
   servizio={{ ...s, descrizione: vivo.descrizione, foto: vivo.foto ?? s.foto }}
   pagina={vivo.pagina}
-  anteprima={{ indietro: `/admin/testi/servizi/${s.slug}/`, stato: avviso, vivo: Boolean(vivi) }}
+  anteprima={{ indietro: `/admin/testi/servizi/${s.slug}/`, stato: b.stato, vivo: b.vivo }}
 />

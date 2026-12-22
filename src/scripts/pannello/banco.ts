@@ -96,7 +96,7 @@ function avvia(banco: HTMLElement, modulo: HTMLFormElement) {
     const meta =
       campo instanceof HTMLInputElement && campo.type === 'hidden'
         ? campo.closest('[data-foto-scelta], .riquadro')?.querySelector<HTMLElement>('button')
-        : (campo.closest('.menu')?.querySelector<HTMLElement>('button') ?? campo);
+        : (campo.closest('.menu')?.querySelector<HTMLElement>('button') ?? campo.closest('[data-etichette]')?.querySelector<HTMLElement>('li input, [data-aggiungi]') ?? campo);
     if (!meta) return;
     meta.scrollIntoView({ block: 'center', behavior: calmo ? 'auto' : 'smooth' });
     meta.focus({ preventScroll: true });
@@ -106,7 +106,15 @@ function avvia(banco: HTMLElement, modulo: HTMLFormElement) {
   // ── il riquadro ──
   const parti = [...lato.querySelectorAll<HTMLElement>('[data-parte]')];
   const radiceVivo = lato.querySelector<HTMLElement>('[data-parte="anteprima"]');
-  const vivo = radiceVivo && creaVivo(radiceVivo, modulo);
+  const vivo = radiceVivo && creaVivo(radiceVivo, modulo, vai);
+  // il campo in cui si scrive si accende nell'anteprima, se la pagina dice dov'è (src/lib/segna.ts)
+  modulo.addEventListener('focusin', (e) => {
+    const chi = e.target as HTMLElement;
+    const nome = (chi.closest('[data-foto-scelta], [data-etichette], .menu')?.querySelector('[name]') ?? chi).getAttribute('name');
+    if (!nome) return;
+    const uguali = [...modulo.querySelectorAll(`[name="${CSS.escape(nome)}"]`)];
+    vivo?.guarda({ campo: nome, indice: Math.max(0, uguali.findIndex((x) => x === chi || x.closest('.menu')?.contains(chi))) });
+  });
   let parte = '';
   let aperto = false;
   let daDove: HTMLElement | null = null;
@@ -200,9 +208,14 @@ function avvia(banco: HTMLElement, modulo: HTMLFormElement) {
     e.classList.toggle('errore', errori > 0);
     e.title = errori ? 'Da sistemare' : 'Consigli';
   };
-  const schedaDi = (d: Dove) => {
-    const e = d.blocco !== undefined ? modulo.querySelector('[data-editor]') : d.campo ? modulo.querySelector(`[name="${CSS.escape(d.campo)}"]`) : null;
-    return e?.closest<HTMLElement>('[data-scheda]')?.dataset.scheda;
+  const postoDi = (d: Dove) => (d.blocco !== undefined ? modulo.querySelector('[data-editor]') : d.campo ? modulo.querySelector(`[name="${CSS.escape(d.campo)}"]`) : null);
+  /** Quanti risultati cadono in una scheda o in un capitolo: `qui` dice se il campo ci sta. */
+  const contoDi = (e: EsitoControlli, c: HTMLElement, qui: (posto: Element) => boolean) => {
+    const suoi = e.risultati.filter((r) => {
+      const posto = r.livello !== 'ok' && postoDi(r.dove);
+      return posto && qui(posto);
+    });
+    conto(c, suoi.filter((r) => r.livello === 'errore').length, suoi.filter((r) => r.livello === 'avviso').length);
   };
   const controlli = creaControlli({
     radice: lato.querySelector<HTMLElement>('[data-parte="controlli"]')!,
@@ -211,10 +224,8 @@ function avvia(banco: HTMLElement, modulo: HTMLFormElement) {
     arrivato: (e) => {
       ultimo = e;
       for (const c of banco.querySelectorAll<HTMLElement>('[data-conto]')) conto(c, e.errori, e.avvisi);
-      for (const c of banco.querySelectorAll<HTMLElement>('[data-conto-scheda]')) {
-        const suoi = e.risultati.filter((r) => r.livello !== 'ok' && schedaDi(r.dove) === c.dataset.contoScheda);
-        conto(c, suoi.filter((r) => r.livello === 'errore').length, suoi.filter((r) => r.livello === 'avviso').length);
-      }
+      for (const c of banco.querySelectorAll<HTMLElement>('[data-conto-scheda]')) contoDi(e, c, (x) => x.closest<HTMLElement>('[data-scheda]')?.dataset.scheda === c.dataset.contoScheda);
+      for (const c of banco.querySelectorAll<HTMLElement>('[data-conto-capitolo]')) contoDi(e, c, (x) => x.closest('[data-capitolo]')?.id === c.dataset.contoCapitolo);
     },
   });
 

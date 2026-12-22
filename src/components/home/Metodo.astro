@@ -6,12 +6,20 @@
  * la foto segna dove siamo. Sotto, quello che si consegna.
  * Nata in prove/metodo-a.html (Opaline, PDA e ZZDP come riferimenti).
  * Testi dal pannello (metodo(), src/lib/contenuti), condivisi con la pagina Studio.
+ * L'anteprima della dashboard passa i suoi.
  * Movimento in src/scripts/home/home.ts.
  */
-import { due, metodo } from '../../lib/contenuti';
+import { due, metodo, type Metodo } from '../../lib/contenuti';
+import { segna as segni } from '../../lib/segna';
 import { sorgenti, misure } from '../../dati/foto';
 
-const { fasi: FASI, consegne: CONSEGNE } = metodo();
+interface Props {
+  dati?: Metodo;
+  vivo?: boolean;
+}
+const { dati = metodo(), vivo = false } = Astro.props;
+const { fasi: FASI, consegne: CONSEGNE } = dati;
+const segna = segni(vivo);
 ---
 <section class="metodo" id="metodo" aria-labelledby="metodo-titolo" data-metodo>
   <div class="apri griglia">
@@ -36,19 +44,19 @@ const { fasi: FASI, consegne: CONSEGNE } = metodo();
       {FASI.map((f, k) => (
         <li class="fase" data-fase>
           <span class="n">{due(k + 1)}</span>
-          <h3>{f.titolo}</h3>
-          <p>{f.testo}</p>
-          <span class="dato">{f.dato}</span>
+          <h3 {...segna(`fase_${k + 1}_titolo`)}>{f.titolo}</h3>
+          <p {...segna(`fase_${k + 1}_testo`)}>{f.testo}</p>
+          <span class="dato" {...segna(`fase_${k + 1}_dato`)}>{f.dato}</span>
         </li>
       ))}
     </ol>
   </div>
   <div class="consegne griglia">
     <p class="etichetta">Cosa consegniamo</p>
-    {CONSEGNE.map((c) => (
+    {CONSEGNE.map((c, k) => (
       <div class="gruppo-consegne">
-        <p class="per"><em>{c.per}</em></p>
-        <ul>{c.voci.map((v) => <li>{v}</li>)}</ul>
+        <p class="per" {...segna(`consegne_${k + 1}_per`)}><em>{c.per}</em></p>
+        <ul {...segna(`consegne_${k + 1}_voci`)}>{c.voci.map((v) => <li>{v}</li>)}</ul>
       </div>
     ))}
   </div>
