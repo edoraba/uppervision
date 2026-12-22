@@ -1,6 +1,7 @@
 import { and, desc, eq, gt } from 'drizzle-orm';
 import { db, schema } from '../db/client';
 import { eseguiBackup } from './esportazione';
+import { messaggioSicuro } from '../errori';
 
 /**
  * Il pianificatore del backup notturno.
@@ -59,7 +60,7 @@ async function controlla(): Promise<void> {
     // Qui ci si arriva solo se il database non risponde nemmeno per il controllo.
     console.error(
       'Il pianificatore del backup non ha potuto controllare il diario:',
-      errore instanceof Error ? errore.message : errore
+      messaggioSicuro(errore)
     );
   } finally {
     inCorso = false;

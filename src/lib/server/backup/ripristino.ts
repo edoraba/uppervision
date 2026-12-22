@@ -5,6 +5,7 @@ import { chiaveDiCifratura, spacchetta } from './formato';
 import { tabelleDaSalvare } from './tabelle';
 import { dopoRipristino } from '../lavori/deposito';
 import { dopoRipristinoContenuti } from '../contenuti/deposito';
+import { messaggioSicuro } from '../errori';
 
 /**
  * Il ripristino da un file di backup.
@@ -132,6 +133,6 @@ export async function ripristinaDaBackup(file: Buffer): Promise<EsitoRipristino>
     await dopoRipristinoContenuti();
     return { ok: true, conteggi, creatoIl: intestazione.creatoIl };
   } catch (errore) {
-    return { ok: false, messaggio: errore instanceof Error ? errore.message : String(errore) };
+    return { ok: false, messaggio: messaggioSicuro(errore) };
   }
 }

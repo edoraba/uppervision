@@ -27,6 +27,7 @@ import { registra } from '../registro';
 import { canonico, datiVuoti, type DatiLavoro } from './dati';
 import { aggiornaUsi, revisione } from './deposito';
 import { dimenticaLettura } from './lettura';
+import { messaggioSicuro } from '../errori';
 
 const AZIONE = 'lavori.caricati';
 
@@ -133,6 +134,6 @@ export function avviaSemina(): void {
   if (modo !== '1' && modo !== 'riscrivi') return;
   void seminaLavori(modo === 'riscrivi').then(
     (esito) => console.log(`[semina] ${esito}`),
-    (e: unknown) => console.error('[semina] non riuscita, il database è rimasto com’era:', e instanceof Error ? e.message : e)
+    (e: unknown) => console.error('[semina] non riuscita, il database è rimasto com’era:', messaggioSicuro(e))
   );
 }

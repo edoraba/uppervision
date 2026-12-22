@@ -20,6 +20,7 @@ import {
   schemaMetodo, schemaPersona, schemaServizio, schemaSettore, schemaStudio, voce,
   type DatiMetodo, type DatiPersona, type DatiServizio, type DatiSettore,
 } from './dati';
+import { messaggioSicuro } from '../errori';
 
 let memo: Promise<void> | null = null;
 
@@ -31,7 +32,7 @@ export function dimenticaContenuti(): void {
 export function caricaContenuti(): Promise<void> {
   memo ??= leggi().catch((e: unknown) => {
     memo = null;
-    console.error('[contenuti] lettura non riuscita, restano i testi di prima:', e instanceof Error ? e.message : e);
+    console.error('[contenuti] lettura non riuscita, restano i testi di prima:', messaggioSicuro(e));
   });
   return memo;
 }

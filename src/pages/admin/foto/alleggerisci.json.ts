@@ -7,6 +7,7 @@ import type { APIRoute } from 'astro';
 import { alleggerisciFoto, ErroreMedia } from '../../../lib/server/media/deposito';
 import { fotoCambiate } from '../../../lib/server/media/sito';
 import { ipDi } from '../../../lib/server/richiesta';
+import { perIlLog } from '../../../lib/server/errori';
 
 export const prerender = false;
 
@@ -25,7 +26,7 @@ export const POST: APIRoute = async (ctx) => {
     }
     return risposta({ tolti: await alleggerisciFoto(id, ipDi(ctx)) });
   } catch (e) {
-    if (!(e instanceof ErroreMedia)) console.error('Alleggerire una foto:', e);
+    if (!(e instanceof ErroreMedia)) console.error('Alleggerire una foto:', perIlLog(e));
     return risposta({ errore: e instanceof ErroreMedia ? e.message : 'Una foto non si è alleggerita: è rimasta com’era.' }, 422);
   }
 };

@@ -5,6 +5,7 @@ import { envServer } from '../env';
 import { archivio, archivioPerNome } from '../media/archivio';
 import { chiaveDiCifratura, ESTENSIONE_BACKUP, impacchetta } from './formato';
 import { tabelleDaSalvare } from './tabelle';
+import { messaggioSicuro } from '../errori';
 
 /**
  * L'export del database, cifrato, verso l'archivio.
@@ -241,7 +242,7 @@ export async function eseguiBackup(
 
     return { ok: true, chiave: nome, byte: file.length, righe, archivio: deposito.nome };
   } catch (errore) {
-    const messaggio = errore instanceof Error ? errore.message : String(errore);
+    const messaggio = messaggioSicuro(errore);
     // Il diario è l'unico posto in cui questo fallimento diventa visibile, quindi
     // se anche la scrittura del diario non riesce (database giù) non si insiste.
     try {

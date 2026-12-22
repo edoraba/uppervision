@@ -6,6 +6,7 @@
 import type { APIRoute } from 'astro';
 import { caricaFoto, ErroreMedia, miniatura } from '../../../lib/server/media/deposito';
 import { ipDi } from '../../../lib/server/richiesta';
+import { perIlLog } from '../../../lib/server/errori';
 
 export const prerender = false;
 
@@ -30,7 +31,7 @@ export const POST: APIRoute = async (ctx) => {
     });
   } catch (e) {
     if (e instanceof ErroreMedia) return risposta({ errore: `${file.name}: ${e.message}` }, 422);
-    console.error('Caricamento foto dal selettore:', e);
+    console.error('Caricamento foto dal selettore:', perIlLog(e));
     return risposta({ errore: `${file.name}: non è stato possibile caricarla.` }, 500);
   }
 };
