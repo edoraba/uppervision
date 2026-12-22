@@ -58,12 +58,13 @@ const fatto = Astro.url.searchParams.has('email') ? 'Email cambiata.' : Astro.ur
   <div class="testa-pagina">
     <div>
       <h1>Account</h1>
-      <p>Un accesso solo per lo studio: chi ha email e password entra. Accedi come {sessione.email}.</p>
+      <p>Un accesso solo per tutto lo studio, con {sessione.email}. Cambiando email o password si esce dagli altri dispositivi.</p>
     </div>
   </div>
   {fatto && <p class="avviso ok" role="status">{fatto} Le altre sessioni aperte sono state chiuse.</p>}
   {errore && <p class="avviso errore" role="alert">{errore}</p>}
 
+  <div class="due-riquadri">
   <section class="riquadro" aria-labelledby="t-password">
     <h2 id="t-password">Cambia la password</h2>
     <form class="modulo" method="post">
@@ -77,12 +78,13 @@ const fatto = Astro.url.searchParams.has('email') ? 'Email cambiata.' : Astro.ur
   </section>
 
   <section class="riquadro" aria-labelledby="t-email">
-    <h2 id="t-email">Cambia l'email</h2>
+    <h2 id="t-email">Cambia l’email</h2>
     <form class="modulo" method="post">
       <input type="hidden" name="azione" value="email" />
       <div class="campo"><label for="e-nuova">Nuova email</label><input id="e-nuova" name="email" type="email" autocomplete="email" value={sessione.email} required /></div>
       <div class="campo"><label for="e-attuale">Password attuale</label><input id="e-attuale" name="attuale" type="password" autocomplete="current-password" required /></div>
-      <div class="riga-bottoni"><button class="bottone" type="submit">Cambia l'email</button></div>
+      <div class="riga-bottoni"><button class="bottone" type="submit">Cambia l’email</button></div>
     </form>
   </section>
+  </div>
 </Pannello>

@@ -12,7 +12,7 @@
  */
 import { z } from 'zod';
 import { SERVIZI, SETTORI } from '../../../dati/catalogo';
-import { schemaDocumento, testoNudo, type Blocco, type Documento } from '../../corpo/documento';
+import { schemaDocumento, type Blocco, type Documento } from '../../corpo/documento';
 
 const slugServizi = SERVIZI.map((s) => s.slug) as [string, ...string[]];
 const slugSettori = SETTORI.map((s) => s.slug) as [string, ...string[]];
@@ -60,17 +60,18 @@ export function conBlocchi<T extends { galleria: string[]; scheda: Scheda; corpo
     ...(d.galleria.length ? [{ type: 'provini' as const, attrs: { media: d.galleria } }] : []),
   ];
   const corpo = nuovi.length ? { type: 'doc' as const, content: [...(d.corpo?.content ?? []), ...nuovi] } : d.corpo;
-  return { ...d, corpo, galleria: [], scheda: {} };
+  const r = { ...d, corpo, galleria: [], scheda: {} };
+  // un segno dei lavori salvati prima del 22-12-2026, che non esiste più
+  delete (r as { segnaposto?: boolean }).segnaposto;
+  return r;
 }
 
 /**
  * Un valore come testo da confrontare: chiavi in ordine (Postgres le
- * riordina) e senza i campi vuoti. `cambia` può sostituire un campo.
+ * riordina) e senza i campi vuoti.
  */
-export const canonico = (valore: unknown, cambia?: (chiave: string) => string | undefined): string =>
-  JSON.stringify(valore, (k, v: unknown) => {
-    const altro = cambia?.(k);
-    if (altro !== undefined) return altro;
+export const canonico = (valore: unknown): string =>
+  JSON.stringify(valore, (_, v: unknown) => {
     if (v === null || v === undefined) return undefined;
     if (typeof v === 'object' && !Array.isArray(v)) return Object.fromEntries(Object.entries(v).sort(([a], [b]) => (a < b ? -1 : 1)));
     return v;
@@ -95,8 +96,6 @@ export const schemaDati = z.object({
   seoDescrizione: breve(170),
   /** Solo per i controlli della dashboard: sul sito non esce. Manca nei lavori salvati prima del 22-12-2026. */
   parolaChiave: breve(60).optional(),
-  /** Arrivato con l'importazione dei lavori di prova: il pannello lo segnala finché non si toglie. */
-  segnaposto: z.boolean(),
 });
 
 export interface DatiLavoro {
@@ -114,7 +113,6 @@ export interface DatiLavoro {
   seoTitolo: string | null;
   seoDescrizione: string | null;
   parolaChiave?: string | null | undefined;
-  segnaposto: boolean;
 }
 
 export const datiVuoti = (titolo: string): DatiLavoro => ({
@@ -131,7 +129,6 @@ export const datiVuoti = (titolo: string): DatiLavoro => ({
   scheda: {},
   seoTitolo: null,
   seoDescrizione: null,
-  segnaposto: false,
 });
 
 /** Lo slug che si propone dal titolo: minuscole, senza accenti, trattini. */
@@ -170,13 +167,4 @@ export function problemiPerPubblicare(d: DatiLavoro, senzaAlt: string[]): string
   if (!d.copertina) p.push('Manca la copertina.');
   if (senzaAlt.length) p.push(`${senzaAlt.length === 1 ? 'Una foto non ha' : `${senzaAlt.length} foto non hanno`} il testo alternativo: si scrive nella scheda della foto.`);
   return p;
-}
-
-/** Cose da guardare prima di pubblicare, che però non lo impediscono. */
-export function avvisi(d: DatiLavoro): string[] {
-  const a: string[] = [];
-  if (!testoNudo(d.corpo)) a.push('La pagina non ha ancora un testo: mostrerà solo le foto.');
-  if (d.cliente && !d.clienteCitabile) a.push('Il nome del cliente resta nella dashboard: senza il permesso di citarlo non esce sul sito.');
-  if (d.segnaposto) a.push('È ancora segnato come lavoro di prova.');
-  return a;
 }

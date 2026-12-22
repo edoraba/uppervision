@@ -97,7 +97,7 @@ export async function fotoSenzaAlt(d: DatiLavoro): Promise<string[]> {
 
 // ── Scrittura ────────────────────────────────────────────────────────────
 
-/** Ricalcola gli usi dei media del lavoro: quelli della bozza più quelli della pubblicata. Lo usa anche il caricatore degli esempi. */
+/** Ricalcola gli usi dei media del lavoro: quelli della bozza più quelli della pubblicata. Lo usa anche la semina. */
 export async function aggiornaUsi(tx: Esecutore, id: string, bozza: DatiLavoro, pubblicato: DatiLavoro | null) {
   const usi = new Map<string, { mediaId: string; ruolo: string }>();
   for (const d of [bozza, pubblicato]) {
@@ -114,7 +114,7 @@ export async function aggiornaUsi(tx: Esecutore, id: string, bozza: DatiLavoro, 
   await tx.insert(schema.usiMedia).values([...usi.values()].map((u) => ({ ...u, entita: 'lavoro', entitaId: id })));
 }
 
-async function revisione(tx: Esecutore, id: string, slug: string, dati: DatiLavoro, motivo: string) {
+export async function revisione(tx: Esecutore, id: string, slug: string, dati: DatiLavoro, motivo: string) {
   await tx.insert(schema.revisioni).values({ id: nuovoId(), entita: 'lavoro', entitaId: id, dati: { slug, ...dati }, motivo });
   const tenute = tx
     .select({ id: schema.revisioni.id })

@@ -4,6 +4,7 @@
  * layout. Senza JavaScript restano quelli del browser.
  */
 import { vestiTutti } from './menu';
+import './validi';
 
 vestiTutti();
 

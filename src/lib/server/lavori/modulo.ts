@@ -38,7 +38,6 @@ export function leggiModuloLavoro(m: FormData) {
     seoTitolo: t('seoTitolo', 70),
     seoDescrizione: t('seoDescrizione', 170),
     parolaChiave: t('parolaChiave', 60),
-    segnaposto: m.get('segnaposto') === 'si',
   };
   const c = Number(t('cornice', 1));
   return { dati, slug: t('slug', 80), cornice: c >= 1 && c <= 3 ? c : null };

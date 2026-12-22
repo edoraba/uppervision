@@ -5,6 +5,7 @@ import { avviaPianificatoreBackup } from './lib/server/backup/pianificatore';
 import { avviaRitentativi } from './lib/server/cache';
 import { chiusuraOrdinata } from './lib/server/db/client';
 import { cmsConfigurato } from './lib/server/env';
+import { avviaSemina } from './lib/server/lavori/semina';
 import { VETRINA, aperta, spegni } from './lib/vetrina';
 
 /**
@@ -34,11 +35,13 @@ const MODIFICANO = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
 const APERTE = new Set(['/admin/accedi/']);
 
 // all'avvio del server, una volta: il backup automatico (solo con
-// BACKUP_AUTOMATICO=1), i ritentativi degli svuotamenti di cache non riusciti
+// BACKUP_AUTOMATICO=1), i ritentativi degli svuotamenti di cache non riusciti,
+// i lavori di partenza (solo con SEMINA_LAVORI, src/lib/server/lavori/semina.ts)
 // e la chiusura ordinata del database su SIGTERM
 if (import.meta.env.PROD && process.env.DATABASE_URL) {
   avviaPianificatoreBackup();
   avviaRitentativi();
+  avviaSemina();
   chiusuraOrdinata();
 }
 
@@ -63,7 +66,8 @@ export const onRequest = defineMiddleware(async (ctx, next) => {
 
   if (pannello) {
     if (!cmsConfigurato()) {
-      return testo('La dashboard non è ancora accesa su questo server: mancano DATABASE_URL o SESSION_SECRET.', 503);
+      console.error('[dashboard] spenta: mancano DATABASE_URL o SESSION_SECRET (almeno 32 caratteri)');
+      return testo('La dashboard non è disponibile in questo momento.', 503);
     }
     if (!APERTE.has(percorso)) {
       const sessione = await leggiSessione(ctx.cookies);

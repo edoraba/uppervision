@@ -1,44 +1,68 @@
 ---
-/** Le ultime azioni fatte nel pannello, dalla più recente. */
+/** Le ultime azioni fatte nella dashboard, dalla più recente, un giorno alla volta. */
 export const prerender = false;
 
+import { inArray } from 'drizzle-orm';
 import Pannello from '../../layouts/Pannello.astro';
-import { quando } from '../../lib/server/formato';
+import { VOCI, hrefVoce } from '../../lib/server/contenuti/dati';
+import { datiPersona, elencoPersone } from '../../lib/server/contenuti/deposito';
+import { db, schema } from '../../lib/server/db/client';
+import { giorno, ora } from '../../lib/server/formato';
+import { elencoLavori } from '../../lib/server/lavori/deposito';
 import { NOMI_AZIONI, ultimeAzioni } from '../../lib/server/registro';
 
-const voci = await ultimeAzioni(150);
-const dettaglio = (d: unknown): string => {
+const azioni = await ultimeAzioni(150);
+
+// di che cosa si parla: il nome di oggi e la sua pagina, se c'è ancora
+const idMedia = [...new Set(azioni.flatMap((a) => (a.entita === 'media' && a.entitaId ? [a.entitaId] : [])))];
+const media = idMedia.length ? await db().select().from(schema.media).where(inArray(schema.media.id, idMedia)) : [];
+const cose = new Map<string, { nome: string; href: string }>([
+  ...(await elencoLavori()).map((l) => [l.id, { nome: l.bozza.titolo, href: `/admin/lavori/${l.id}/` }] as const),
+  ...(await elencoPersone()).map((p) => [p.id, { nome: datiPersona(p).nome, href: `/admin/squadra/${p.id}/` }] as const),
+  ...VOCI.map((v) => [v.chiave, { nome: v.titolo, href: hrefVoce(v) }] as const),
+  ...media.map((m) => [m.id, { nome: m.testoAlternativo ?? m.nomeOriginale, href: `/admin/foto/${m.id}/` }] as const),
+]);
+const scritto = (d: unknown): string => {
   if (!d || typeof d !== 'object') return '';
   const o = d as Record<string, unknown>;
-  if (typeof o.nome === 'string') return o.nome;
-  for (const k of ['testoAlternativo', 'titolo', 'slug', 'chiave']) if (typeof o[k] === 'string') return o[k];
-  return '';
+  const v = ['nome', 'titolo'].map((k) => o[k]).find((x) => typeof x === 'string');
+  return typeof v === 'string' ? v : '';
 };
+
+const giorni: { nome: string; voci: { ora: string; azione: string; male: boolean; cosa: string; href: string | null }[] }[] = [];
+for (const a of azioni) {
+  const nome = giorno(a.creatoIl);
+  if (giorni.at(-1)?.nome !== nome) giorni.push({ nome, voci: [] });
+  const c = a.entitaId ? cose.get(a.entitaId) : undefined;
+  giorni.at(-1)!.voci.push({
+    ora: ora(a.creatoIl),
+    azione: NOMI_AZIONI[a.azione] ?? 'Altra azione',
+    male: a.azione.endsWith('rifiutato') || a.azione.endsWith('rifiutata') || a.azione.endsWith('bloccato'),
+    cosa: c?.nome ?? scritto(a.dettagli),
+    href: c?.href ?? null,
+  });
+}
 ---
 <Pannello titolo="Registro" sezione="registro">
   <div class="testa-pagina">
     <div>
       <h1>Registro</h1>
-      <p>Le ultime 150 azioni. Gli indirizzi di provenienza sono offuscati e cambiano ogni giorno.</p>
+      <p>Le ultime 150 azioni nella dashboard, accessi compresi.</p>
     </div>
   </div>
-  {voci.length === 0 ? (
-    <p class="vuoto">Nessuna azione registrata.</p>
-  ) : (
-    <div>
-      <table class="tabella a-schede">
-        <thead><tr><th>Quando</th><th>Azione</th><th>Su cosa</th><th>Provenienza</th></tr></thead>
-        <tbody>
-          {voci.map((v) => (
-            <tr>
-              <td>{quando(v.creatoIl)}</td>
-              <td class:list={{ fallito: v.azione.endsWith('rifiutato') || v.azione.endsWith('bloccato') }}>{NOMI_AZIONI[v.azione] ?? v.azione}</td>
-              <td>{dettaglio(v.dettagli)}</td>
-              <td class="nota" data-nome="Provenienza">{v.ipHash ? v.ipHash.slice(0, 6) : ''}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
-  )}
+  {giorni.length === 0 && <p class="vuoto">Nessuna azione registrata.</p>}
+  {giorni.map((g) => (
+    <section class="giorno">
+      <h2>{g.nome}</h2>
+      <ol>
+        {g.voci.map((v) => (
+          <li>
+            <span class="ora">{v.ora}</span>
+            <span class:list={{ fallito: v.male }}>{v.azione}</span>
+            {v.cosa && (v.href ? <a href={v.href}>{v.cosa}</a> : <span class="nota">{v.cosa}</span>)}
+          </li>
+        ))}
+      </ol>
+    </section>
+  ))}
 </Pannello>

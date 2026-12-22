@@ -2,8 +2,7 @@
 /**
  * I lavori: l'elenco nell'ordine dell'indice del sito, con lo stato di ognuno
  * e la posizione in apertura. L'ordine si cambia trascinando (o con i
- * bottoni su e giù, che funzionano anche senza JavaScript). A tabella vuota
- * si possono importare i 12 lavori di prova del sito.
+ * bottoni su e giù, che funzionano anche senza JavaScript).
  */
 export const prerender = false;
 
@@ -12,11 +11,9 @@ import Icona from '../../../components/Icona.astro';
 import Esito from '../../../components/pannello/Esito.astro';
 import { esaminaLavori } from '../../../lib/server/controlli/raccolta';
 import { servizio, settore, nomeServizio } from '../../../lib/contenuti';
-import { inSospeso } from '../../../lib/server/cache';
+import { SITO_IN_RITARDO, inSospeso } from '../../../lib/server/cache';
 import { quando } from '../../../lib/server/formato';
 import { creaLavoro, elencoLavori, modificheDaPubblicare, ordinaLavori } from '../../../lib/server/lavori/deposito';
-import { avviaImportazione, siPuoImportare, statoImportazione } from '../../../lib/server/lavori/importa';
-import { avviaEsempi, lavoriPerEsempi, statoEsempi } from '../../../lib/server/lavori/esempi';
 import { miniatura, trovaFoto } from '../../../lib/server/media/deposito';
 import { ipDi, testo } from '../../../lib/server/richiesta';
 
@@ -31,14 +28,6 @@ if (Astro.request.method === 'POST') {
   if (azione === 'nuovo') {
     const id = await creaLavoro(testo(modulo, 'titolo', 120), ipHash);
     return Astro.redirect(`/admin/lavori/${id}/?nuovo=1`, 303);
-  }
-  if (azione === 'importa') {
-    if (await avviaImportazione(ipHash)) return Astro.redirect('/admin/lavori/?importa=1', 303);
-    errore = 'L’importazione si fa una volta sola, con l’elenco vuoto.';
-  }
-  if (azione === 'esempi') {
-    if (await avviaEsempi(ipHash)) return Astro.redirect('/admin/lavori/?esempi=1', 303);
-    errore = 'Non c’è più nessun lavoro di prova da riempire o da aggiornare: gli esempi vanno solo dove il testo è ancora quello dell’importazione o dell’esempio.';
   }
   if (azione === 'ordina' || azione === 'su' || azione === 'giu') {
     const attuali = (await elencoLavori()).map((l) => l.id);
@@ -68,22 +57,16 @@ const copertine = new Map(
   )
 );
 const esiti = await esaminaLavori(lavori);
-const importazione = statoImportazione();
-const importabile = await siPuoImportare();
-const esempi = statoEsempi();
-const perEsempi = esempi.inCorso ? [] : await lavoriPerEsempi();
-const nuoviEsempi = perEsempi.filter((l) => !l.aggiorna);
-const esempiVecchi = perEsempi.filter((l) => l.aggiorna);
 const sospesi = await inSospeso();
 const conta = { pubblicato: 0, bozza: 0, archiviato: 0 };
 for (const l of lavori) conta[l.stato]++;
 const nomi = { pubblicato: 'Pubblicato', bozza: 'Bozza', archiviato: 'Archiviato' } as const;
 ---
-<Pannello titolo="Lavori" sezione="lavori" aggiorna={importazione.inCorso || esempi.inCorso ? 4 : undefined}>
+<Pannello titolo="Lavori" sezione="lavori">
   <div class="testa-pagina">
     <div>
       <h1>Lavori</h1>
-      <p>{conta.pubblicato} pubblicati{conta.bozza > 0 && `, ${conta.bozza} in bozza`}{conta.archiviato > 0 && `, ${conta.archiviato} archiviati`}. L’ordine è quello dell’indice del sito.</p>
+      <p>{conta.pubblicato} {conta.pubblicato === 1 ? 'pubblicato' : 'pubblicati'}{conta.bozza > 0 && `, ${conta.bozza} in bozza`}{conta.archiviato > 0 && `, ${conta.archiviato} in archivio`}. L’ordine è quello dell’indice del sito.</p>
     </div>
     <form method="post" class="nuovo-lavoro">
       <input type="hidden" name="azione" value="nuovo" />
@@ -96,50 +79,14 @@ const nomi = { pubblicato: 'Pubblicato', bozza: 'Bozza', archiviato: 'Archiviato
   {errore && <p class="avviso errore" role="alert">{errore}</p>}
   {Astro.url.searchParams.has('ordinati') && <p class="avviso ok" role="status">Nuovo ordine salvato e pubblicato.</p>}
   {Astro.url.searchParams.has('eliminato') && <p class="avviso ok" role="status">Lavoro eliminato.</p>}
-  {sospesi.n > 0 && <p class="avviso errore">Cloudflare non ha ancora svuotato {sospesi.n} indirizzi: si riprova da solo ogni cinque minuti. Ultimo errore: {sospesi.errore}</p>}
-  {importazione.inCorso && (
-    <p class="avviso info" role="status">Importo i lavori di prova: {importazione.fatte} di {importazione.totale}. La pagina si aggiorna da sola.</p>
-  )}
-  {!importazione.inCorso && importazione.errore && <p class="avviso errore" role="alert">L’importazione si è fermata: {importazione.errore}. Si può riprovare.</p>}
-  {!importazione.inCorso && importazione.finitaIl && !importazione.errore && Astro.url.searchParams.has('importa') && (
-    <p class="avviso ok" role="status">Importati {importazione.totale} lavori di prova, già pubblicati. Ognuno resta segnato "di prova" finché non lo correggi.</p>
-  )}
+  {sospesi.n > 0 && <p class="avviso info" role="status">{SITO_IN_RITARDO}</p>}
 
-  {esempi.inCorso && (
-    <p class="avviso info" role="status">Preparo i lavori di esempio: {esempi.fatte} di {esempi.totale || 'più'} passi. La pagina si aggiorna da sola.</p>
-  )}
-  {!esempi.inCorso && esempi.errore && <p class="avviso errore" role="alert">Il caricamento degli esempi si è fermato: {esempi.errore}. Si può riprovare.</p>}
-  {!esempi.inCorso && esempi.finitaIl && !esempi.errore && Astro.url.searchParams.has('esempi') && (
-    <p class="avviso ok" role="status">Lavori di esempio pronti e già pubblicati. Testi e numeri sono inventati: restano segnati "di prova".</p>
-  )}
-  {perEsempi.length > 0 && !importazione.inCorso && (
-    <form method="post" class="riquadro esempi-lavori">
-      <input type="hidden" name="azione" value="esempi" />
-      <div>
-        <h2>Lavori di esempio</h2>
-        {nuoviEsempi.length > 0 && (
-          <p class="nota">{nuoviEsempi.length === 1 ? 'Un lavoro di prova può' : `${nuoviEsempi.length} lavori di prova possono`} ricevere un testo completo, con i blocchi animati (luogo, consegna, sequenza), la galleria e la scheda tecnica: {nuoviEsempi.map((l) => l.bozza.titolo).join(', ')}. Servono a vedere il sito pieno. Testi e numeri sono inventati; quello che hai già scritto non si tocca.</p>
-        )}
-        {esempiVecchi.length > 0 && (
-          <p class="nota">C’è una versione nuova degli esempi per {esempiVecchi.map((l) => l.bozza.titolo).join(', ')}. Aggiornando, il testo torna quello dell’esempio: quello che ci hai cambiato si perde.</p>
-        )}
-      </div>
-      <button class="bottone secondo" type="submit">{nuoviEsempi.length > 0 ? 'Carica gli esempi' : 'Aggiorna gli esempi'}</button>
-    </form>
-  )}
-
-  {lavori.length === 0 && !importazione.inCorso ? (
+  {lavori.length === 0 ? (
     <section class="riquadro vuoto-lavori">
       <h2>Ancora nessun lavoro</h2>
-      <p class="nota">Crea il primo con il titolo qui sopra{importabile && ', oppure parti dai 12 lavori di prova che il sito mostra oggi: arrivano con le loro foto, già pubblicati, e li correggi uno per uno'}.</p>
-      {importabile && (
-        <form method="post">
-          <input type="hidden" name="azione" value="importa" />
-          <button class="bottone secondo" type="submit">Importa i 12 lavori di prova</button>
-        </form>
-      )}
+      <p class="nota">Scrivi il titolo qui sopra per creare il primo. Resta in bozza finché non lo pubblichi.</p>
     </section>
-  ) : lavori.length > 0 && (
+  ) : (
     <form method="post" class="elenco-lavori" data-ordina>
       <input type="hidden" name="azione" value="ordina" />
       <input type="hidden" name="ordine" value={lavori.map((l) => l.id).join(',')} data-ordine />
@@ -152,7 +99,7 @@ const nomi = { pubblicato: 'Pubblicato', bozza: 'Bozza', archiviato: 'Archiviato
             <li draggable="true" data-id={l.id}>
               <span class="maniglia" aria-hidden="true" title="Trascina per cambiare l’ordine"><Icona nome="maniglia" class="ic" /></span>
               <span class="n">{String(k + 1).padStart(2, '0')}</span>
-              <span class="mini">{mini ? <img src={mini} alt="" loading="lazy" /> : <i></i>}</span>
+              <span class="mini">{mini ? <img src={mini} alt="" loading="lazy" /> : <i><Icona nome="foto" class="ic" /></i>}</span>
               <a class="titolo" href={`/admin/lavori/${l.id}/`}>
                 <strong>{l.bozza.titolo}</strong>
                 <small>{[s && nomeServizio(s), se?.titolo, l.bozza.luogo].filter(Boolean).join(' · ')}</small>
@@ -161,7 +108,6 @@ const nomi = { pubblicato: 'Pubblicato', bozza: 'Bozza', archiviato: 'Archiviato
                 <span class:list={['stato', l.stato]}>{nomi[l.stato]}</span>
                 {modificheDaPubblicare(l) && <span class="stato modifiche">Modifiche da pubblicare</span>}
                 {l.cornice && <span class="stato cornice">In apertura {l.cornice}</span>}
-                {l.bozza.segnaposto && <span class="stato prova">Di prova</span>}
               </span>
               <Esito esito={esiti.get(l.id)!} />
               <small class="data">{quando(l.aggiornatoIl)}</small>

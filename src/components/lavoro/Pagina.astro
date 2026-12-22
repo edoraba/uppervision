@@ -8,13 +8,11 @@
  * Titolo e copertina aprono, il prossimo lavoro chiude. Tutto quello che sta in
  * mezzo è il corpo (src/lib/corpo/documento.ts): testo, foto, numeri, luogo,
  * consegna, sequenza, provini, scheda tecnica, nell'ordine scelto dalla
- * dashboard. I lavori di prova (segnaposto) senza foto loro tengono i tagli
- * della copertina, finché non arrivano quelle vere.
+ * dashboard.
  */
 import Base from '../../layouts/Base.astro';
 import Icona from '../Icona.astro';
 import { altDi, misure, sorgenti, stileFuoco } from '../../dati/foto';
-import { INQUADRATURE } from '../../dati/catalogo';
 import { due, nomeServizio, percorso, servizio, settore, type Lavoro } from '../../lib/contenuti';
 import { metaLavoro } from '../../lib/meta';
 import '../../styles/lavoro.css';
@@ -36,10 +34,6 @@ const foto = sorgenti(lavoro.foto);
 const apreColTesto = /^<(p|h2|h3|ul|ol|figure class="c-citazione")/.test(lavoro.corpo ?? '');
 const sDopo = dopo ? servizio(dopo.servizio) : null;
 const fotoDopo = dopo ? sorgenti(dopo.foto) : null;
-const stretta = dopo?.segnaposto ? INQUADRATURE[dopo.slug] : undefined;
-const stileDopo = stretta
-  ? `position: absolute; max-width: none; width: ${stretta.scala * 100}%; height: ${stretta.scala * 100}%; left: -${stretta.x}%; top: -${stretta.y}%`
-  : dopo && stileFuoco(dopo.foto);
 const breadcrumb = {
   '@context': 'https://schema.org',
   '@type': 'BreadcrumbList',
@@ -74,23 +68,10 @@ const { titolo, descrizione } = metaLavoro(lavoro, s);
     <img src={foto.src} srcset={foto.srcset} sizes="100vw" alt={altDi(lavoro.foto)} {...misure(lavoro.foto)} style={stileFuoco(lavoro.foto)} fetchpriority="high" decoding="async" />
   </figure>
 
-  {lavoro.corpo ? (
+  {lavoro.corpo && (
     <section class="l-testo griglia">
       {apreColTesto && <p class="etichetta">Il progetto</p>}
       <div class="l-ricco" set:html={lavoro.corpo} />
-    </section>
-  ) : lavoro.segnaposto && (
-    <section class="l-testo griglia">
-      <p class="etichetta">Il progetto</p>
-      <p class="l-corpo" data-righe>{lavoro.titolo}, {lavoro.luogo}. Testo di prova: qui il cliente racconta il lavoro dalla dashboard, cioè il luogo, la quota scelta, la luce e che cosa abbiamo consegnato.</p>
-    </section>
-  )}
-
-  {lavoro.segnaposto && !lavoro.fotoNelTesto && (
-    <section class="l-galleria griglia" aria-label="Galleria">
-      <figure class="g1"><img {...misure(lavoro.foto)} src={sorgenti(lavoro.foto, 1600).src} alt="" loading="lazy" decoding="async" /></figure>
-      <figure class="g2"><img {...misure(lavoro.foto)} src={sorgenti(lavoro.foto, 1200).src} alt="" loading="lazy" decoding="async" /></figure>
-      <p class="nota etichetta">Tagli della stessa foto, in attesa delle immagini vere del lavoro.</p>
     </section>
   )}
 
@@ -107,7 +88,7 @@ const { titolo, descrizione } = metaLavoro(lavoro, s);
           <span class="l-dopo-strati" data-dopo-strati><i></i><i></i><i></i><i></i></span>
         </span>
         <span class="l-dopo-quadro" data-dopo-quadro>
-          <span class="l-dopo-foto"><img {...misure(dopo.foto)} src={fotoDopo!.src} srcset={fotoDopo!.srcset} sizes={stretta ? `${stretta.scala * 100}vw` : '100vw'} style={stileDopo} alt="" loading="lazy" decoding="async" /></span>
+          <span class="l-dopo-foto"><img {...misure(dopo.foto)} src={fotoDopo!.src} srcset={fotoDopo!.srcset} sizes="100vw" style={stileFuoco(dopo.foto)} alt="" loading="lazy" decoding="async" /></span>
           <span class="l-dopo-capo griglia">
             <span class="etichetta">Prossimo lavoro</span>
             <span class="l-dopo-t">{dopo.titolo}</span>

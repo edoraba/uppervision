@@ -23,9 +23,8 @@ if (gettone && !vivi) return new Response('Anteprima scaduta: modifica un campo 
 const d = schemaServizio.safeParse(vivi ?? stato.bozza);
 if (!d.success) return new Response('La bozza non si apre: salvala di nuovo dalla dashboard.', { status: 409, headers: { 'content-type': 'text/plain; charset=utf-8' } });
 const vivo = comeServizio(d.data, await immaginiPer(d.data.foto ? [d.data.foto] : []));
-const avviso = stato.daPartenza
-  ? 'dei testi di partenza: il sito mostra questi.'
-  : stato.pubblicato && JSON.stringify(stato.pubblicato) === JSON.stringify(stato.bozza)
+const avviso =
+  stato.daPartenza || (stato.pubblicato && JSON.stringify(stato.pubblicato) === JSON.stringify(stato.bozza))
     ? 'della versione pubblicata.'
     : 'della bozza: il sito mostra ancora la versione di prima.';
 ---

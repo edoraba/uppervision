@@ -69,7 +69,7 @@ export const FOTO = {
     w: 2292, h: 1284,
   },
   // Le altre foto del sito attuale (21-12-2026), per i lavori d'esempio
-  // (src/dati/esempi.ts): stesse regole, stesso CDN, da sostituire con gli
+  // (src/dati/racconti.ts): stesse regole, stesso CDN, da sostituire con gli
   // originali.
   squadraGnss: {
     file: 'adfa9a_e154645a658f47fc9e38232cf64714d4~mv2_d_3000_1459_s_2.jpg',
@@ -186,7 +186,53 @@ export const FOTO = {
     alt: 'Una lunga fila di persone disegna un segno sul prato di un parco',
     w: 1500, h: 826,
   },
-} as const;
+  golfo: {
+    file: 'adfa9a_349164497adb4591b75fa7c58b2b1f3f~mv2_d_2286_1283_s_2.jpg',
+    alt: 'Barche all’ancora in una baia dal mare verde, con il sole che si riflette sull’acqua',
+    w: 2286, h: 1283,
+  },
+  cala: {
+    file: 'adfa9a_878ca137b1da480aa5b0fdacbb53be2d~mv2_d_2282_1280_s_2.jpg',
+    alt: 'Una cala tra gli scogli di granito, con l’acqua trasparente vista dall’alto',
+    w: 2282, h: 1280,
+  },
+  falesia: {
+    file: 'adfa9a_d2a46b3685a047b483d1c54a6b1a3afe~mv2_d_2299_1280_s_2.jpg',
+    alt: 'Una falesia bianca a picco sul mare, con un borgo costruito sul bordo',
+    w: 2299, h: 1280,
+  },
+  macchia: {
+    file: 'adfa9a_404013420f4d48a7b11bcc2270f1be59~mv2_d_2290_1285_s_2.jpg',
+    alt: 'Rocce di granito e macchia mediterranea, con il mare sullo sfondo',
+    w: 2290, h: 1285,
+  },
+  faro: {
+    file: 'adfa9a_f7086e7a98fc4f12a9505b200ea0b6fe~mv2_d_2287_1286_s_2.jpg',
+    alt: 'Un drone in volo davanti a un vecchio edificio e a un faro, tra le rocce sul mare',
+    w: 2287, h: 1286,
+  },
+  arena: {
+    file: 'adfa9a_097f88428cff4d7e907e03e77d16e904~mv2_d_2500_1550_s_2.jpg',
+    alt: 'Un’arena romana dall’alto, con un segno bianco a tre cerchi tracciato al centro',
+    w: 2500, h: 1550,
+  },
+  palazzo: {
+    file: 'adfa9a_dce7b818d7814378b24a6f62fa05ae3e~mv2_d_2500_1667_s_2.jpg',
+    alt: 'Il cortile di un palazzo antico con tre cerchi colorati disegnati sul prato',
+    w: 2500, h: 1667,
+  },
+  borgo: {
+    file: 'adfa9a_a90e8795fbff4f608a311806d4ff7db9~mv2_d_2500_1667_s_2.jpg',
+    alt: 'Un borgo di montagna dai tetti in pietra, con un velo di neve e la nebbia nella valle',
+    w: 2500, h: 1667,
+  },
+  /** L'ortofoto di fiumeOrto senza i bordi bianchi sfumati, che a tutto schermo fanno una macchia grigia. */
+  fiumeTaglio: {
+    file: 'adfa9a_bc0f3fd6bbd74444879b819a0099c859~mv2_d_2500_1215_s_2.jpg',
+    alt: 'Ortofoto di un torrente tra i boschi, con il tracciato dell’alveo segnato in azzurro',
+    w: 1667, h: 810, taglio: 'x_662,y_113,w_1667,h_810',
+  },
+} as const satisfies Record<string, { file: string; alt: string; w: number; h: number; taglio?: string }>;
 
 export type ChiaveFoto = keyof typeof FOTO;
 
@@ -196,8 +242,12 @@ export type ChiaveFoto = keyof typeof FOTO;
  * a parità di qualità, misurato il 10-12-2026.
  */
 export function wix(chiave: ChiaveFoto, w = 1600) {
-  const { file } = FOTO[chiave];
-  return `https://static.wixstatic.com/media/${file}/v1/fit/w_${w},h_${w},q_85,enc_auto/${file}`;
+  const f: { file: string; w: number; h: number; taglio?: string } = FOTO[chiave];
+  const base = `https://static.wixstatic.com/media/${f.file}/v1`;
+  if (!f.taglio) return `${base}/fit/w_${w},h_${w},q_85,enc_auto/${f.file}`;
+  // un taglio non si ingrandisce oltre la sua misura vera
+  const l = Math.min(w, f.w);
+  return `${base}/crop/${f.taglio}/fill/w_${l},h_${Math.round((l * f.h) / f.w)},q_85,enc_auto/${f.file}`;
 }
 
 /**

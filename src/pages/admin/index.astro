@@ -1,51 +1,130 @@
 ---
-/** Riepilogo del pannello: cosa c'è, quanto pesa, se il backup gira. */
+/**
+ * Il riepilogo, la prima pagina dopo l'accesso: che cosa aspetta qualcuno, che
+ * cosa è cambiato per ultimo e i numeri del sito. Gli avvisi sul server parlano
+ * a chi usa la dashboard; il dettaglio tecnico va nei log.
+ */
 export const prerender = false;
 
-import { count, desc } from 'drizzle-orm';
+import { desc, eq } from 'drizzle-orm';
 import Pannello from '../../layouts/Pannello.astro';
+import Icona from '../../components/Icona.astro';
 import { backupConfigurato } from '../../lib/server/backup/esportazione';
+import { SITO_IN_RITARDO, inSospeso } from '../../lib/server/cache';
+import { VOCI, hrefVoce } from '../../lib/server/contenuti/dati';
+import { datiPersona, elencoPersone, statoVoci } from '../../lib/server/contenuti/deposito';
+import { esaminaLavori } from '../../lib/server/controlli/raccolta';
 import { db, schema } from '../../lib/server/db/client';
 import { peso, quandoBreve } from '../../lib/server/formato';
+import { elencoLavori, modificheDaPubblicare } from '../../lib/server/lavori/deposito';
 import { archivio } from '../../lib/server/media/archivio';
-import { SOGLIA_AVVISO_BYTE, spazioUsato } from '../../lib/server/media/deposito';
+import { SOGLIA_AVVISO_BYTE, elencoFoto, miniatura, spazioUsato } from '../../lib/server/media/deposito';
 
-const [foto] = await db().select({ n: count() }).from(schema.media);
-const spazio = await spazioUsato();
-const [ultimo] = await db().select().from(schema.backupEseguiti).orderBy(desc(schema.backupEseguiti.creatoIl)).limit(1);
-const deposito = archivio().nome;
+const [lavori, voci, persone, foto, spazio, attesa, [ultimo], [riuscito]] = await Promise.all([
+  elencoLavori(), statoVoci(), elencoPersone(), elencoFoto(), spazioUsato(), inSospeso(),
+  db().select().from(schema.backupEseguiti).orderBy(desc(schema.backupEseguiti.creatoIl)).limit(1),
+  db().select().from(schema.backupEseguiti).where(eq(schema.backupEseguiti.esito, 'riuscito')).orderBy(desc(schema.backupEseguiti.creatoIl)).limit(1),
+]);
+const esiti = await esaminaLavori(lavori);
+const mini = new Map(foto.map((m) => [m.id, miniatura(m)]));
+const visibili = persone.filter((p) => p.visibile).length;
+const pubblicati = lavori.filter((l) => l.stato === 'pubblicato').length;
+const quante = (n: number, una: string, tante: string) => `${String(n)} ${n === 1 ? una : tante}`;
+
+// ── che cosa aspetta qualcuno ──
+interface Passo { titolo: string; nota: string; href: string }
+const passi: Passo[] = [];
+for (const l of lavori) {
+  if (l.stato === 'archiviato') continue;
+  const href = `/admin/lavori/${l.id}/`;
+  const { errori } = esiti.get(l.id)!;
+  if (errori > 0) passi.push({ titolo: l.bozza.titolo, nota: `${quante(errori, 'cosa', 'cose')} da sistemare nei controlli`, href });
+  else if (l.stato === 'bozza') passi.push({ titolo: l.bozza.titolo, nota: 'In bozza, non è ancora sul sito', href });
+  else if (modificheDaPubblicare(l)) passi.push({ titolo: l.bozza.titolo, nota: 'Ha modifiche da pubblicare', href });
+}
+for (const v of VOCI) if (voci.get(v.chiave)?.modifiche) passi.push({ titolo: v.titolo, nota: 'Il testo ha modifiche da pubblicare', href: hrefVoce(v) });
+const senzaAlt = foto.filter((f) => !f.testoAlternativo).length;
+if (senzaAlt) passi.push({ titolo: 'Foto', nota: `${quante(senzaAlt, 'foto', 'foto')} senza testo alternativo`, href: '/admin/foto/?filtro=senza-alt' });
+if (!visibili) passi.push({ titolo: 'Squadra', nota: 'La pagina Studio non mostra ancora nessuno', href: '/admin/squadra/' });
+
+// ── le ultime modifiche ──
+const recenti = [
+  ...lavori.map((l) => ({ titolo: l.bozza.titolo, tipo: 'Lavoro', href: `/admin/lavori/${l.id}/`, foto: l.bozza.copertina, quando: l.aggiornatoIl })),
+  ...VOCI.flatMap((v) => {
+    const s = voci.get(v.chiave);
+    return s ? [{ titolo: v.titolo, tipo: 'Testo', href: hrefVoce(v), foto: null as string | null, quando: s.aggiornatoIl }] : [];
+  }),
+  ...persone.map((p) => ({ titolo: datiPersona(p).nome, tipo: 'Squadra', href: `/admin/squadra/${p.id}/`, foto: datiPersona(p).foto, quando: p.aggiornatoIl })),
+]
+  .sort((a, b) => b.quando.getTime() - a.quando.getTime())
+  .slice(0, 6);
+
+// ── il server ──
 const cifratura = backupConfigurato();
 const automatico = process.env.BACKUP_AUTOMATICO === '1';
-const vecchio = ultimo ? Date.now() - ultimo.creatoIl.getTime() > 36 * 3600 * 1000 : true;
+const vecchio = !riuscito || Date.now() - riuscito.creatoIl.getTime() > 36 * 3600 * 1000;
+if (ultimo?.esito === 'fallito') console.error('[backup] ultimo non riuscito:', ultimo.messaggio);
+const avvisoBackup = !cifratura
+  ? 'Il backup non è attivo su questo server.'
+  : ultimo?.esito === 'fallito'
+    ? 'L’ultimo backup non è riuscito. Se succede ancora domani, avvisa chi gestisce il sito.'
+    : !automatico
+      ? 'Il backup di ogni notte è spento: si fa solo a mano, dalla pagina Backup.'
+      : archivio().nome === 'disco'
+        ? 'Foto e backup stanno solo sul server del sito, senza una copia altrove. Avvisa chi lo gestisce.'
+        : null;
 ---
 <Pannello titolo="Riepilogo" sezione="riepilogo">
   <div class="testa-pagina">
     <div>
       <h1>Riepilogo</h1>
-      <p>Da qui si cambiano lavori, testi delle pagine, squadra e foto del sito.</p>
+      <p>Lo stato del sito e quello che resta da fare.</p>
     </div>
-    <a class="bottone" href="/admin/foto/">Carica foto</a>
+    <div class="riga-bottoni">
+      <a class="bottone secondo" href="/admin/foto/"><Icona nome="carica" class="ic" /> Carica foto</a>
+      <a class="bottone" href="/admin/lavori/#titolo-nuovo"><Icona nome="piu" class="ic" /> Nuovo lavoro</a>
+    </div>
   </div>
 
-  {spazio > SOGLIA_AVVISO_BYTE && (
-    <p class="avviso errore">Le foto occupano {peso(spazio)}: oltre gli 8 GB previsti. Elimina quelle che non servono più.</p>
-  )}
-  {deposito === 'disco' && (
-    <p class="avviso info">Le foto e i backup stanno sul disco del server, non ancora su R2: un guasto del server li perderebbe.</p>
-  )}
-  {!cifratura && <p class="avviso errore">Il backup è spento: manca BACKUP_KEY sul server.</p>}
-  {cifratura && !automatico && <p class="avviso info">Il backup automatico è spento su questo server: si fa solo a mano.</p>}
-  {cifratura && automatico && ultimo?.esito === 'fallito' && (
-    <p class="avviso errore">L'ultimo backup non è riuscito: {ultimo.messaggio}</p>
-  )}
+  {attesa.n > 0 && <p class="avviso info" role="status">{SITO_IN_RITARDO}</p>}
+  {spazio > SOGLIA_AVVISO_BYTE && <p class="avviso errore">Le foto occupano {peso(spazio)} e lo spazio è quasi finito. <a href="/admin/foto/?filtro=non-usate">Elimina quelle non usate</a>.</p>}
+  {avvisoBackup && <p class="avviso info">{avvisoBackup}</p>}
 
-  <dl class="griglia-numeri">
-    <div class="numero"><dt>Foto</dt><dd>{foto?.n ?? 0}</dd></div>
-    <div class="numero"><dt>Spazio usato</dt><dd>{peso(spazio)} <small>su 8 GB</small></dd></div>
-    <div class="numero">
-      <dt>Ultimo backup</dt>
-      <dd>{ultimo ? <>{quandoBreve(ultimo.creatoIl)}{vecchio && <small> da rifare</small>}</> : <small>mai</small>}</dd>
-    </div>
-    <div class="numero"><dt>Archivio</dt><dd>{deposito === 'r2' ? 'Cloudflare R2' : 'Disco'}</dd></div>
-  </dl>
+  <ul class="numeri">
+    <li><a href="/admin/lavori/"><span>Lavori sul sito</span><strong>{pubblicati}</strong><small>{lavori.length === pubblicati ? 'tutti pubblicati' : `su ${String(lavori.length)}`}</small></a></li>
+    <li><a href="/admin/foto/"><span>Foto</span><strong>{foto.length}</strong><small>{peso(spazio)}</small></a></li>
+    <li><a href="/admin/squadra/"><span>Persone in Studio</span><strong>{visibili}</strong><small>{persone.length > visibili ? quante(persone.length - visibili, 'nascosta', 'nascoste') : visibili ? 'visibili sul sito' : 'ancora nessuna'}</small></a></li>
+    <li><a href="/admin/backup/"><span>Ultimo backup</span><strong class="data">{riuscito ? quandoBreve(riuscito.creatoIl) : 'Mai'}</strong><small>{!riuscito ? 'nessuna copia' : vecchio ? 'da rifare' : 'riuscito'}</small></a></li>
+  </ul>
+
+  <div class="due-riquadri">
+    <section class="riquadro" aria-labelledby="t-passi">
+      <h2 id="t-passi">Da fare</h2>
+      {passi.length === 0 ? (
+        <p class="a-posto"><Icona nome="ok" class="ic" /> Tutto a posto: il sito mostra le ultime versioni.</p>
+      ) : (
+        <ul class="passi">
+          {passi.slice(0, 6).map((p) => (
+            <li><a href={p.href}><span><strong>{p.titolo}</strong><small>{p.nota}</small></span><Icona nome="freccia-destra" class="ic" /></a></li>
+          ))}
+        </ul>
+      )}
+      {passi.length > 6 && <p class="nota altri">E altre {passi.length - 6}. Gli stati sono negli elenchi di Lavori e Testi.</p>}
+    </section>
+
+    <section class="riquadro" aria-labelledby="t-recenti">
+      <h2 id="t-recenti">Ultime modifiche</h2>
+      {recenti.length === 0 ? <p class="nota">Qui compaiono i lavori, i testi e le persone che cambi.</p> : (
+        <ul class="passi con-mini">
+          {recenti.map((r) => (
+            <li><a href={r.href}>
+              <span class="mini">{r.foto && mini.get(r.foto) ? <img src={mini.get(r.foto)} alt="" loading="lazy" /> : <i><Icona nome={r.tipo === 'Testo' ? 'paragrafo' : 'foto'} class="ic" /></i>}</span>
+              <span><strong>{r.titolo}</strong><small>{r.tipo}, {quandoBreve(r.quando)}</small></span>
+              <Icona nome="freccia-destra" class="ic" />
+            </a></li>
+          ))}
+        </ul>
+      )}
+    </section>
+  </div>
 </Pannello>

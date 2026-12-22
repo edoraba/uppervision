@@ -53,7 +53,7 @@ onPage(() => {
   }
 
   if (!fermo) {
-    $$('.l-galleria figure, .l-prossimo .f, .arrivo figure, [data-scopri]').forEach((f) => {
+    $$('.l-prossimo .f, .arrivo figure, [data-scopri]').forEach((f) => {
       if (f === foto) return;
       gsap.timeline({ scrollTrigger: { trigger: f, start: 'top 88%' } })
         .from(f, { clipPath: 'inset(100% 0% 0% 0%)', duration: 1.4, ease: 'expo.out' }, 0)

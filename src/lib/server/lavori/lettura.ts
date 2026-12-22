@@ -2,7 +2,7 @@
  * I lavori come li vede il sito: dalla copia pubblicata nel database, con le
  * foto risolte (varianti, punto di fuoco, testo alternativo) e il testo già
  * in HTML. Le pagine non sanno niente del database: ricevono un `Lavoro`
- * come quello dei dati di prova (src/dati/catalogo.ts).
+ * come quelli di src/dati/catalogo.ts.
  *
  * La lettura si tiene in memoria finché il deposito non scrive qualcosa
  * (`dimenticaLettura`): il sito gira in un container solo, quindi chi scrive
@@ -68,14 +68,12 @@ export function comeLavoro(slug: string, dati: DatiLavoro, foto: Map<string, Imm
     settore: d.settore,
     luogo: d.luogo ?? '',
     foto: copertina,
-    fotoNelTesto: mediaUsati(d.corpo).length > 0,
     corpo: corpo || null,
     anno: d.anno,
     cliente: d.clienteCitabile ? d.cliente : null,
     seoTitolo: d.seoTitolo,
     seoDescrizione: d.seoDescrizione,
     ...(cornice ? { cornice } : {}),
-    ...(d.segnaposto ? { segnaposto: true } : {}),
   };
 }
 

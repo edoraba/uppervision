@@ -1,0 +1,15 @@
+---
+/** Una scheda che non c'è più (eliminata, o un indirizzo sbagliato): ci si arriva con un rewrite dalle altre pagine. */
+export const prerender = false;
+
+import Pannello from '../../layouts/Pannello.astro';
+
+Astro.response.status = 404;
+---
+<Pannello titolo="Non trovato">
+  <section class="riquadro vuoto-lavori">
+    <h1>Qui non c’è niente</h1>
+    <p class="nota">Il contenuto che cerchi è stato eliminato, o l’indirizzo non è giusto.</p>
+    <a class="bottone" href="/admin/">Torna al riepilogo</a>
+  </section>
+</Pannello>

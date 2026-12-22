@@ -26,14 +26,14 @@ import {
   ErroreLavori, archiviaLavoro, eliminaLavoro, modificheDaPubblicare, pubblicaLavoro, revisioniDi, riprendiLavoro,
   ripristinaRevisione, salvaLavoro, trovaLavoro,
 } from '../../../lib/server/lavori/deposito';
-import type { EsitoSvuotamento } from '../../../lib/server/cache';
+import { SITO_IN_RITARDO, type EsitoSvuotamento } from '../../../lib/server/cache';
 import { elencoFoto, miniatura } from '../../../lib/server/media/deposito';
 import { ipDi, testo } from '../../../lib/server/richiesta';
 import { leggiModuloLavoro as leggiModulo } from '../../../lib/server/lavori/modulo';
 
 const id = Astro.params.id ?? '';
 let riga = await trovaLavoro(id);
-if (!riga) return new Response('Lavoro non trovato', { status: 404 });
+if (!riga) return Astro.rewrite('/admin/non-trovato/');
 
 let errore: string | null = null;
 // quello che è stato inviato, per rimostrarlo dopo un errore
@@ -127,14 +127,13 @@ const salvato = errore ? 'Non salvato' : q.has('pubblicato') ? 'Pubblicato: il s
       <span class:list={['stato', l.stato]}>{nomiStato[l.stato]}</span>
       {modifiche && <span class="stato modifiche">Modifiche da pubblicare</span>}
       {l.cornice && <span class="stato cornice">In apertura {l.cornice}</span>}
-      {l.bozza.segnaposto && <span class="stato prova">Di prova</span>}
     </Fragment>
     <Fragment slot="avvisi">
       {q.has('nuovo') && <p class="avviso ok" role="status">Lavoro creato in bozza. Scegli la copertina, scrivi il testo e pubblica quando è pronto.</p>}
       {q.has('archiviato') && <p class="avviso ok" role="status">Archiviato: il lavoro è uscito dal sito, qui resta.</p>}
       {q.has('ripreso') && <p class="avviso ok" role="status">Ripreso dall’archivio.</p>}
       {q.has('revisione') && <p class="avviso ok" role="status">La versione scelta è tornata nella bozza. Controlla e pubblica se va bene.</p>}
-      {q.get('cache') === 'errore' && <p class="avviso errore" role="alert">Salvato, ma Cloudflare non ha svuotato la cache: si riprova da solo ogni cinque minuti, intanto il sito può mostrare la versione di prima.</p>}
+      {q.get('cache') === 'errore' && <p class="avviso info" role="status">Salvato. {SITO_IN_RITARDO}</p>}
       {errore && <p class="avviso errore" role="alert">{errore}</p>}
     </Fragment>
 
@@ -264,7 +263,6 @@ const salvato = errore ? 'Non salvato' : q.has('pubblicato') ? 'Pubblicato: il s
             </div>
           </div>
           <label class="spunta"><input type="checkbox" name="clienteCitabile" value="si" checked={d.clienteCitabile} /> <span>Abbiamo il permesso scritto di citare il cliente <small>Senza, il nome resta qui e non esce sul sito.</small></span></label>
-          <label class="spunta"><input type="checkbox" name="segnaposto" value="si" checked={d.segnaposto} /> <span>È ancora un lavoro di prova</span></label>
         </section>
       </div>
 

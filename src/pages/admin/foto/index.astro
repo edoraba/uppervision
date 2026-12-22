@@ -48,7 +48,14 @@ if (Astro.request.method === 'POST') {
 const tutte = await elencoFoto();
 const nonUsate = await mediaNonUsati();
 const filtro = Astro.url.searchParams.get('filtro');
-const foto = filtro === 'non-usate' ? tutte.filter((f) => nonUsate.has(f.id)) : filtro === 'senza-alt' ? tutte.filter((f) => !f.testoAlternativo) : tutte;
+const cerca = (Astro.url.searchParams.get('cerca') ?? '').trim().slice(0, 80);
+const nudo = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+const foto = tutte.filter(
+  (f) =>
+    (filtro !== 'non-usate' || nonUsate.has(f.id)) &&
+    (filtro !== 'senza-alt' || !f.testoAlternativo) &&
+    (!cerca || nudo(`${f.testoAlternativo ?? ''} ${f.nomeOriginale}`).includes(nudo(cerca)))
+);
 const spazio = await spazioUsato();
 const caricate = Number(Astro.url.searchParams.get('caricate') ?? 0);
 const gia = Number(Astro.url.searchParams.get('gia') ?? 0);
@@ -68,19 +75,19 @@ const senzaAlt = tutte.filter((f) => !f.testoAlternativo).length;
   {caricate + gia > 0 && (
     <p class="avviso ok" role="status">
       {caricate > 0 && `${String(caricate)} ${caricate === 1 ? 'foto caricata' : 'foto caricate'}. `}
-      {gia > 0 && `${String(gia)} ${gia === 1 ? 'c\'era già' : 'c\'erano già'}. `}
+      {gia > 0 && `${String(gia)} ${gia === 1 ? 'c’era già' : 'c’erano già'}. `}
       Apri ogni foto per scrivere il testo alternativo.
     </p>
   )}
-  {spazio > SOGLIA_AVVISO_BYTE && <p class="avviso errore">Oltre gli 8 GB previsti: elimina le foto che non servono più.</p>}
+  {spazio > SOGLIA_AVVISO_BYTE && <p class="avviso errore">Lo spazio per le foto è quasi finito: elimina le foto che non servono più.</p>}
 
   <section class="riquadro" aria-labelledby="carica">
-    <h2 id="carica">Carica</h2>
-    <form class="modulo" method="post" enctype="multipart/form-data" data-carica>
+    <h2 id="carica">Carica foto</h2>
+    <form class="modulo largo" method="post" enctype="multipart/form-data" data-carica>
       <div class="campo">
-        <label for="foto">Foto, fino a {PER_VOLTA} per volta</label>
+        <label for="foto">Fino a {PER_VOLTA} per volta</label>
         <CampoFile id="foto" nome="foto" accetta="image/jpeg,image/png,image/webp,image/avif" invito="Scegli le foto" piu obbligatorio />
-        <small>JPEG, PNG, WebP o AVIF, al massimo 20 MB l'una. Le foto si riducono a 3200 px sul lato lungo e perdono i dati EXIF, posizione GPS compresa.</small>
+        <small>JPEG, PNG, WebP o AVIF, al massimo 20 MB l’una. Si riducono da sole alla misura giusta e perdono la posizione GPS.</small>
       </div>
       <div class="riga-bottoni">
         <button class="bottone" type="submit"><Icona nome="carica" /> <span data-etichetta>Carica</span></button>
@@ -88,17 +95,21 @@ const senzaAlt = tutte.filter((f) => !f.testoAlternativo).length;
     </form>
   </section>
 
-  <section aria-labelledby="tutte" style="margin-top: 36px">
+  <section class="libreria" aria-labelledby="tutte">
     <div class="filtri">
-      <h2 id="tutte">Tutte le foto</h2>
+      <h2 id="tutte">Libreria</h2>
       <nav aria-label="Filtra le foto">
         <a href="/admin/foto/" aria-current={!filtro ? 'page' : undefined}>Tutte</a>
         <a href="/admin/foto/?filtro=non-usate" aria-current={filtro === 'non-usate' ? 'page' : undefined}>Non usate ({nonUsate.size})</a>
-        <a href="/admin/foto/?filtro=senza-alt" aria-current={filtro === 'senza-alt' ? 'page' : undefined}>Senza testo alternativo ({senzaAlt})</a>
+        {(senzaAlt > 0 || filtro === 'senza-alt') && <a href="/admin/foto/?filtro=senza-alt" aria-current={filtro === 'senza-alt' ? 'page' : undefined}>Senza testo alternativo ({senzaAlt})</a>}
       </nav>
+      <form method="get" role="search">
+        {filtro && <input type="hidden" name="filtro" value={filtro} />}
+        <input type="search" name="cerca" value={cerca} placeholder="Cerca una foto" aria-label="Cerca una foto" />
+      </form>
     </div>
     {foto.length === 0 ? (
-      <p class="vuoto">{filtro ? 'Nessuna foto con questo filtro.' : 'Ancora nessuna foto.'}</p>
+      <p class="vuoto">{cerca ? `Nessuna foto per "${cerca}".` : filtro === 'non-usate' ? 'Tutte le foto sono usate sul sito.' : filtro ? 'Tutte le foto hanno il testo alternativo.' : 'Ancora nessuna foto: carica la prima qui sopra.'}</p>
     ) : (
       <ul class="foto-griglia">
         {foto.map((f) => (

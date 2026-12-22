@@ -81,7 +81,7 @@ const visibili = persone.filter((p) => p.r.visibile).length;
           <li draggable="true" data-id={r.id}>
             <span class="maniglia" aria-hidden="true" title="Trascina per cambiare l’ordine"><Icona nome="maniglia" class="ic" /></span>
             <span class="n">{String(k + 1).padStart(2, '0')}</span>
-            <span class="mini">{mini ? <img src={mini} alt="" loading="lazy" /> : <i></i>}</span>
+            <span class="mini">{mini ? <img src={mini} alt="" loading="lazy" /> : <i><Icona nome="foto" class="ic" /></i>}</span>
             <a class="titolo" href={`/admin/squadra/${r.id}/`}>
               <strong>{d.nome}</strong>
               <small>{d.ruolo}</small>

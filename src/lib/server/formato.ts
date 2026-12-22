@@ -26,3 +26,12 @@ export const quando = (d: Date) => DATA_ORA.format(d);
 const BREVE = new Intl.DateTimeFormat('it-IT', { timeZone: 'Europe/Rome', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 /** Senza anno, per i riquadri stretti: "10 dic, 18:02". */
 export const quandoBreve = (d: Date) => BREVE.format(d);
+
+const GIORNO = new Intl.DateTimeFormat('it-IT', { timeZone: 'Europe/Rome', weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+/** "Martedì 22 dicembre 2026", per i titoli del registro. */
+export const giorno = (d: Date) => {
+  const g = GIORNO.format(d);
+  return g.charAt(0).toUpperCase() + g.slice(1);
+};
+const ORA = new Intl.DateTimeFormat('it-IT', { timeZone: 'Europe/Rome', hour: '2-digit', minute: '2-digit' });
+export const ora = (d: Date) => ORA.format(d);

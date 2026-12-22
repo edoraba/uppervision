@@ -3,7 +3,7 @@
  * in che ordine) sta nei template; qui sta il CONTENUTO, che domani arriva dal
  * mini CMS (docs/PAGINE.md, "Pagine fisse").
  *
- * TESTI DI PROVA, DA VALIDARE CON IL CLIENTE prima del go-live: consegne,
+ * TESTI DI PARTENZA, DA VALIDARE CON IL CLIENTE prima del go-live: consegne,
  * fasi e risposte sono ricavati dal sito attuale e dal mestiere, non da
  * un'intervista. Niente numeri di precisione né prezzi finché non li dà lui.
  */
@@ -13,8 +13,8 @@ import type { Foto } from './foto';
  * Il metodo dello studio: quattro fasi vere, in ordine, e cosa si consegna.
  * Lo usano la home e la pagina Studio. Ricavato dal sito attuale (rilievi,
  * planimetrie, sezioni, modelli 3D, nuvole di punti, 4K).
- * `foto` è la foto che la home mostra nel mirino durante la fase: segnaposto
- * del sito attuale, da sostituire con immagini del lavoro vero di ogni fase.
+ * `foto` è la foto che la home mostra nel mirino durante la fase: viene
+ * dal sito attuale, da sostituire con immagini del lavoro vero di ogni fase.
  */
 export interface Metodo {
   readonly fasi: readonly { readonly titolo: string; readonly testo: string; readonly dato: string; readonly foto: Foto }[];

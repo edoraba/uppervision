@@ -78,7 +78,7 @@ export interface StatoVoce {
   pubblicato: Dati | null;
   pubblicatoIl: Date | null;
   aggiornatoIl: Date | null;
-  /** mai salvata dal pannello: bozza e sito mostrano i testi di partenza */
+  /** mai salvata dal pannello: bozza e sito mostrano i testi di src/dati/ */
   daPartenza: boolean;
 }
 

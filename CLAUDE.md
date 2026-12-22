@@ -40,11 +40,11 @@ da un **mini CMS** (testi, foto, video, lavori): il CMS si progetta dopo, ma la 
   configurato, altrimenti email già compilata), privacy, cookie, 500. Pezzi
   comuni in `src/components/pagine/`, stili in `src/styles/pagine.css`. I
   testi di servizi, settori e metodo stanno in `src/dati/pagine.ts` e sono
-  **di prova, da validare**; privacy e cookie sono testi base da far
+  **nostri, da validare**; privacy e cookie sono testi base da far
   validare a chi segue la protezione dei dati.
 - I contenuti passano tutti da `src/lib/contenuti/` (dati in `src/dati/`):
   è lo strato che il CMS sostituirà. Lavori, clienti, testi del metodo e tre
-  settori sono segnaposto da confermare.
+  settori li abbiamo scritti noi e sono da confermare.
 - **Panorama sferico in home** (10-12-2026): sezione tra Settori e Metodo,
   visore WebGL nostro con giroscopio (regole in DESIGN.md, "Panorama
   sferico"). Il panorama è un segnaposto CC0 da Wikimedia, in
@@ -94,9 +94,9 @@ da un **mini CMS** (testi, foto, video, lavori): il CMS si progetta dopo, ma la 
   [docs/CMS.md](docs/CMS.md)): lavori in bozza e pubblicati con anteprima,
   versioni e archivio, editor nostro su Tiptap (`src/scripts/pannello/editor/`,
   testo salvato come documento JSON e reso in HTML da
-  `src/lib/corpo/documento.ts`), importazione dei 12 lavori di prova. Home,
+  `src/lib/corpo/documento.ts`), i 12 lavori di partenza. Home,
   lavori, servizi, settori e sitemap sono **on demand** e leggono da
-  `src/lib/contenuti` (dati di prova senza `DATABASE_URL`). La pagina di un
+  `src/lib/contenuti` (dati di `src/dati/` senza `DATABASE_URL`). La pagina di un
   lavoro è `src/components/lavoro/Pagina.astro`, la stessa dell'anteprima.
 - **Mini CMS, fase 3 fatta il 10-12-2026** (stato in fondo a
   [docs/CMS.md](docs/CMS.md)): testi di servizi, settori, metodo, strumenti
@@ -120,10 +120,7 @@ da un **mini CMS** (testi, foto, video, lavori): il CMS si progetta dopo, ma la 
   lavoro (luogo, consegna, sequenza), galleria a provini con visore, foto a
   strisce; script in `src/scripts/blocchi/`, regole in DESIGN.md ("Il
   racconto di un lavoro"), sorgenti CodegridPro in fondo a
-  [docs/CONCEPT.md](docs/CONCEPT.md). Sei lavori di esempio, ricchi e
-  **inventati**, in `src/dati/esempi.ts`: sullo staging si caricano dalla
-  dashboard con **Carica gli esempi** (in Lavori), vedi
-  [docs/CMS.md](docs/CMS.md). Dal 22-12-2026 **consegna** (che cosa ha
+  [docs/CONCEPT.md](docs/CONCEPT.md). Dal 22-12-2026 **consegna** (che cosa ha
   ricevuto il cliente) è al posto del volo con le ore: i blocchi devono
   andare bene per un lavoro medio, composto dalla dashboard.
 - **Pagina di un lavoro a sezioni** (22-12-2026): tutto quello che sta tra
@@ -141,6 +138,12 @@ da un **mini CMS** (testi, foto, video, lavori): il CMS si progetta dopo, ma la 
   (`src/dati/regole-casa.ts`) sono una proposta da rivedere con il cliente.
   Menu e campi della dashboard hanno lo stile nostro: mai un controllo HTML
   nudo. Regole in fondo a [docs/CMS.md](docs/CMS.md).
+- **Dashboard da consegna** (22-12-2026): niente etichette "di prova",
+  importazioni o parole da tecnico in quello che il cliente legge. I dodici
+  lavori hanno un racconto completo in `src/dati/racconti.ts`, **scritto da
+  noi e da confermare prima della produzione**: la dashboard non lo segnala.
+  Nel database li porta `SEMINA_LAVORI` ([docs/CMS.md](docs/CMS.md),
+  "Contenuti di partenza").
 
 ## Prossimi passi (ripresa dopo il 10-12-2026)
 
@@ -148,7 +151,7 @@ da un **mini CMS** (testi, foto, video, lavori): il CMS si progetta dopo, ma la 
    lavori con Provini/Indice e Flip, Studio con la differenza in quattro
    tempi e i luoghi (regole in DESIGN.md, sorgenti in fondo a
    [docs/CONCEPT.md](docs/CONCEPT.md)). Restano in sospeso `jeskojets` e
-   `adaline` (serve un girato vero). Gli esempi sullo staging sono caricati.
+   `adaline` (serve un girato vero).
 1. Sorgenti CodegridPro: i sei di priorità alta sono arrivati e portati il
    10-12-2026 (dove sono finiti: fondo di [docs/CONCEPT.md](docs/CONCEPT.md)).
    Gli altri della lista in [docs/RICERCA.md](docs/RICERCA.md) si chiedono
@@ -163,7 +166,7 @@ da un **mini CMS** (testi, foto, video, lavori): il CMS si progetta dopo, ma la 
    (domanda 4 di [docs/ALBERATURA.md](docs/ALBERATURA.md)).
 5. Secondo giro di QA con `jury` quando ci sono contenuti veri.
 6. Mini CMS: la fase 2 si chiude quando il cliente pubblica un lavoro vero
-   dallo staging, la fase 3 quando rilegge i testi di prova dalla dashboard.
+   dallo staging, la fase 3 quando rilegge i testi dalla dashboard.
    La squadra in Studio è la prova A del lab, "Indice" (scelta il
    10-12-2026, `src/components/pagine/Squadra.astro`): esce quando c'è
    almeno una persona visibile. Con la produzione:
@@ -227,6 +230,7 @@ chiuso ai motori. Nessun `.env` committato, mai: il `.gitignore` lo blocca.
 | `BACKUP_KEY` | runtime: 32 byte, cifra i backup. **Va tenuta anche fuori da Envergo**: senza, i backup non si aprono |
 | `BACKUP_AUTOMATICO` | runtime: `1` accende il backup quotidiano; lo mette `deploy/database.sh` |
 | `R2_ENDPOINT`, `R2_BUCKET`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` | runtime: foto e backup su R2. Senza tutte e quattro, su disco (`MEDIA_DIR`) |
+| `SEMINA_LAVORI` | runtime, facoltativa: `1` scrive i dodici lavori in un database vuoto; `riscrivi` li rimette **coprendo le modifiche fatte dalla dashboard** |
 | `CF_ZONE_ID`, `CF_API_TOKEN` | runtime, facoltative: svuotano la cache di Cloudflare dopo una pubblicazione (token con il solo "Cache Purge"). Servono in produzione |
 
 I valori di prova per il pannello in locale stanno in `.env.example` (solo

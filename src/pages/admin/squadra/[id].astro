@@ -11,7 +11,7 @@ import Icona from '../../../components/Icona.astro';
 import Selettore from '../../../components/pannello/Selettore.astro';
 import SceltaFoto from '../../../components/pannello/SceltaFoto.astro';
 import { percorso } from '../../../lib/contenuti';
-import type { EsitoSvuotamento } from '../../../lib/server/cache';
+import { SITO_IN_RITARDO, type EsitoSvuotamento } from '../../../lib/server/cache';
 import { ErroreContenuti, datiPersona, eliminaPersona, salvaPersona, trovaPersona } from '../../../lib/server/contenuti/deposito';
 import { leggiModuloPersona } from '../../../lib/server/contenuti/modulo';
 import type { DatiPersona } from '../../../lib/server/contenuti/dati';
@@ -19,7 +19,7 @@ import { ipDi, testo } from '../../../lib/server/richiesta';
 
 const id = Astro.params.id ?? '';
 let riga = await trovaPersona(id);
-if (!riga) return new Response('Persona non trovata', { status: 404 });
+if (!riga) return Astro.rewrite('/admin/non-trovato/');
 
 const cache = (e: EsitoSvuotamento | null) => (!e || e.spento || e.ok ? '' : '&cache=errore');
 let errore: string | null = null;
@@ -56,7 +56,7 @@ const q = Astro.url.searchParams;
 <Pannello titolo={d.nome} sezione="squadra">
   <div class="testa-pagina">
     <div>
-      <p><a href="/admin/squadra/">Squadra</a></p>
+      <p class="indietro"><a href="/admin/squadra/"><Icona nome="freccia-sinistra" class="ic" /> Squadra</a></p>
       <h1>{d.nome}</h1>
       <p class="segni">{riga.visibile ? <span class="stato pubblicato">Visibile in Studio</span> : <span class="stato bozza">Nascosta</span>}</p>
     </div>
@@ -67,7 +67,7 @@ const q = Astro.url.searchParams;
 
   {q.has('nuova') && <p class="avviso ok" role="status">Persona aggiunta, per ora nascosta. Completa la scheda e spunta "Visibile in Studio".</p>}
   {q.has('salvata') && <p class="avviso ok" role="status">Salvata. {riga.visibile ? 'Il sito mostra questa versione.' : 'Resta nascosta finché non spunti "Visibile in Studio".'}</p>}
-  {q.get('cache') === 'errore' && <p class="avviso errore" role="alert">Salvata, ma Cloudflare non ha svuotato la cache: si riprova da solo ogni cinque minuti.</p>}
+  {q.get('cache') === 'errore' && <p class="avviso info" role="status">Salvata. {SITO_IN_RITARDO}</p>}
   {errore && <p class="avviso errore" role="alert">{errore}</p>}
 
   <form class="lavoro-modulo" method="post" data-modulo-testi>

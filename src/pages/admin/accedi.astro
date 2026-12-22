@@ -31,6 +31,7 @@ if (await leggiSessione(Astro.cookies)) return Astro.redirect(dopo, 302);
 let errore: string | null = null;
 let email = '';
 const stato = await assicuraAccount();
+if (stato === 'manca') console.error('[dashboard] nessun account: mancano ADMIN_EMAIL e ADMIN_PASSWORD');
 
 if (Astro.request.method === 'POST') {
   const modulo = await Astro.request.formData();
@@ -64,7 +65,7 @@ if (Astro.request.method === 'POST') {
     <h1>Dashboard</h1>
     <p class="nota">Uppervision. Lavori, testi e foto del sito.</p>
     {stato === 'manca' && (
-      <p class="avviso info">La dashboard non ha ancora un account: mancano ADMIN_EMAIL e ADMIN_PASSWORD sul server.</p>
+      <p class="avviso info">L’accesso non è ancora attivo su questo server.</p>
     )}
     {!errore && Astro.url.searchParams.get('uscito') === 'conferma' && (
       <p class="avviso errore" role="alert">Troppe password di conferma sbagliate: per sicurezza sei uscito. Rientra con email e password.</p>

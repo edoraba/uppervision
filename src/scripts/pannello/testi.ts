@@ -35,16 +35,18 @@ if (modulo) {
     const disegna = () => {
       const f = valore.value ? fotoDi(valore.value) : undefined;
       vista.replaceChildren();
-      if (f) {
+      const { predefinita, predefinitaAlt = '' } = scelta.dataset;
+      const mostra = f ? { src: f.mini, alt: f.alt } : predefinita ? { src: predefinita, alt: predefinitaAlt } : null;
+      if (mostra) {
         const img = document.createElement('img');
-        img.src = f.mini;
-        img.alt = f.alt;
+        img.src = mostra.src;
+        img.alt = mostra.alt;
         vista.append(img);
       }
       if (vuota) vuota.hidden = Boolean(f);
       if (togli) togli.hidden = !f;
       const etichetta = scegli.querySelector('span');
-      if (etichetta) etichetta.textContent = f ? 'Cambia la foto' : 'Scegli la foto';
+      if (etichetta) etichetta.textContent = mostra ? 'Cambia la foto' : 'Scegli la foto';
     };
     scegli.addEventListener('click', async () => {
       const s = await scegliFoto({ titolo: scelta.dataset.titolo ?? 'Foto', massimo: 1, scelte: valore.value ? [valore.value] : [] });

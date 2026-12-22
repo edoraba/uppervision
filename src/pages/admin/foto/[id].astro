@@ -15,7 +15,7 @@ import { ipDi, testo } from '../../../lib/server/richiesta';
 import { usiDelMedia } from '../../../lib/server/lavori/deposito';
 
 const foto = await trovaFoto(Astro.params.id ?? '');
-if (!foto) return new Response('Foto non trovata', { status: 404 });
+if (!foto) return Astro.rewrite('/admin/non-trovato/');
 
 let errore: string | null = null;
 let salvata = false;
@@ -52,18 +52,17 @@ const posizione = `${String(foto.fuocoX)}% ${String(foto.fuocoY)}%`;
 const avif = srcset(foto, 'avif');
 const webp = srcset(foto, 'webp');
 const media = webp.split(', ').at(-1)?.split(' ')[0] ?? `/file/${foto.chiave}`;
-const varianti = foto.varianti.length;
 ---
 <Pannello titolo={foto.testoAlternativo ?? foto.nomeOriginale} sezione="foto">
   <div class="testa-pagina">
     <div>
-      <p><a href="/admin/foto/">Foto</a></p>
+      <p class="indietro"><a href="/admin/foto/"><Icona nome="freccia-sinistra" class="ic" /> Foto</a></p>
       <h1>{foto.testoAlternativo ?? foto.nomeOriginale}</h1>
     </div>
   </div>
 
   {nuova && <p class="avviso ok" role="status">Foto caricata. Scrivi il testo alternativo e scegli il punto di fuoco.</p>}
-  {gia && <p class="avviso info" role="status">Questa foto c'era già: è la stessa, non è stata caricata due volte.</p>}
+  {gia && <p class="avviso info" role="status">Questa foto c’era già: è la stessa, non è stata caricata due volte.</p>}
   {salvata && <p class="avviso ok" role="status">Modifiche salvate.</p>}
   {errore && <p class="avviso errore" role="alert">{errore}</p>}
 
@@ -76,7 +75,7 @@ const varianti = foto.varianti.length;
         </picture>
         <span class="punto" data-punto style={`left: ${String(foto.fuocoX)}%; top: ${String(foto.fuocoY)}%`}></span>
       </div>
-      <p class="nota" style="margin-top: 8px">Fai clic sulla parte della foto che non va mai tagliata.</p>
+      <p class="nota sotto-foto">Fai clic sulla parte della foto che non va mai tagliata. Qui sotto, come esce nei formati del sito.</p>
       <div class="prove-taglio" aria-hidden="true">
         {[['Schermo largo', '16 / 9'], ['Telefono', '9 / 16'], ['Quadrato', '1 / 1']].map(([nome, rapporto]) => (
           <figure style="margin: 0">
@@ -87,13 +86,13 @@ const varianti = foto.varianti.length;
       </div>
     </div>
 
-    <div>
+    <div class="riquadro">
       <form class="modulo" method="post">
         <input type="hidden" name="azione" value="salva" />
         <div class="campo">
           <label for="alt">Testo alternativo</label>
           <textarea id="alt" name="alt" maxlength="300" required>{foto.testoAlternativo ?? ''}</textarea>
-          <small>Cosa si vede, in una frase, per chi non vede la foto e per i motori di ricerca. Esempio: "Villa in collina ripresa dall'alto al tramonto".</small>
+          <small>Cosa si vede, in una frase, per chi non vede la foto e per i motori di ricerca. Esempio: "Villa in collina ripresa dall’alto al tramonto".</small>
         </div>
         <div class="campo">
           <label for="didascalia">Didascalia <span class="nota">(facoltativa)</span></label>
@@ -102,16 +101,16 @@ const varianti = foto.varianti.length;
         <div class="campo">
           <label for="fuocoX">Punto di fuoco, da sinistra: <output data-valore="fuocoX">{foto.fuocoX}</output>%</label>
           <input id="fuocoX" name="fuocoX" type="range" min="0" max="100" value={foto.fuocoX} />
-          <label for="fuocoY">Punto di fuoco, dall'alto: <output data-valore="fuocoY">{foto.fuocoY}</output>%</label>
+          <label for="fuocoY">Punto di fuoco, dall’alto: <output data-valore="fuocoY">{foto.fuocoY}</output>%</label>
           <input id="fuocoY" name="fuocoY" type="range" min="0" max="100" value={foto.fuocoY} />
         </div>
         <div class="riga-bottoni"><button class="bottone" type="submit">Salva</button></div>
       </form>
 
-      <dl class="dati-file" style="margin-top: 28px">
+      <dl class="dati-file">
         <dt>File</dt><dd>{foto.nomeOriginale}</dd>
         <dt>Misure</dt><dd>{foto.larghezza} × {foto.altezza} px</dd>
-        <dt>Peso</dt><dd>{peso(foto.byte)}, con {varianti} varianti</dd>
+        <dt>Peso</dt><dd>{peso(foto.byte)}</dd>
         <dt>Caricata</dt><dd>{quando(foto.creatoIl)}</dd>
         <dt>Originale</dt><dd><a href={`/file/${foto.chiave}`}>Apri</a></dd>
       </dl>
@@ -125,14 +124,12 @@ const varianti = foto.varianti.length;
         )}
       </section>
 
-      {usi.length > 0 ? (
-        <p class="nota" style="margin-top: 20px">Una foto usata non si elimina: prima va tolta da dove è usata, qui sopra.</p>
-      ) : (
+      {usi.length > 0 ? <p class="nota">Per eliminarla, prima va tolta da qui.</p> : (
       <details class="pericoloso">
         <summary>Elimina la foto</summary>
         <form class="modulo" method="post">
           <input type="hidden" name="azione" value="elimina" />
-          <label class="spunta"><input type="checkbox" name="conferma" value="si" required /> Confermo: la foto e le sue varianti si cancellano dall'archivio e non si recuperano, se non da un backup.</label>
+          <label class="spunta"><input type="checkbox" name="conferma" value="si" required /> Confermo: la foto e le sue varianti si cancellano dall’archivio e non si recuperano, se non da un backup.</label>
           <div class="riga-bottoni"><button class="bottone pericolo" type="submit"><Icona nome="cestino" /> Elimina</button></div>
         </form>
       </details>

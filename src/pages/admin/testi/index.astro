@@ -8,28 +8,37 @@ export const prerender = false;
 
 import Pannello from '../../../layouts/Pannello.astro';
 import Icona from '../../../components/Icona.astro';
-import { inSospeso } from '../../../lib/server/cache';
+import { SITO_IN_RITARDO, inSospeso } from '../../../lib/server/cache';
 import { VOCI, hrefVoce, type Voce } from '../../../lib/server/contenuti/dati';
 import { statoVoci } from '../../../lib/server/contenuti/deposito';
 import { quando } from '../../../lib/server/formato';
+import { sorgenti, stileFuoco, type Foto } from '../../../dati/foto';
+import { servizi, settori } from '../../../lib/contenuti';
 
 const stati = await statoVoci();
 const attesa = await inSospeso();
+// la foto e la riga come le mostra il sito adesso
+const righe = new Map<string, { breve: string; foto: Foto | null }>([
+  ...servizi().map((s) => [`servizio:${s.slug}`, { breve: s.breve, foto: s.foto }] as const),
+  ...settori().map((s) => [`settore:${s.slug}`, { breve: s.breve, foto: s.foto }] as const),
+  ['metodo', { breve: 'Le quattro fasi del lavoro e che cosa consegniamo', foto: null }],
+  ['studio', { breve: 'Droni, laser scanner e i nomi di chi si può citare', foto: null }],
+]);
 const gruppi: { titolo: string; nota: string; voci: Voce[] }[] = [
   { titolo: 'Servizi', nota: 'La pagina di ogni servizio: apertura, consegne, fasi, formati, domande.', voci: VOCI.filter((v) => v.tipo === 'servizio') },
-  { titolo: 'Settori', nota: 'La pagina di ogni settore: il punto e cosa serve.', voci: VOCI.filter((v) => v.tipo === 'settore') },
-  { titolo: 'Studio', nota: 'Il metodo esce in home e in Studio; strumenti e clienti in Studio (i clienti anche in home).', voci: VOCI.filter((v) => v.tipo === 'metodo' || v.tipo === 'studio') },
+  { titolo: 'Settori', nota: 'La pagina di ogni settore: il problema di chi ci lavora e i servizi che servono.', voci: VOCI.filter((v) => v.tipo === 'settore') },
+  { titolo: 'Studio', nota: 'Il metodo esce in home e in Studio, gli strumenti in Studio, i clienti in tutte e due.', voci: VOCI.filter((v) => v.tipo === 'metodo' || v.tipo === 'studio') },
 ];
 ---
 <Pannello titolo="Testi" sezione="testi">
   <div class="testa-pagina">
     <div>
       <h1>Testi</h1>
-      <p class="nota">Le pagine fisse del sito. All’inizio mostrano i testi di prova scritti per il sito nuovo: rileggili e correggili qui.</p>
+      <p class="nota">Le pagine fisse del sito: servizi, settori, metodo, strumenti e clienti.</p>
     </div>
   </div>
 
-  {attesa.n > 0 && <p class="avviso errore" role="alert">Cloudflare non ha ancora svuotato {attesa.n} {attesa.n === 1 ? 'indirizzo' : 'indirizzi'}: si riprova da solo ogni cinque minuti.</p>}
+  {attesa.n > 0 && <p class="avviso info" role="status">{SITO_IN_RITARDO}</p>}
 
   {gruppi.map((g) => (
     <section class="elenco-testi" aria-labelledby={`gruppo-${g.titolo}`}>
@@ -38,11 +47,13 @@ const gruppi: { titolo: string; nota: string; voci: Voce[] }[] = [
       <ul>
         {g.voci.map((v) => {
           const s = stati.get(v.chiave);
+          const r = righe.get(v.chiave);
           return (
             <li>
-              <a class="titolo" href={hrefVoce(v)}><strong>{v.titolo}</strong></a>
-              <span>
-                {!s ? <span class="stato prova">Testi di partenza</span> : s.pubblicata ? <span class="stato pubblicato">Pubblicato</span> : <span class="stato bozza">Bozza</span>}
+              <span class="mini">{r?.foto ? <img src={sorgenti(r.foto, 480).src} style={stileFuoco(r.foto)} alt="" width="64" height="44" loading="lazy" /> : <i><Icona nome="paragrafo" class="ic" /></i>}</span>
+              <a class="titolo" href={hrefVoce(v)}><strong>{v.titolo}</strong>{r && <small>{r.breve}</small>}</a>
+              <span class="segni">
+                {!s || s.pubblicata ? <span class="stato pubblicato">Pubblicato</span> : <span class="stato bozza">Bozza</span>}
                 {s?.pubblicata && s.modifiche && <span class="stato modifiche">Modifiche da pubblicare</span>}
               </span>
               <span class="data">{s ? quando(s.aggiornatoIl) : ''}</span>

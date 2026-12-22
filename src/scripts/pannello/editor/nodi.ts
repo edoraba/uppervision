@@ -594,7 +594,7 @@ export const Luogo = Node.create({
         campi: [
           { chiave: 'etichetta', etichetta: 'Nome del punto', segnaposto: 'Confluenza', max: 40 },
           { chiave: 'x', etichetta: 'Da sinistra, in percento, punto', segnaposto: '50', numero: true },
-          { chiave: 'y', etichetta: "Dall'alto, in percento, punto", segnaposto: '50', numero: true },
+          { chiave: 'y', etichetta: 'Dall’alto, in percento, punto', segnaposto: '50', numero: true },
         ],
         nome: 'un punto',
         min: 0,

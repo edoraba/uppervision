@@ -187,7 +187,6 @@ function paginaLavoro(d: DatiLavoro, slug: string, c: Contesto): PaginaDaControl
   if (!d.copertina) pubblicare.push({ id: 'copertina', livello: 'errore', blocca: true, messaggio: 'Manca la copertina', dettaglio: 'Senza, il lavoro non ha una foto né in home né nell’indice.', dove: { campo: 'copertina' } });
   if (vuoto(d.corpo)) pubblicare.push({ id: 'testo', livello: 'avviso', messaggio: 'La pagina è ancora vuota', dettaglio: 'Uscirebbero solo titolo, dati e copertina.', dove: { blocco: 0 } });
   if (d.cliente && !d.clienteCitabile) pubblicare.push({ id: 'cliente', livello: 'avviso', messaggio: 'Il nome del cliente non esce sul sito', dettaglio: 'Manca il permesso scritto di citarlo: il nome resta qui.', dove: { campo: 'clienteCitabile' } });
-  if (d.segnaposto) pubblicare.push({ id: 'prova', livello: 'avviso', messaggio: 'È ancora segnato come lavoro di prova', dettaglio: 'Quando testi e numeri sono veri, togli la spunta.', dove: { campo: 'segnaposto' } });
   return {
     pubblicare,
     pezzi: [{ testo: d.titolo, genere: 'h', dove: { campo: 'titolo' }, breve: true }, ...corpo.pezzi],

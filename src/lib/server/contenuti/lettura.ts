@@ -62,7 +62,7 @@ export function comeSettore(d: DatiSettore, foto: Map<string, Immagine>): Settor
   return { foto: (d.foto && foto.get(d.foto)) || null, pagina };
 }
 
-/** Le fasi senza una foto scelta tengono quella di prova. */
+/** Le fasi senza una foto scelta tengono quella di partenza. */
 export function comeMetodo(d: DatiMetodo, foto: Map<string, Immagine>): Metodo {
   return {
     fasi: d.fasi.map((f, i) => ({ titolo: f.titolo, testo: f.testo, dato: f.dato, foto: (f.foto && foto.get(f.foto)) || METODO.fasi[i]!.foto })),
@@ -98,7 +98,7 @@ async function leggi(): Promise<void> {
   for (const r of righe) {
     const quale = voce(r.chiave);
     if (!quale || !r.d) continue;
-    // un dato salvato con una forma vecchia non rompe la pagina: resta il testo di prova
+    // un dato salvato con una forma vecchia non rompe la pagina: resta il testo di partenza
     const scarta = (cosa: string) => console.warn(`[contenuti] ${r.chiave}: ${cosa} non valido, resta il testo di prima`);
     if (quale.tipo === 'servizio') {
       const d = schemaServizio.safeParse(r.d);

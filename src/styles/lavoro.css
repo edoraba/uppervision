@@ -11,14 +11,6 @@
 .l-testo { padding-top: clamp(110px, 18vh, 200px); }
 .l-testo > .etichetta { grid-column: 1 / 3; }
 .l-corpo { grid-column: 3 / 11; font-weight: 300; font-size: clamp(24px, 2.6vw, 44px); line-height: 1.14; letter-spacing: -0.035em; }
-.l-galleria { padding-top: clamp(110px, 18vh, 200px); row-gap: 14px; align-items: end; }
-.l-galleria figure { overflow: hidden; background: var(--vuoto); }
-.l-galleria img { width: 100%; height: 100%; object-fit: cover; }
-.l-galleria .g1 { grid-column: 1 / 8; aspect-ratio: 4 / 3; }
-.l-galleria .g1 img { object-position: 20% 50%; }
-.l-galleria .g2 { grid-column: 9 / 13; aspect-ratio: 3 / 4; }
-.l-galleria .g2 img { object-position: 80% 40%; }
-.l-galleria .nota { grid-column: 9 / 13; }
 .l-prossimo { margin-top: clamp(130px, 22vh, 240px); padding-top: 28px; padding-bottom: clamp(90px, 16vh, 160px); border-top: 1px solid var(--filo); align-items: end; row-gap: 18px; }
 .l-prossimo .etichetta { grid-column: 1 / -1; }
 .l-prossimo .t { grid-column: 1 / 8; font-weight: 300; font-size: clamp(40px, 6.4vw, 116px); line-height: 0.98; letter-spacing: -0.042em; transition: translate 0.9s var(--dolce); }
@@ -214,7 +206,7 @@
 html[data-quieto] .c-luogo-segno::before { display: none; }
 .c-luogo-nome { padding: 4px 9px 5px; background: #fff; color: var(--inchiostro); font-size: var(--t-ui); line-height: 1.25; white-space: nowrap; }
 .c-luogo-pp, .c-luogo-legenda { display: none; }
-.l-ricco .c-luogo-fasi { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: var(--g); padding: clamp(18px, 3vh, 28px) var(--m) 0; }
+.l-ricco .c-luogo .c-luogo-fasi { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: var(--g); padding: clamp(18px, 3vh, 28px) var(--m) 0; }
 .c-luogo-fase { border-top: 1px solid var(--filo); padding-top: 14px; }
 .c-luogo-n { display: block; color: var(--grigio); font-size: var(--t-ui); font-variant-numeric: tabular-nums; }
 .l-ricco .c-luogo-fase h3 { margin-top: 10px; font-weight: 300; font-size: var(--t-m); line-height: 1.15; letter-spacing: -0.02em; }
@@ -355,8 +347,6 @@ html[data-quieto] .c-luogo-segno::before { display: none; }
   .l-ricco .c-sequenza.vivo .c-seq-nomi li { grid-area: 1 / 1; opacity: 0; transition: opacity 0.4s var(--dolce); }
   .l-ricco .c-sequenza.vivo .c-seq-nomi li.attivo { opacity: 1; translate: none; }
   .l-foto { height: 72svh; }
-  .l-galleria .g1 { grid-column: 1 / -1; }
-  .l-galleria .g2, .l-galleria .nota { grid-column: 4 / -1; }
   .arrivo h1, .arrivo .breve, .arrivo .stato { grid-column: 1 / -1; }
   .arrivo figure { aspect-ratio: 4 / 3; }
 }

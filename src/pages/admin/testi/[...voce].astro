@@ -18,7 +18,7 @@ import Versioni from '../../../components/pannello/Versioni.astro';
 import { SERVIZI, SETTORI } from '../../../dati/catalogo';
 import { METODO } from '../../../dati/pagine';
 import { nomeServizio, percorso } from '../../../lib/contenuti';
-import type { EsitoSvuotamento } from '../../../lib/server/cache';
+import { SITO_IN_RITARDO, type EsitoSvuotamento } from '../../../lib/server/cache';
 import { VOCI, type DatiMetodo, type DatiServizio, type DatiSettore, type DatiStudio } from '../../../lib/server/contenuti/dati';
 import { ErroreContenuti, leggiVoce, revisioniVoce, riprendiVersione, salvaVoce } from '../../../lib/server/contenuti/deposito';
 import { leggiModuloVoce } from '../../../lib/server/contenuti/modulo';
@@ -31,7 +31,7 @@ const v = VOCI.find((x) => {
   if (x.tipo === 'settore') return percorsoVoce === `settori/${x.slug}`;
   return percorsoVoce === x.tipo;
 });
-if (!v) return new Response('Voce non trovata', { status: 404 });
+if (!v) return Astro.rewrite('/admin/non-trovato/');
 
 const qui = `/admin/testi/${percorsoVoce}/`;
 const conBozza = v.tipo === 'servizio' || v.tipo === 'settore';
@@ -76,7 +76,7 @@ const salvato = errore
       ? 'Bozza salvata'
       : stato.aggiornatoIl
         ? `Salvato ${quando(stato.aggiornatoIl)}`
-        : 'Mai salvato da qui';
+        : '';
 
 const sv = d as DatiServizio;
 const st = d as DatiSettore;
@@ -99,14 +99,13 @@ const dove =
     sulSito={dove}
   >
     <Fragment slot="segni">
-      {stato.daPartenza ? <span class="stato prova">Testi di partenza</span> : stato.pubblicato ? <span class="stato pubblicato">Pubblicato</span> : <span class="stato bozza">Bozza</span>}
+      {stato.daPartenza || stato.pubblicato ? <span class="stato pubblicato">Pubblicato</span> : <span class="stato bozza">Bozza</span>}
       {modifiche && <span class="stato modifiche">Modifiche da pubblicare</span>}
     </Fragment>
     <Fragment slot="avvisi">
       {q.has('revisione') && <p class="avviso ok" role="status">{conBozza ? 'La versione scelta è tornata nella bozza. Controlla e pubblica se va bene.' : 'La versione scelta è tornata sul sito.'}</p>}
-      {q.get('cache') === 'errore' && <p class="avviso errore" role="alert">Salvato, ma Cloudflare non ha svuotato la cache: si riprova da solo ogni cinque minuti, intanto il sito può mostrare la versione di prima.</p>}
+      {q.get('cache') === 'errore' && <p class="avviso info" role="status">Salvato. {SITO_IN_RITARDO}</p>}
       {errore && <p class="avviso errore" role="alert">{errore}</p>}
-      {stato.daPartenza && <p class="avviso info" role="status">Questi sono i testi di prova scritti per il sito nuovo, da rileggere e correggere. Finché non salvi, il sito mostra questi.</p>}
       {!conBozza && <p class="avviso info">Salvare mette subito sul sito. Se serve tornare indietro, ogni versione di prima resta in Versioni.</p>}
     </Fragment>
 
@@ -116,7 +115,7 @@ const dove =
           <Fragment>
             <section class="riquadro">
               <h2>In apertura</h2>
-              <p class="nota">Il nome ({nomeServizio(v.servizio)}) e la riga breve ("{v.servizio.breve}") stanno nel menu di ogni pagina: per cambiarli scrivici.</p>
+              <p class="nota">Il nome ({nomeServizio(v.servizio)}) e la riga breve ("{v.servizio.breve}") stanno nel menu di ogni pagina e non si cambiano da qui.</p>
               <div class="campo">
                 <label for="apertura">Frase d’apertura</label>
                 <textarea id="apertura" name="apertura" maxlength="400" rows="3" required>{sv.apertura}</textarea>
@@ -171,7 +170,7 @@ const dove =
           <Fragment>
             <section class="riquadro">
               <h2>Il punto</h2>
-              <p class="nota">Il nome ({v.settore.titolo}) e la riga breve ("{v.settore.breve}") stanno nel menu di ogni pagina: per cambiarli scrivici.</p>
+              <p class="nota">Il nome ({v.settore.titolo}) e la riga breve ("{v.settore.breve}") stanno nel menu di ogni pagina e non si cambiano da qui.</p>
               <div class="campo">
                 <label for="problema">Il problema di chi lavora in questo settore</label>
                 <textarea id="problema" name="problema" maxlength="400" rows="4" required>{st.problema}</textarea>
@@ -212,7 +211,7 @@ const dove =
                 </div>
                 <div class="campo">
                   <span class="etichetta">Foto nel mirino</span>
-                  <SceltaFoto nome={`fase_${i + 1}_foto`} valore={f.foto} titolo={`Foto della fase ${i + 1}`} vuota={`Senza foto resta quella di prova (${METODO.fasi[i]!.titolo.toLowerCase()}).`} />
+                  <SceltaFoto nome={`fase_${i + 1}_foto`} valore={f.foto} titolo={`Foto della fase ${i + 1}`} predefinita={METODO.fasi[i]!.foto} />
                 </div>
               </section>
             ))}
@@ -259,7 +258,7 @@ const dove =
           <section class="riquadro">
             <h2>Foto</h2>
             <p class="nota">In testa alla pagina, nell’elenco {v.tipo === 'servizio' ? 'dei servizi e in home' : 'dei settori e in home'}.</p>
-            <SceltaFoto nome="foto" valore={(d as { foto: string | null }).foto} titolo="Foto della pagina" vuota="Senza foto resta quella di oggi, dal sito vecchio." />
+            <SceltaFoto nome="foto" valore={(d as { foto: string | null }).foto} titolo="Foto della pagina" predefinita={v.tipo === 'servizio' ? v.servizio.foto : v.tipo === 'settore' ? v.settore.foto : undefined} />
           </section>
         )}
       </div>

@@ -49,6 +49,9 @@ async function chiama(urls: string[], zona: string, token: string): Promise<stri
   }
 }
 
+/** Quando l'aggiornamento del sito resta indietro: come si dice nella dashboard. */
+export const SITO_IN_RITARDO = 'Per qualche minuto il sito può mostrare ancora la versione di prima. Si aggiorna da solo, non serve rifare niente.';
+
 export interface EsitoSvuotamento {
   /** false solo se qualcosa è rimasto da riprovare */
   ok: boolean;

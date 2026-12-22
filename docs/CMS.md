@@ -66,7 +66,7 @@ Ogni voce dice da dove arriva oggi (`src/dati/`) e cosa diventa.
 
 ### Lavori (collezione, il cuore del CMS)
 
-Oggi `LAVORI` in `catalogo.ts`, tutti segnaposto.
+Quelli con cui si parte: `catalogo.ts` e `racconti.ts` ("Contenuti di partenza").
 
 | Campo | Tipo | Note |
 |---|---|---|
@@ -246,7 +246,7 @@ le ha entra; non ci sono ruoli, gestione utenti né accessi per persona.
 |---|---|---|
 | 1. Base | database, accesso, media su R2, registro, backup | si entra nel pannello e si carica una foto |
 | 2. Lavori | collezione lavori, anteprima, pubblicare con lo svuotamento della cache, script dalle foto Wix | il cliente pubblica un lavoro vero |
-| 3. Testi e squadra | servizi, settori, impostazioni, metodo, strumenti, clienti, squadra (con la sua sezione in Studio) | ogni testo di prova si cambia dal pannello |
+| 3. Testi e squadra | servizi, settori, impostazioni, metodo, strumenti, clienti, squadra (con la sua sezione in Studio) | ogni testo si cambia dal pannello |
 | 4. Video e panorami | provider video, caricamento diretto, panorami sferici | un video e uno sferico del cliente in home |
 | 5. Collaudo | test del deposito e dei permessi, prova di ripristino del backup, giro con il cliente | il cliente lavora da solo per una settimana |
 
@@ -330,13 +330,13 @@ pubblicazione, archivio, versioni, eliminazione con la password.
   Migrazione `drizzle/0002_lavori.sql`.
 - **Il sito**: home, lavori, servizi, settori e sitemap sono su richiesta e
   leggono i lavori pubblicati da `src/lib/contenuti` (dal database se c'è
-  `DATABASE_URL`, altrimenti dai dati di prova, così la build gira senza).
+  `DATABASE_URL`, altrimenti dai dati di `src/dati/`, così la build gira senza).
   La pagina di un lavoro sta in `src/components/lavoro/Pagina.astro`, la
   stessa dell'anteprima: testo ricco, scheda tecnica, galleria. La sitemap
   è una rotta (`src/pages/sitemap-index.xml.ts`) perché `@astrojs/sitemap`
   vedeva solo le pagine della build; il pacchetto è stato tolto.
 - **Pannello**: Lavori (elenco con stato, trascinamento e bottoni su e giù,
-  nuovo lavoro, importazione dei 12 di prova a tabella vuota), scheda del
+  nuovo lavoro), scheda del
   lavoro (tutti i campi, copertina e galleria dalla libreria con
   caricamento nel selettore, editor, anteprima, pubblica, archivia,
   versioni, elimina), Foto con "dove è usata" e il filtro "non usate".
@@ -353,7 +353,7 @@ pubblicazione, archivio, versioni, eliminazione con la password.
   - il conteggio dei lavori accanto a "Lavori" nella testata è stato tolto e
     la frase del pannello di navigazione è fissa: avrebbero reso dinamica
     ogni pagina del sito;
-  - la foto del piede resta quella dei dati di prova finché la fase 3 non la
+  - la foto del piede resta quella di `src/dati/` finché la fase 3 non la
     porta nelle impostazioni: il piede sta anche sulle pagine statiche;
 - **Staging in vetrina, aperto ai lavori**: `PUBLIC_VETRINA=lavori` mostra
   home, indice e pagine dei lavori; il resto risponde 404 e i link verso le
@@ -417,10 +417,10 @@ Fatta e provata in locale (25 prove in `.jury/testi.mjs` e 15 in
   `src/components/pagine/Squadra.astro`, movimento in
   `src/scripts/squadra.ts`. La sezione esce solo con almeno una persona
   visibile, e le persone entrano nel JSON-LD di Studio come `employee`.
-- **Manca**: che il cliente rilegga i testi di prova dalla dashboard e
+- **Manca**: che il cliente rilegga i testi di servizi e settori dalla dashboard e
   scriva la squadra vera.
 
-## Blocchi animati ed esempi (21-12-2026)
+## Blocchi animati (21-12-2026)
 
 - Tre blocchi nel testo di un lavoro: **luogo** (una foto, fino a cinque
   punti messi col clic sulla foto, da una a quattro fasi), **consegna** (da
@@ -429,21 +429,8 @@ Fatta e provata in locale (25 prove in `.jury/testi.mjs` e 15 in
   (`BLOCCHI_ANIMATI`), nodi dell'editor in `src/scripts/pannello/editor/nodi.ts`,
   bottoni Luogo, Consegna e Sequenza nella barra. L'anteprima dal vivo li mostra
   fermi (`data-quieto`).
-- **Lavori di esempio**: `src/dati/esempi.ts` scrive testi completi per sei
-  lavori di prova (rilievo fluviale, yacht a motore, residenza storica,
-  cascina a corte, coperture industriali, disegno nel campo), con galleria,
-  anno e scheda. Senza `DATABASE_URL` il sito li mostra da sé. Con il
-  database li carica la dashboard: in Lavori il riquadro "Lavori di esempio",
-  bottone **Carica gli esempi** (`src/lib/server/lavori/esempi.ts`). Tocca
-  solo i lavori di prova col testo dell'importazione e la galleria vuota,
-  riusa le foto già in archivio e scarica le altre da Wix, in sottofondo.
-  Testi e numeri sono inventati: i lavori restano "di prova".
-- **Esempi aggiornati** (21-12-2026, via le didascalie delle foto): quando
-  `src/dati/esempi.ts` cambia, il riquadro torna con **Aggiorna gli esempi**
-  per i lavori che hanno già l'esempio, nessuno li ha salvati a mano, si
-  aprono ancora con la sua prima frase e hanno un testo diverso dall'ultima versione (confronto senza gli
-  id delle foto). Aggiornando, quello che ci era stato cambiato si perde: lo
-  dice il riquadro.
+- I lavori di esempio e il loro bottone nella dashboard non ci sono più: vedi
+  "Contenuti di partenza".
 - **Consegna al posto del volo** (22-12-2026): le tappe con le ore non
   servivano a un lavoro medio. Il blocco `volo` non esiste più, né nello
   schema né nell'editor; lo usavano solo tre esempi, sullo staging
@@ -470,8 +457,6 @@ Fatta e provata in locale (25 prove in `.jury/testi.mjs` e 15 in
   (`src/lib/server/lavori/dati.ts`) trasforma galleria e scheda in blocchi a
   ogni lettura, anche da versioni e backup, e dal primo salvataggio i campi
   vecchi restano vuoti. Con una consegna i "Formati consegnati" non passano.
-- **Gli esempi** non si aggiornano più sopra un lavoro salvato a mano dalla
-  dashboard: chi ha spostato una sezione lo ha fatto suo.
 - **Un blocco nuovo** vuole: schema e HTML in `documento.ts` (con
   `...stato` negli attributi e `c-fuori` se è largo), nodo in `nodi.ts`,
   nome in `struttura.ts`, bottoni in `[id].astro`.
@@ -512,3 +497,32 @@ Fatta e provata in locale (25 prove in `.jury/testi.mjs` e 15 in
   gli altri script leggono sempre il `<select>`. Chi ne cambia il valore da
   script manda l'evento `riscritto`. I blocchi dell'editor si adattano alla
   larghezza della colonna (container query `corpo`), non dello schermo.
+
+## Contenuti di partenza e dashboard da consegna (22-12-2026)
+
+La dashboard è quella che riceve il cliente: nessuna etichetta "di prova",
+nessun bottone di importazione, nessuna parola da tecnico. Quello che manca
+sta in questi documenti, non nelle pagine.
+
+- **I dodici lavori** hanno tutti un racconto completo: dati in
+  `src/dati/catalogo.ts`, anno, descrizione e sezioni in
+  `src/dati/racconti.ts`. Senza `DATABASE_URL` il sito li mostra da sé.
+- **Da confermare prima della produzione**: committenti, luoghi, anni, numeri
+  e consegne li abbiamo scritti noi guardando le foto. La dashboard non lo
+  segnala più: vanno riletti uno per uno con il cliente, o sostituiti. Lo
+  stesso vale per i nomi dei clienti in "Strumenti e clienti".
+- **Portarli in un database**: variabile `SEMINA_LAVORI` all'avvio del server
+  (`src/lib/server/lavori/semina.ts`, parte alla prima richiesta). `1` scrive
+  solo se non c'è nessun lavoro; `riscrivi` rimette i lavori del catalogo che
+  ci sono già e **copre le modifiche fatte dalla dashboard**: prima un backup.
+  Ogni versione dei racconti si applica una volta sola (l'impronta resta nel
+  registro), quindi una variabile dimenticata non cancella niente. L'esito è
+  nel log, `[semina]`. Chi serve il sito in quel momento va riavviato: tiene i
+  lavori in memoria.
+- **Riepilogo**: numeri con il loro link, "Da fare" (solo cose vere: bozze,
+  controlli, foto senza testo alternativo, squadra vuota) e ultime modifiche.
+- **Registro** per giorno, con il nome della cosa e il link alla sua scheda.
+- **Foto**: ricerca per testo alternativo o nome del file.
+- **Campi sbagliati**: il messaggio sta sotto il campo, con parole nostre
+  (`src/scripts/pannello/validi.ts`); le regole restano quelle dell'HTML.
+- **Una scheda che non c'è più** apre `/admin/non-trovato/`, con risposta 404.
