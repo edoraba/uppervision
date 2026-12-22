@@ -126,7 +126,7 @@ const auto =
     sulSito={v.tipo === 'metodo' ? `${dove}#metodo` : dove}
   >
     <Fragment slot="segni">
-      {stato.daPartenza || stato.pubblicato ? <span class="stato pubblicato">Pubblicato</span> : <span class="stato bozza">Bozza</span>}
+      <span class="stato pubblicato">Pubblicato</span>
       {modifiche && <span class="stato modifiche">Modifiche da pubblicare</span>}
     </Fragment>
     <Fragment slot="avvisi">

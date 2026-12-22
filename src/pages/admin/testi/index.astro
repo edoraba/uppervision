@@ -63,7 +63,8 @@ const gruppi: { titolo: string; nota: string; voci: Voce[] }[] = [
               <p class="nota">{c.breve}</p>
               {s && (
                 <p class="carta-stato">
-                  {!s.pubblicata ? <span class="stato bozza">Bozza</span> : s.modifiche ? <span class="stato modifiche">Modifiche da pubblicare</span> : null}
+                  {/* la pagina è online comunque: senza una pubblicazione esce con i testi di partenza */}
+                  {(s.modifiche || !s.pubblicata) && <span class="stato modifiche">Modifiche da pubblicare</span>}
                   <small>Modificato {quando(s.aggiornatoIl)}</small>
                 </p>
               )}
