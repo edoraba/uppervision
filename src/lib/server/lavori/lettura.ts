@@ -14,6 +14,7 @@ import { db, schema } from '../db/client';
 import { inHtml, mediaUsati, type MisuraFoto } from '../../corpo/documento';
 import { sorgenti, fuocoDi, type Immagine } from '../../../dati/foto';
 import type { Lavoro } from '../../../dati/catalogo';
+import type { FotoViva } from '../vivo';
 import { conBlocchi, type DatiLavoro } from './dati';
 
 type RigaMedia = typeof schema.media.$inferSelect;
@@ -24,7 +25,9 @@ export function dimenticaLettura(): void {
   memo = null;
 }
 
-export function immagineDa(m: RigaMedia): Immagine {
+/** `viva`: nell'anteprima dalla scheda di una foto, i suoi dati non ancora salvati. */
+export function immagineDa(riga: RigaMedia, viva?: FotoViva): Immagine {
+  const m = viva?.id === riga.id ? { ...riga, ...viva } : riga;
   return {
     id: m.id,
     chiave: m.chiave,
@@ -37,7 +40,7 @@ export function immagineDa(m: RigaMedia): Immagine {
   };
 }
 
-async function mediaPer(dati: DatiLavoro[]): Promise<Map<string, Immagine>> {
+async function mediaPer(dati: DatiLavoro[], viva?: FotoViva): Promise<Map<string, Immagine>> {
   const ids = new Set<string>();
   for (const d of dati) {
     if (d.copertina) ids.add(d.copertina);
@@ -46,7 +49,7 @@ async function mediaPer(dati: DatiLavoro[]): Promise<Map<string, Immagine>> {
   }
   if (!ids.size) return new Map();
   const righe = await db().select().from(schema.media).where(inArray(schema.media.id, [...ids]));
-  return new Map(righe.map((m) => [m.id, immagineDa(m)]));
+  return new Map(righe.map((m) => [m.id, immagineDa(m, viva)]));
 }
 
 /** I dati del pannello nella forma delle pagine. Null se manca la copertina. */
@@ -101,11 +104,11 @@ export function lavoriPubblicati(): Promise<Lavoro[]> {
 }
 
 /** La bozza di un lavoro come pagina, per l'anteprima del pannello. */
-export async function bozzaComeLavoro(id: string, vivi?: DatiLavoro): Promise<{ lavoro: Lavoro | null; slug: string } | null> {
+export async function bozzaComeLavoro(id: string, vivi?: DatiLavoro, viva?: FotoViva): Promise<{ lavoro: Lavoro | null; slug: string } | null> {
   const [r] = await db().select().from(schema.lavori).where(eq(schema.lavori.id, id)).limit(1);
   if (!r) return null;
   // con l'anteprima dal vivo, i dati del modulo non ancora salvati
   const d = vivi ?? r.bozza;
-  const foto = await mediaPer([d]);
+  const foto = await mediaPer([d], viva);
   return { lavoro: comeLavoro(r.slug, d, foto, r.cornice), slug: r.slug };
 }

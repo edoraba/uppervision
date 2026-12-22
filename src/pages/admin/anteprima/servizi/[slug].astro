@@ -9,6 +9,7 @@ import { servizio } from '../../../../lib/contenuti';
 import { bozzaDaMostrare } from '../../../../lib/server/contenuti/anteprima';
 import { voce, type DatiServizio } from '../../../../lib/server/contenuti/dati';
 import { comeServizio, immaginiPer } from '../../../../lib/server/contenuti/lettura';
+import { fotoViva } from '../../../../lib/server/vivo';
 
 export const prerender = false;
 
@@ -17,10 +18,12 @@ const v = s && voce(`servizio:${s.slug}`);
 if (!s || !v) return new Response('Servizio non trovato', { status: 404 });
 const b = await bozzaDaMostrare<DatiServizio>(v, Astro.url.searchParams.get('vivo'), Astro.locals.sessione!.id);
 if (b instanceof Response) return b;
-const vivo = comeServizio(b.dati, await immaginiPer(b.dati.foto ? [b.dati.foto] : []));
+const viva = fotoViva(Astro.url, Astro.locals.sessione!.id);
+const vivo = b.vivo || Boolean(viva);
+const letto = comeServizio(b.dati, await immaginiPer(b.dati.foto ? [b.dati.foto] : [], viva));
 ---
 <Pagina
-  servizio={{ ...s, descrizione: vivo.descrizione, foto: vivo.foto ?? s.foto }}
-  pagina={vivo.pagina}
-  anteprima={{ indietro: `/admin/testi/servizi/${s.slug}/`, stato: b.stato, vivo: b.vivo }}
+  servizio={{ ...s, descrizione: letto.descrizione, foto: letto.foto ?? s.foto }}
+  pagina={letto.pagina}
+  anteprima={{ indietro: `/admin/testi/servizi/${s.slug}/`, stato: b.stato, vivo }}
 />

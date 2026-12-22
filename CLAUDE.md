@@ -146,6 +146,9 @@ da un **mini CMS** (testi, foto, video, lavori): il CMS si progetta dopo, ma la 
   Testi, con bozza e pubblicata. Di ogni foto resta circa 1 MB, solo WebP fino
   a 2400 px; quelle di prima si rifanno da Foto, "Alleggerisci". Regole in
   [docs/CMS.md](docs/CMS.md), "La squadra" e "Media".
+- **Foto con il banco** (22-12-2026): caricamento libero con i testi da scrivere
+  subito, scheda con punto di fuoco e pagina vera accanto. Una foto non ha
+  bozza: salvata, vale subito. Regole in [docs/CMS.md](docs/CMS.md), "Le foto".
 - **Dashboard da consegna** (22-12-2026): niente etichette "di prova",
   importazioni o parole da tecnico in quello che il cliente legge. I dodici
   lavori hanno un racconto completo in `src/dati/racconti.ts`, **scritto da

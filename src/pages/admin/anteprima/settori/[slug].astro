@@ -5,6 +5,7 @@ import { settore } from '../../../../lib/contenuti';
 import { bozzaDaMostrare } from '../../../../lib/server/contenuti/anteprima';
 import { voce, type DatiSettore } from '../../../../lib/server/contenuti/dati';
 import { comeSettore, immaginiPer } from '../../../../lib/server/contenuti/lettura';
+import { fotoViva } from '../../../../lib/server/vivo';
 
 export const prerender = false;
 
@@ -13,10 +14,12 @@ const v = s && voce(`settore:${s.slug}`);
 if (!s || !v) return new Response('Settore non trovato', { status: 404 });
 const b = await bozzaDaMostrare<DatiSettore>(v, Astro.url.searchParams.get('vivo'), Astro.locals.sessione!.id);
 if (b instanceof Response) return b;
-const vivo = comeSettore(b.dati, await immaginiPer(b.dati.foto ? [b.dati.foto] : []));
+const viva = fotoViva(Astro.url, Astro.locals.sessione!.id);
+const vivo = b.vivo || Boolean(viva);
+const letto = comeSettore(b.dati, await immaginiPer(b.dati.foto ? [b.dati.foto] : [], viva));
 ---
 <Pagina
-  settore={{ ...s, foto: vivo.foto ?? s.foto }}
-  pagina={vivo.pagina}
-  anteprima={{ indietro: `/admin/testi/settori/${s.slug}/`, stato: b.stato, vivo: b.vivo }}
+  settore={{ ...s, foto: letto.foto ?? s.foto }}
+  pagina={letto.pagina}
+  anteprima={{ indietro: `/admin/testi/settori/${s.slug}/`, stato: b.stato, vivo }}
 />

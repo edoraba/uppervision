@@ -42,6 +42,8 @@ export interface LinkPagina {
 export interface PaginaDaControllare {
   /** le cose che il deposito rifiuterebbe, e gli avvisi del contenuto */
   pubblicare: Omit<Controllo, 'gruppo'>[];
+  /** controlli già fatti sulle foto, solo nella scheda di una foto */
+  immagini?: Omit<Controllo, 'gruppo'>[];
   pezzi: PezzoPagina[];
   foto: FotoPagina[];
   link: LinkPagina[];
@@ -88,9 +90,14 @@ export function controlla(p: PaginaDaControllare): EsitoControlli {
   const out: Controllo[] = [];
   const add = (gruppo: Gruppo, id: string, livello: 'errore' | 'avviso', messaggio: string, dettaglio?: string, dove: Dove = {}, blocca = false) =>
     out.push({ id: `${gruppo}.${id}`, gruppo, livello, messaggio, dettaglio, dove, ...(blocca ? { blocca } : {}) });
-  const guardati = new Set<Gruppo>(['pubblicare', 'immagini', 'casa', 'stile']);
+  const guardati = new Set<Gruppo>(['immagini', 'casa']);
+  // una foto non si pubblica da sola
+  if (!p.immagini) guardati.add('pubblicare');
+  const daLeggere = p.pezzi.filter((x) => !x.breve);
+  if (daLeggere.length) guardati.add('stile');
 
   for (const c of p.pubblicare) out.push({ ...c, id: `pubblicare.${c.id}`, gruppo: 'pubblicare' });
+  for (const c of p.immagini ?? []) out.push({ ...c, id: `immagini.${c.id}`, gruppo: 'immagini' });
 
   // ── Link ──
   if (p.link.length) guardati.add('link');
@@ -167,7 +174,7 @@ export function controlla(p: PaginaDaControllare): EsitoControlli {
   }
 
   // ── Stile ──
-  out.push(...controlliStile(p.pezzi.filter((x) => !x.breve)));
+  out.push(...controlliStile(daLeggere));
 
   // ── Social ──
   if (p.haImmagineSocial !== null) {

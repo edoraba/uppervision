@@ -20,8 +20,8 @@ if (modulo) {
     // per l'anteprima dal vivo e i controlli (src/scripts/pannello/banco.ts)
     modulo.dispatchEvent(new Event('cambiato'));
   };
-  modulo.addEventListener('input', cambiato);
-  modulo.addEventListener('change', cambiato);
+  // la pagina scelta per l'anteprima di una foto non è una modifica
+  for (const t of ['input', 'change']) modulo.addEventListener(t, (e) => (e.target as HTMLElement).matches('[data-solo-anteprima]') || cambiato());
   modulo.addEventListener('submit', () => {
     sporco = false;
   });

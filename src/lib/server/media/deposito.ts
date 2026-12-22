@@ -12,6 +12,9 @@ import { BYTE_MASSIMI, preparaFoto, riconosciTipo, type FotoPronta } from './imm
 
 export type Media = typeof schema.media.$inferSelect;
 
+/** Quello che si cambia di una foto già caricata. */
+export type DatiFoto = Pick<Media, 'testoAlternativo' | 'fuocoX' | 'fuocoY'>;
+
 export class ErroreMedia extends Error {}
 
 /** Oltre questa soglia il pannello avvisa: sotto i 10 GB gratuiti di R2. */
@@ -117,7 +120,7 @@ export async function alleggerisciFoto(id: string, ipHash: string | null): Promi
 
 export async function aggiornaFoto(
   id: string,
-  dati: { testoAlternativo: string | null; didascalia: string | null; fuocoX: number; fuocoY: number },
+  dati: Partial<DatiFoto>,
   ipHash: string | null
 ): Promise<void> {
   await db().transaction(async (tx) => {
@@ -127,8 +130,9 @@ export async function aggiornaFoto(
 }
 
 /**
- * Toglie la foto dal database e poi dall'archivio. Nella fase 2, quando i
- * contenuti useranno le foto, qui si controllerà che nessuno la usi più.
+ * Toglie la foto dal database e poi dall'archivio. Se un contenuto la usa
+ * ancora il database si rifiuta (la chiave esterna di `usi_media`) e non si
+ * cancella niente.
  */
 export async function eliminaFoto(id: string, ipHash: string | null): Promise<void> {
   const [m] = await db().select().from(schema.media).where(eq(schema.media.id, id)).limit(1);

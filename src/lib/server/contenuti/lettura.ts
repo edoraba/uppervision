@@ -15,6 +15,7 @@ import type { Immagine } from '../../../dati/foto';
 import type { Metodo, PaginaServizio, PaginaSettore } from '../../../dati/pagine';
 import { impostaVivi, type Persona, type ServizioVivo, type SettoreVivo, type Vivi } from '../../contenuti/vivi';
 import { immagineDa } from '../lavori/lettura';
+import type { FotoViva } from '../vivo';
 import {
   schemaMetodo, schemaPersona, schemaServizio, schemaSettore, schemaStudio, voce,
   type DatiMetodo, type DatiPersona, type DatiServizio, type DatiSettore,
@@ -35,12 +36,12 @@ export function caricaContenuti(): Promise<void> {
   return memo;
 }
 
-/** Le foto dell'archivio per id. */
-export async function immaginiPer(ids: Iterable<string>): Promise<Map<string, Immagine>> {
+/** Le foto dell'archivio per id. `viva`: vedi `immagineDa`. */
+export async function immaginiPer(ids: Iterable<string>, viva?: FotoViva): Promise<Map<string, Immagine>> {
   const tutti = [...new Set(ids)];
   if (!tutti.length) return new Map();
   const righe = await db().select().from(schema.media).where(inArray(schema.media.id, tutti));
-  return new Map(righe.map((m) => [m.id, immagineDa(m)]));
+  return new Map(righe.map((m) => [m.id, immagineDa(m, viva)]));
 }
 
 export function comeServizio(d: DatiServizio, foto: Map<string, Immagine>): ServizioVivo {

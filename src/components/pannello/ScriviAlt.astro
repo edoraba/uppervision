@@ -1,0 +1,33 @@
+---
+/**
+ * Più foto in fila con il loro testo alternativo da scrivere: quelle appena
+ * caricate, o quelle a cui manca. Un modulo solo, salvato insieme; chi si
+ * lascia vuoto resta com'è.
+ */
+import { stileFuoco } from '../../dati/foto';
+import { immagineDa } from '../../lib/server/lavori/lettura';
+import { miniatura, type Media } from '../../lib/server/media/deposito';
+import { ALT_MASSIMO } from '../../lib/server/media/modulo';
+import { peso } from '../../lib/server/formato';
+
+interface Props {
+  foto: Media[];
+}
+const { foto } = Astro.props;
+---
+<form method="post" action="/admin/foto/" class="scrivi-alt" data-scrivi-alt>
+  <input type="hidden" name="azione" value="testi" />
+  <ol>
+    {foto.map((f, k) => (
+      <li>
+        <img src={miniatura(f)} alt="" width="480" height="360" loading={k < 4 ? 'eager' : 'lazy'} style={stileFuoco(immagineDa(f))} />
+        <div class="campo">
+          <label for={`alt-${f.id}`}>Che cosa si vede</label>
+          <textarea id={`alt-${f.id}`} name={`alt_${f.id}`} maxlength={ALT_MASSIMO} rows="2" placeholder="Una villa in collina ripresa dall’alto al tramonto">{f.testoAlternativo ?? ''}</textarea>
+          <p class="nota"><span>{f.nomeOriginale}, {peso(f.byte)}</span> <a class="link" href={`/admin/foto/${f.id}/`}>Scegli il taglio</a></p>
+        </div>
+      </li>
+    ))}
+  </ol>
+  <div class="riga-bottoni"><button class="bottone" type="submit">{foto.length === 1 ? 'Salva il testo' : 'Salva i testi'}</button></div>
+</form>

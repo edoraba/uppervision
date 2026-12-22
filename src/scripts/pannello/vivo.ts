@@ -14,6 +14,9 @@
  * Dove la pagina dice da quale campo viene un testo (`data-campo`,
  * src/lib/segna.ts) i due lati si parlano: un clic sul testo porta al campo
  * (`suTesto`), e `guarda` porta la pagina al testo che si sta scrivendo.
+ *
+ * Dalla scheda di una foto (`data-foto-vista` sul modulo, la base del suo file)
+ * la pagina è quella in cui la foto è usata, e si apre dove la foto si vede.
  */
 import type { Dove } from '../../lib/controlli';
 
@@ -34,7 +37,9 @@ export function creaVivo(radice: HTMLElement, modulo: HTMLFormElement, suTesto: 
   let attesa: ReturnType<typeof setTimeout> | undefined;
   let richiesta: AbortController | null = null;
   let altezza = 0;
-  let guardato: Dove | null = null;
+  const fotoVista = modulo.dataset.fotoVista ?? '';
+  let guardato: Dove | null = fotoVista ? { campo: 'foto' } : null;
+  let pagina = '';
 
   const scrivi = (testo: string) => {
     stato.textContent = testo;
@@ -62,7 +67,10 @@ export function creaVivo(radice: HTMLElement, modulo: HTMLFormElement, suTesto: 
     if (aperto) adatta();
   }).observe(schermo);
 
-  const testi = (doc: Document, campo: string) => [...doc.querySelectorAll<HTMLElement>(`[data-campo="${CSS.escape(campo)}"]`)];
+  const testi = (doc: Document, campo: string) =>
+    fotoVista
+      ? [...doc.querySelectorAll('img')].filter((i) => `${i.src} ${i.srcset}`.includes(fotoVista))
+      : [...doc.querySelectorAll<HTMLElement>(`[data-campo="${CSS.escape(campo)}"]`)];
   /** Accende nella pagina il testo del campo in cui si scrive; `porta` la fa scorrere fin lì. */
   const accendi = (w: Window, porta: boolean) => {
     for (const e of w.document.querySelectorAll('.qui-si-scrive')) e.classList.remove('qui-si-scrive');
@@ -73,6 +81,8 @@ export function creaVivo(radice: HTMLElement, modulo: HTMLFormElement, suTesto: 
     const e = voluto?.getClientRects().length ? voluto : (tutti.find((x) => x.getClientRects().length) ?? voluto);
     if (!e) return;
     e.classList.add('qui-si-scrive');
+    // nei provini una foto chiusa è una striscia: si apre, come quando ci arriva la tastiera
+    if (fotoVista) e.closest('button')?.dispatchEvent(new FocusEvent('focus'));
     const piega = e.closest('details');
     if (piega) piega.open = true;
     const r = e.getBoundingClientRect();
@@ -97,8 +107,11 @@ export function creaVivo(radice: HTMLElement, modulo: HTMLFormElement, suTesto: 
       },
       true
     );
-    accendi(w, false);
-    w.scrollTo(0, altezza);
+    // la scheda di una foto può cambiare pagina: in una nuova si va dove sta la foto
+    const nuova = fotoVista !== '' && w.location.pathname !== pagina;
+    pagina = w.location.pathname;
+    accendi(w, nuova);
+    if (!nuova) w.scrollTo(0, altezza);
     [davanti, dietro] = [dietro, davanti];
     for (const [x, si] of [[davanti, true], [dietro, false]] as const) {
       x.classList.toggle('davanti', si);
@@ -155,6 +168,7 @@ export function creaVivo(radice: HTMLElement, modulo: HTMLFormElement, suTesto: 
     },
     /** il campo in cui si scrive: la pagina ci va, se dice dov'è */
     guarda(d: Dove) {
+      if (fotoVista) return;
       guardato = d;
       const w = davanti.contentWindow;
       if (aperto && w && davanti.classList.contains('davanti')) accendi(w, true);

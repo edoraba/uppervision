@@ -1,88 +1,111 @@
 ---
 /**
- * Le foto del sito: caricare e trovare. Ogni foto si apre nella sua scheda per
- * il testo alternativo e il punto di fuoco.
+ * Le foto del sito (22-12-2026): caricarle, raccontarle e ritrovarle. Quelle
+ * appena arrivate stanno in cima con il testo alternativo da scrivere lì; ogni
+ * carta dice dove la foto è usata e come stanno i suoi controlli, e porta alla
+ * scheda con il punto di fuoco.
  */
 export const prerender = false;
 
 import Pannello from '../../../layouts/Pannello.astro';
 import Icona from '../../../components/Icona.astro';
 import CampoFile from '../../../components/pannello/CampoFile.astro';
+import Esito from '../../../components/pannello/Esito.astro';
+import ScriviAlt from '../../../components/pannello/ScriviAlt.astro';
+import { stileFuoco } from '../../../dati/foto';
+import { SITO_IN_RITARDO, inSospeso } from '../../../lib/server/cache';
+import { esaminaFoto } from '../../../lib/server/controlli/raccolta';
 import { peso } from '../../../lib/server/formato';
-import { caricaFoto, daAlleggerire, elencoFoto, ErroreMedia, miniatura, SOGLIA_AVVISO_BYTE, spazioUsato } from '../../../lib/server/media/deposito';
-import { ipDi } from '../../../lib/server/richiesta';
-import { mediaNonUsati } from '../../../lib/server/lavori/deposito';
+import { immagineDa } from '../../../lib/server/lavori/lettura';
+import { aggiornaFoto, caricaFoto, daAlleggerire, elencoFoto, ErroreMedia, miniatura, SOGLIA_AVVISO_BYTE, spazioUsato } from '../../../lib/server/media/deposito';
+import { leggiAlt } from '../../../lib/server/media/modulo';
+import { fotoCambiate } from '../../../lib/server/media/sito';
+import { usiDelleFoto, type Uso } from '../../../lib/server/media/usi';
+import { ipDi, testo } from '../../../lib/server/richiesta';
 
+/** Solo senza JavaScript: con, partono una alla volta e possono essere quante si vuole (carica.json.ts). */
 const PER_VOLTA = 5;
 const errori: string[] = [];
 
 if (Astro.request.method === 'POST') {
   const modulo = await Astro.request.formData();
+  const ipHash = ipDi(Astro);
+  if (testo(modulo, 'azione') === 'testi') {
+    let scritti = 0;
+    for (const f of await elencoFoto()) {
+      const alt = leggiAlt(modulo, `alt_${f.id}`);
+      if (!alt || alt === f.testoAlternativo) continue;
+      await aggiornaFoto(f.id, { testoAlternativo: alt }, ipHash);
+      scritti++;
+    }
+    if (scritti) await fotoCambiate();
+    return Astro.redirect(`/admin/foto/?scritti=${String(scritti)}`, 303);
+  }
   const file = modulo.getAll('foto').filter((f): f is File => f instanceof File && f.size > 0);
   if (file.length === 0) errori.push('Scegli almeno una foto.');
   if (file.length > PER_VOLTA) errori.push(`Al massimo ${String(PER_VOLTA)} foto per volta.`);
   if (errori.length === 0) {
-    const ipHash = ipDi(Astro);
-    let nuove = 0;
+    const arrivate = new Set<string>();
     let riusate = 0;
-    let ultima = '';
     for (const f of file) {
       try {
         const esito = await caricaFoto(f, ipHash);
-        ultima = esito.media.id;
+        arrivate.add(esito.media.id);
         if (esito.riusata) riusate++;
-        else nuove++;
       } catch (e) {
         errori.push(`${f.name}: ${e instanceof ErroreMedia ? e.message : 'non è stato possibile caricarla.'}`);
         if (!(e instanceof ErroreMedia)) console.error('Caricamento foto:', e);
       }
     }
-    if (errori.length === 0) {
-      // una foto sola: si va dritti alla scheda, dove serve il testo alternativo
-      if (file.length === 1) return Astro.redirect(`/admin/foto/${ultima}/?${riusate ? 'gia=1' : `nuova=1&da=${String(file[0]!.size)}`}`, 303);
-      return Astro.redirect(`/admin/foto/?caricate=${String(nuove)}&gia=${String(riusate)}`, 303);
-    }
+    if (errori.length === 0) return Astro.redirect(`/admin/foto/?nuove=${[...arrivate].join(',')}&gia=${String(riusate)}`, 303);
   }
 }
 
+const q = Astro.url.searchParams;
+const numero = (nome: string) => Number(q.get(nome)) || 0;
 const tutte = await elencoFoto();
-const nonUsate = await mediaNonUsati();
-const filtro = Astro.url.searchParams.get('filtro');
-const cerca = (Astro.url.searchParams.get('cerca') ?? '').trim().slice(0, 80);
-const nudo = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
-const foto = tutte.filter(
-  (f) =>
-    (filtro !== 'non-usate' || nonUsate.has(f.id)) &&
-    (filtro !== 'senza-alt' || !f.testoAlternativo) &&
-    (!cerca || nudo(`${f.testoAlternativo ?? ''} ${f.nomeOriginale}`).includes(nudo(cerca)))
-);
+const usi = await usiDelleFoto();
+const esiti = esaminaFoto(tutte, usi);
 const spazio = await spazioUsato();
-const caricate = Number(Astro.url.searchParams.get('caricate') ?? 0);
-const gia = Number(Astro.url.searchParams.get('gia') ?? 0);
+const attesa = await inSospeso();
 const pesanti = tutte.filter(daAlleggerire);
-const alleggerite = Number(Astro.url.searchParams.get('alleggerite') ?? NaN);
-const saltate = Number(Astro.url.searchParams.get('saltate') ?? 0);
-const senzaAlt = tutte.filter((f) => !f.testoAlternativo).length;
+
+const FILTRI = [
+  { id: '', nome: 'Tutte', foto: tutte, vuoto: 'Ancora nessuna foto: caricane una qui sopra.' },
+  { id: 'da-sistemare', nome: 'Da sistemare', foto: tutte.filter((f) => esiti.get(f.id)!.errori + esiti.get(f.id)!.avvisi > 0), vuoto: 'Niente da sistemare: le foto sono tutte a posto.' },
+  { id: 'senza-alt', nome: 'Senza testo', foto: tutte.filter((f) => !f.testoAlternativo), vuoto: 'Tutte le foto hanno il testo alternativo.' },
+  { id: 'non-usate', nome: 'Non usate', foto: tutte.filter((f) => !usi.has(f.id)), vuoto: 'Tutte le foto sono usate sul sito.' },
+];
+const filtro = FILTRI.find((f) => f.id === q.get('filtro')) ?? FILTRI[0]!;
+const nudo = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+const parole = (id: string, ...altro: (string | null)[]) => nudo([...altro, ...(usi.get(id) ?? []).map((u) => u.titolo)].filter(Boolean).join(' '));
+const cerca = (q.get('cerca') ?? '').trim().slice(0, 80);
+const foto = filtro.foto
+  .map((f) => ({ f, parole: parole(f.id, f.testoAlternativo, f.nomeOriginale) }))
+  .filter((x) => nudo(cerca).split(/\s+/).every((p) => x.parole.includes(p)));
+
+const idNuove = (q.get('nuove') ?? '').split(',');
+const nuove = tutte.filter((f) => idNuove.includes(f.id));
+const gia = numero('gia');
+
+const dove = (u: Uso[] | undefined) =>
+  !u?.length ? 'Non usata' : u.length === 1 ? u[0]!.titolo : `${u[0]!.titolo} e ${u.length === 2 ? 'un’altra pagina' : `altre ${String(u.length - 1)} pagine`}`;
 ---
 <Pannello titolo="Foto" sezione="foto">
   <div class="testa-pagina">
     <div>
       <h1>Foto</h1>
-      <p>{tutte.length} foto, {peso(spazio)}{senzaAlt > 0 && `, ${String(senzaAlt)} senza testo alternativo`}.</p>
+      <p>{tutte.length} foto, {peso(spazio)} in tutto.</p>
     </div>
   </div>
 
-  {errori.length > 0 && (
-    <div class="avviso errore" role="alert">{errori.map((e) => <p>{e}</p>)}</div>
-  )}
-  {caricate + gia > 0 && (
-    <p class="avviso ok" role="status">
-      {caricate > 0 && `${String(caricate)} ${caricate === 1 ? 'foto caricata' : 'foto caricate'}. `}
-      {gia > 0 && `${String(gia)} ${gia === 1 ? 'c’era già' : 'c’erano già'}. `}
-      Apri ogni foto per scrivere il testo alternativo.
-    </p>
-  )}
-  {alleggerite >= 0 && <p class="avviso ok" role="status">{alleggerite === 1 ? 'Una foto alleggerita' : `${String(alleggerite)} foto alleggerite`}: ora la libreria pesa {peso(spazio)}.{saltate > 0 && ` ${String(saltate)} sono rimaste com’erano: riprova.`}</p>}
+  {errori.length > 0 && <div class="avviso errore" role="alert">{errori.map((e) => <p>{e}</p>)}</div>}
+  {q.has('scritti') && <p class="avviso ok" role="status">{numero('scritti') === 0 ? 'Nessun testo nuovo da salvare.' : numero('scritti') === 1 ? 'Testo salvato.' : `${String(numero('scritti'))} testi salvati.`}</p>}
+  {q.has('eliminata') && <p class="avviso ok" role="status">Foto eliminata.</p>}
+  {q.has('alleggerite') && <p class="avviso ok" role="status">{numero('alleggerite') === 1 ? 'Una foto alleggerita' : `${String(numero('alleggerite'))} foto alleggerite`}: ora la libreria pesa {peso(spazio)}.{numero('saltate') > 0 && ` ${String(numero('saltate'))} sono rimaste com’erano: riprova.`}</p>}
+  {attesa.n > 0 && <p class="avviso info" role="status">{SITO_IN_RITARDO}</p>}
+  {spazio > SOGLIA_AVVISO_BYTE && <p class="avviso errore">Lo spazio per le foto è quasi finito: elimina quelle che non servono più.</p>}
+
   {pesanti.length > 0 && (
     <section class="riquadro alleggerisci" aria-labelledby="alleggerisci" data-alleggerisci={pesanti.map((f) => f.id).join(',')}>
       <div>
@@ -93,51 +116,60 @@ const senzaAlt = tutte.filter((f) => !f.testoAlternativo).length;
       <p class="nota" role="status" data-stato></p>
     </section>
   )}
-  {spazio > SOGLIA_AVVISO_BYTE && <p class="avviso errore">Lo spazio per le foto è quasi finito: elimina le foto che non servono più.</p>}
 
-  <section class="riquadro" aria-labelledby="carica">
-    <h2 id="carica">Carica foto</h2>
-    <form class="modulo largo" method="post" enctype="multipart/form-data" data-carica>
-      <div class="campo">
-        <label for="foto">Fino a {PER_VOLTA} per volta</label>
-        <CampoFile id="foto" nome="foto" accetta="image/jpeg,image/png,image/webp,image/avif" invito="Scegli le foto" piu obbligatorio />
-        <small>JPEG, PNG, WebP o AVIF, al massimo 20 MB l’una. Si alleggeriscono da sole: di ognuna resta circa 1 MB, senza la posizione GPS.</small>
-      </div>
-      <div class="riga-bottoni">
-        <button class="bottone" type="submit"><Icona nome="carica" /> <span data-etichetta>Carica</span></button>
-      </div>
-    </form>
-  </section>
+  <form class="carica-foto" method="post" enctype="multipart/form-data" data-carica>
+    <label class="nascosto" for="foto">Carica foto</label>
+    <CampoFile id="foto" nome="foto" accetta="image/jpeg,image/png,image/webp,image/avif" invito="Carica foto" piu obbligatorio />
+    <p class="nota">JPEG, PNG, WebP o AVIF, fino a 20 MB l’una. Si alleggeriscono da sole: di ognuna resta circa 1 MB, senza la posizione GPS.</p>
+    <ul class="in-arrivo" data-in-arrivo hidden aria-live="polite"></ul>
+    <div class="arrivate" data-arrivate hidden>
+      <a class="bottone" href="/admin/foto/">Continua con quelle arrivate</a>
+      <p class="nota">Le altre non sono state caricate.</p>
+    </div>
+    <div class="riga-bottoni"><button class="bottone" type="submit"><Icona nome="carica" class="ic" /> Carica</button></div>
+  </form>
+
+  {nuove.length > 0 && (
+    <section class="riquadro nuove-foto" aria-labelledby="nuove">
+      <h2 id="nuove">{nuove.length === 1 ? 'Foto caricata' : `${String(nuove.length)} foto caricate`}: che cosa si vede?</h2>
+      <p class="nota">Una frase per foto, come la diresti al telefono. Serve a chi non la vede e ai motori di ricerca.{gia > 0 && ` ${gia === 1 ? 'Una c’era' : `${String(gia)} c’erano`} già, e non ${gia === 1 ? 'è stata caricata' : 'sono state caricate'} due volte.`}</p>
+      <ScriviAlt foto={nuove} />
+    </section>
+  )}
 
   <section class="libreria" aria-labelledby="tutte">
     <div class="filtri">
       <h2 id="tutte">Libreria</h2>
       <nav aria-label="Filtra le foto">
-        <a href="/admin/foto/" aria-current={!filtro ? 'page' : undefined}>Tutte</a>
-        <a href="/admin/foto/?filtro=non-usate" aria-current={filtro === 'non-usate' ? 'page' : undefined}>Non usate ({nonUsate.size})</a>
-        {(senzaAlt > 0 || filtro === 'senza-alt') && <a href="/admin/foto/?filtro=senza-alt" aria-current={filtro === 'senza-alt' ? 'page' : undefined}>Senza testo alternativo ({senzaAlt})</a>}
+        {FILTRI.filter((f) => !f.id || f.foto.length > 0 || f === filtro).map((f) => (
+          <a href={f.id ? `/admin/foto/?filtro=${f.id}` : '/admin/foto/'} aria-current={f === filtro ? 'page' : undefined}>{f.nome} <span>{f.foto.length}</span></a>
+        ))}
       </nav>
       <form method="get" role="search">
-        {filtro && <input type="hidden" name="filtro" value={filtro} />}
-        <input type="search" name="cerca" value={cerca} placeholder="Cerca una foto" aria-label="Cerca una foto" />
+        {filtro.id && <input type="hidden" name="filtro" value={filtro.id} />}
+        <input type="search" name="cerca" value={cerca} placeholder="Cerca per soggetto o pagina" aria-label="Cerca una foto" data-cerca-foto />
       </form>
     </div>
-    {foto.length === 0 ? (
-      <p class="vuoto">{cerca ? `Nessuna foto per "${cerca}".` : filtro === 'non-usate' ? 'Tutte le foto sono usate sul sito.' : filtro ? 'Tutte le foto hanno il testo alternativo.' : 'Ancora nessuna foto: carica la prima qui sopra.'}</p>
+    {filtro.foto.length === 0 ? (
+      <p class="vuoto">{filtro.vuoto}</p>
+    ) : filtro.id === 'senza-alt' ? (
+      <ScriviAlt foto={foto.map((x) => x.f)} />
     ) : (
-      <ul class="foto-griglia">
-        {foto.map((f) => (
-          <li>
-            <a href={`/admin/foto/${f.id}/`}>
-              <img src={miniatura(f)} alt="" width="480" height="360" loading="lazy" decoding="async" style={`object-position: ${String(f.fuocoX)}% ${String(f.fuocoY)}%`} />
-              <span class="didascalia">
-                <span>{f.testoAlternativo ?? f.nomeOriginale}</span>
-                {f.testoAlternativo ? <span class="nota">{f.larghezza} × {f.altezza}, {peso(f.byte)}</span> : <span class="manca">Manca il testo alternativo</span>}
-              </span>
-            </a>
-          </li>
-        ))}
-      </ul>
+      <>
+        <ul class="foto-carte">
+          {foto.map(({ f, parole }) => (
+            <li data-parole={parole}>
+              <img src={miniatura(f)} alt="" width="480" height="360" loading="lazy" decoding="async" style={stileFuoco(immagineDa(f))} />
+              <div class="carta-testa">
+                <h3><a href={`/admin/foto/${f.id}/`}>{f.testoAlternativo ?? f.nomeOriginale}</a></h3>
+                <Esito esito={esiti.get(f.id)!} />
+              </div>
+              <p class="nota">{dove(usi.get(f.id))}</p>
+            </li>
+          ))}
+        </ul>
+        <p class="vuoto" data-nessuna hidden={foto.length > 0}>{cerca && `Nessuna foto per "${cerca}".`}</p>
+      </>
     )}
   </section>
 </Pannello>
@@ -145,4 +177,5 @@ const senzaAlt = tutte.filter((f) => !f.testoAlternativo).length;
 <script>
   import '../../../scripts/pannello/carica';
   import '../../../scripts/pannello/alleggerisci';
+  import '../../../scripts/pannello/libreria';
 </script>

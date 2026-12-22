@@ -1,8 +1,7 @@
 /**
- * Caricare una foto dal selettore della scheda di un lavoro, senza lasciare
- * la pagina: una foto per richiesta, risponde con quello che serve al
- * selettore per mostrarla e sceglierla. Stessa pipeline e stessi limiti
- * della pagina Foto. Il middleware ha già controllato sessione e origine.
+ * Caricare una foto senza lasciare la pagina, dal selettore delle schede e
+ * dalla pagina Foto: una per richiesta, risponde con quello che serve per
+ * mostrarla e sceglierla. Il middleware ha già controllato sessione e origine.
  */
 import type { APIRoute } from 'astro';
 import { caricaFoto, ErroreMedia, miniatura } from '../../../lib/server/media/deposito';
@@ -26,6 +25,7 @@ export const POST: APIRoute = async (ctx) => {
     const { media: m, riusata } = await caricaFoto(file, ipDi(ctx));
     return risposta({
       riusata,
+      byte: m.byte,
       foto: { id: m.id, mini: miniatura(m), alt: m.testoAlternativo ?? '', nome: m.nomeOriginale, w: m.larghezza, h: m.altezza },
     });
   } catch (e) {

@@ -153,7 +153,7 @@ legale, non un refuso), 404 e 500.
   i 600 KB, la qualità scende di uno o due gradini. I video non toccano mai R2 (vanno su Mux). Il
   pannello mostra lo spazio usato e avvisa sopra gli 8 GB, sotto la soglia
   gratuita di R2 (10 GB, da riverificare). Le foto non più usate da nessun
-  contenuto si possono eliminare da una lista.
+  contenuto si trovano con il filtro "Non usate" e si eliminano dalla scheda.
 - **Varianti**: solo WebP, a 480, 800, 1200 e 1600 px più la foto da 2400,
   generate al caricamento. Fino al 22-12-2026 si tenevano anche un JPEG da
   3200 px e le copie AVIF, che il sito non usava: 2,3 MB per foto. Quelle
@@ -542,6 +542,29 @@ occupa, credenziali), anteprima dal vivo, controlli e versioni.
 - **Foto che cambia**: punto di fuoco e testo alternativo si vedono subito sul
   sito (`src/lib/server/media/sito.ts`); prima bisognava ripubblicare.
 
+## Le foto (22-12-2026)
+
+- **Caricare**: scelte o lasciate cadere in un punto qualunque della pagina,
+  partono da sole due per volta (`carica.json.ts`), quante se ne vuole. Una che
+  non va lo dice accanto al suo nome e le altre passano. Alla fine stanno in
+  cima, con il testo alternativo da scrivere lì. Senza JavaScript resta il
+  modulo, cinque per volta.
+- **Elenco**: ogni carta dice dove la foto è usata e l'esito dei controlli. La
+  ricerca filtra mentre si scrive e guarda anche il titolo delle pagine.
+  Filtri: da sistemare, senza testo (si scrivono in fila), non usate.
+- **Scheda**: stesso banco dei Testi, con un bottone solo. Una foto **non ha
+  bozza né versioni**: taglio e testo valgono subito, ovunque sia usata.
+- **Anteprima**: la pagina vera in cui la foto è usata, aperta dove si vede,
+  con il taglio non ancora salvato (`?foto=<id>.<gettone>`, `fotoViva` in
+  `src/lib/server/vivo.ts`). Se le pagine sono più di una si sceglie in "Dove è
+  usata". Gli usi li legge `src/lib/server/media/usi.ts`.
+- **Controlli**: testo alternativo che manca, è il nome del file, troppo corto o
+  lungo, comincia con "foto di" o è uguale a un altro; foto troppo piccola per
+  il posto in cui sta; regole della casa.
+- **Didascalia**: tolta dalla scheda, il sito non la mostrava. Quella di una foto
+  nel testo di un lavoro è un'altra cosa e resta nel suo blocco. La colonna
+  `media.didascalia` c'è ancora.
+
 ## Contenuti di partenza e dashboard da consegna (22-12-2026)
 
 La dashboard è quella che riceve il cliente: nessuna etichetta "di prova",
@@ -566,7 +589,6 @@ sta in questi documenti, non nelle pagine.
 - **Riepilogo**: numeri con il loro link, "Da fare" (solo cose vere: bozze,
   controlli, foto senza testo alternativo, squadra vuota) e ultime modifiche.
 - **Registro** per giorno, con il nome della cosa e il link alla sua scheda.
-- **Foto**: ricerca per testo alternativo o nome del file.
 - **Campi sbagliati**: il messaggio sta sotto il campo, con parole nostre
   (`src/scripts/pannello/validi.ts`); le regole restano quelle dell'HTML.
 - **Una scheda che non c'è più** apre `/admin/non-trovato/`, con risposta 404.

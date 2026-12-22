@@ -121,6 +121,8 @@ html[data-quieto] *, html[data-quieto] *::before, html[data-quieto] *::after { a
 /* lì i testi si cliccano per andare al loro campo (src/lib/segna.ts) */
 [data-campo] { cursor: pointer; outline: 2px solid transparent; outline-offset: 6px; }
 [data-campo]:hover, [data-campo].qui-si-scrive { outline-color: var(--ciano); }
+/* dalla scheda di una foto: la foto di cui si sta provando il taglio */
+img.qui-si-scrive { outline: 2px solid var(--ciano); outline-offset: -2px; }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }

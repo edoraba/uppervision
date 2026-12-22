@@ -3,7 +3,8 @@
  * Il banco di lavoro di un contenuto (22-12-2026), con l'impianto del modulo
  * Content di redergo-hub: in alto titolo, stato e bottoni, a sinistra il
  * modulo diviso in schede, a destra un riquadro con l'anteprima dal vivo, i
- * controlli e le versioni. Lo usano i lavori e i testi.
+ * controlli e le versioni. Lo usano i lavori, i testi, la squadra e le foto.
+ * Una foto non ha bozza né versioni (`bozza={false}`): c'è un bottone solo, Salva.
  *
  * Il riquadro si allarga trascinando il bordo e si chiude; sotto i 1100 px
  * diventa un foglio a tutto schermo, e i bottoni scendono in una barra in fondo.
@@ -26,13 +27,16 @@ interface Props {
   indirizzo: string;
   /** solo se la pagina è già sul sito */
   sulSito?: string | null;
+  /** false: niente bozza da pubblicare, quello che si salva vale subito */
+  bozza?: boolean;
 }
-const { titolo, indietro, modulo, schede, salvato, indirizzo, sulSito = null } = Astro.props;
+const { titolo, indietro, modulo, schede, salvato, indirizzo, sulSito = null, bozza = true } = Astro.props;
 const parti = [
   { id: 'anteprima', nome: 'Anteprima', icona: 'occhio' as const },
   { id: 'controlli', nome: 'Controlli', icona: 'controlli' as const },
-  { id: 'versioni', nome: 'Versioni', icona: 'versioni' as const },
+  ...(bozza ? [{ id: 'versioni', nome: 'Versioni', icona: 'versioni' as const }] : []),
 ];
+const riquadro = bozza ? 'Anteprima, controlli e versioni' : 'Anteprima e controlli';
 ---
 <div class="banco" data-banco data-modulo={modulo}>
   <header class="banco-testa">
@@ -45,8 +49,8 @@ const parti = [
     <div class="banco-azioni">
       {sulSito && <a class="tondo" href={sulSito} target="_blank" rel="noopener" aria-label="Vedi sul sito" title="Vedi sul sito"><Icona nome="fuori" class="ic" /></a>}
       <button type="button" class="bottone secondo lato-apri" data-lato-apri="anteprima"><Icona nome="lato" class="ic" /> Anteprima e controlli <span class="conto" data-conto hidden></span></button>
-      <button form={modulo} class="bottone secondo" type="submit" name="azione" value="salva" title="Ctrl+S">Salva la bozza</button>
-      <button form={modulo} class="bottone" type="submit" name="azione" value="pubblica">Salva e pubblica</button>
+      <button form={modulo} class:list={['bottone', { secondo: bozza }]} type="submit" name="azione" value="salva" title="Ctrl+S">{bozza ? 'Salva la bozza' : 'Salva'}</button>
+      {bozza && <button form={modulo} class="bottone" type="submit" name="azione" value="pubblica">Salva e pubblica</button>}
     </div>
   </header>
 
@@ -64,7 +68,7 @@ const parti = [
     </div>
   </div>
 
-  <aside class="lato" data-lato aria-label="Anteprima, controlli e versioni">
+  <aside class="lato" data-lato aria-label={riquadro}>
     <div class="lato-bordo" role="separator" aria-orientation="vertical" aria-label="Larghezza del riquadro" tabindex="0" data-lato-bordo></div>
     <div class="lato-testa">
       <div class="linguette" role="tablist" aria-label="Riquadro" data-parti>
@@ -106,16 +110,18 @@ const parti = [
       <div data-controlli></div>
     </section>
 
-    <section class="versioni" id="parte-versioni" role="tabpanel" aria-labelledby="linguetta-versioni" data-parte="versioni" hidden>
-      <slot name="versioni" />
-    </section>
+    {bozza && (
+      <section class="versioni" id="parte-versioni" role="tabpanel" aria-labelledby="linguetta-versioni" data-parte="versioni" hidden>
+        <slot name="versioni" />
+      </section>
+    )}
   </aside>
 
   <div class="banco-barra">
     <button type="button" data-lato-apri="anteprima"><Icona nome="occhio" class="ic" /> Anteprima</button>
     <button type="button" data-lato-apri="controlli"><Icona nome="controlli" class="ic" /> Controlli <span class="conto" data-conto hidden></span></button>
-    <button form={modulo} type="submit" name="azione" value="salva"><Icona nome="salva" class="ic" /> Salva</button>
-    <button form={modulo} type="submit" name="azione" value="pubblica" class="pieno"><Icona nome="carica" class="ic" /> Pubblica</button>
+    <button form={modulo} type="submit" name="azione" value="salva" class:list={{ pieno: !bozza }}><Icona nome="salva" class="ic" /> Salva</button>
+    {bozza && <button form={modulo} type="submit" name="azione" value="pubblica" class="pieno"><Icona nome="carica" class="ic" /> Pubblica</button>}
   </div>
 
   <dialog class="conferma" data-conferma aria-labelledby="conferma-titolo">

@@ -10,6 +10,7 @@
  * ne crea uno nuovo mentre il riquadro sta ancora caricando quello di prima.
  */
 import { randomBytes } from 'node:crypto';
+import type { DatiFoto } from './media/deposito';
 
 const DURATA = 30 * 60 * 1000;
 const MASSIMO = 200;
@@ -44,4 +45,21 @@ export function prendi(sessione: string, chiave: string, gettone: string): unkno
   const v = gettoni.get(gettone);
   if (!v || v.sessione !== sessione || v.chiave !== chiave || v.scade < Date.now()) return undefined;
   return v.dati;
+}
+
+/** Una foto con il taglio e il testo alternativo non ancora salvati. */
+export interface FotoViva extends DatiFoto {
+  id: string;
+}
+
+/**
+ * La scheda di una foto mostra la pagina in cui la foto è usata: l'indirizzo
+ * dell'anteprima porta `?foto=<id>.<gettone>` e la pagina la disegna con
+ * questi dati al posto di quelli salvati.
+ */
+export const conFoto = (href: string, id: string, gettone: string) => `${href}?foto=${id}.${gettone}`;
+export function fotoViva(url: URL, sessione: string): FotoViva | undefined {
+  const [id = '', gettone = ''] = (url.searchParams.get('foto') ?? '').split('.');
+  const dati = id && gettone ? (prendi(sessione, `foto:${id}`, gettone) as DatiFoto | undefined) : undefined;
+  return dati && { id, ...dati };
 }

@@ -19,6 +19,9 @@ import { leggiModuloPersona, leggiModuloVoce } from '../contenuti/modulo';
 import { conBlocchi, schemaDati, type DatiLavoro } from '../lavori/dati';
 import { ErroreLavori, type RigaLavoro } from '../lavori/deposito';
 import { leggiModuloLavoro } from '../lavori/modulo';
+import { leggiModuloFoto } from '../media/modulo';
+import type { DatiFoto } from '../media/deposito';
+import { usiDelleFoto, type Uso } from '../media/usi';
 import { provaLink, statoLink } from './link';
 import { controlla, type FotoPagina, type LinkPagina, type PaginaDaControllare, type PezzoPagina } from './regole';
 
@@ -307,6 +310,39 @@ export async function esaminaPersone(righe: { id: string; dati: DatiPersona }[])
   return new Map(righe.map((r) => [r.id, controlla(paginaPersona(r.dati, c))]));
 }
 
+// ── Foto ─────────────────────────────────────────────────────────────────
+
+/** Oltre, un lettore di schermo ci mette più di dieci secondi a leggerlo. */
+const ALT_LUNGO = 160;
+const NOME_DI_FILE = /\.(jpe?g|png|webp|avif|heic|tiff?)$|^(img|dsc|dscn|dji|pxl|foto|image|photo)?[ _-]*\d[\d _-]*$/i;
+
+function paginaFoto(d: DatiFoto, larghezza: number, usi: Uso[], altri: Set<string>): PaginaDaControllare {
+  const immagini: NonNullable<PaginaDaControllare['immagini']> = [];
+  const alt = d.testoAlternativo?.trim() ?? '';
+  const dice = (id: string, livello: 'errore' | 'avviso', messaggio: string, dettaglio: string) => immagini.push({ id, livello, messaggio, dettaglio, dove: { campo: 'alt' } });
+  if (!alt) dice('alt', 'errore', 'Manca il testo alternativo', 'Lo leggono i lettori di schermo e i motori di ricerca. Una pagina con questa foto non si pubblica finché manca.');
+  else if (NOME_DI_FILE.test(alt)) dice('nome', 'errore', 'Il testo alternativo è il nome del file', 'Scrivi che cosa si vede, come lo diresti al telefono.');
+  else {
+    if (alt.split(/\s+/).length < 4) dice('corto', 'avviso', 'Il testo alternativo è molto corto', 'Bastano poche parole in più: che cosa si vede, da dove, con che luce.');
+    if (alt.length > ALT_LUNGO) dice('lungo', 'avviso', `Il testo alternativo è di ${String(alt.length)} caratteri`, `Sopra i ${String(ALT_LUNGO)} si ascolta a fatica: tieni quello che conta e lascia il resto alla pagina.`);
+    if (/^((una|la|un.) ?)?(foto|fotografia|immagine|scatto)\b/i.test(alt)) dice('foto-di', 'avviso', 'Non serve dire che è una foto', 'Chi ascolta lo sa già: comincia da quello che si vede.');
+    if (altri.has(alt.toLowerCase())) dice('doppio', 'avviso', 'Un’altra foto ha lo stesso testo alternativo', 'Se si assomigliano, scrivi che cosa cambia tra le due.');
+  }
+  const stretta = usi.filter((u) => u.serve > larghezza).sort((a, b) => b.serve - a.serve)[0];
+  if (stretta) immagini.push({ id: 'misura', livello: 'avviso', messaggio: `La foto è larga ${String(larghezza)} px`, dettaglio: `In "${stretta.titolo}" ne servono almeno ${String(stretta.serve)}, o su un monitor si vede sgranata: caricane una più grande.`, dove: {} });
+  // il testo alternativo è una riga sola: valgono le regole della casa, non quelle di stile
+  return { pubblicare: [], immagini, pezzi: alt ? [{ testo: alt, genere: 'li', dove: { campo: 'alt' }, breve: true }] : [], foto: [], link: [], ricerca: null, attacco: null, haImmagineSocial: null };
+}
+
+type RigaFoto = DatiFoto & { id: string; larghezza: number };
+/** I testi alternativi usati più di una volta: per ogni foto contano quelli delle altre. */
+const altriTesti = (righe: RigaFoto[], id: string) => new Set(righe.flatMap((r) => (r.id !== id && r.testoAlternativo ? [r.testoAlternativo.trim().toLowerCase()] : [])));
+
+/** I controlli di tutta la libreria insieme, per l'elenco. */
+export function esaminaFoto(righe: RigaFoto[], usi: Map<string, Uso[]>): Map<string, EsitoControlli> {
+  return new Map(righe.map((r) => [r.id, controlla(paginaFoto(r, r.larghezza, usi.get(r.id) ?? [], altriTesti(righe, r.id)))]));
+}
+
 /** Il campo del modulo a cui si riferisce un errore dello schema. */
 function campoDi(v: Voce | null, via: PropertyKey[]): Dove {
   const [a, b, c] = via.map(String);
@@ -348,6 +384,15 @@ export async function esaminaModulo(chiave: string, modulo: FormData): Promise<E
     const d = schemaPersona.safeParse(leggiModuloPersona(modulo));
     if (!d.success) return daSchema(d.error, null);
     pagina = paginaPersona(d.data, await contesto(d.data.foto ? [d.data.foto] : []));
+  } else if (chiave.startsWith('foto:')) {
+    const id = chiave.slice(5);
+    const [righe, usi] = await Promise.all([
+      db().select({ id: schema.media.id, testoAlternativo: schema.media.testoAlternativo, larghezza: schema.media.larghezza, fuocoX: schema.media.fuocoX, fuocoY: schema.media.fuocoY }).from(schema.media),
+      usiDelleFoto([id]),
+    ]);
+    const m = righe.find((r) => r.id === id);
+    if (!m) return null;
+    pagina = paginaFoto(leggiModuloFoto(modulo), m.larghezza, usi.get(id) ?? [], altriTesti(righe, id));
   } else {
     const v = voce(chiave);
     if (!v) return null;

@@ -5,7 +5,8 @@
  * da aprire nel riquadro, o con l'errore da mostrare sopra.
  *
  * Il campo `_vivo` dice di chi è il modulo: `lavoro:<id>`, `servizio:<slug>`,
- * `settore:<slug>`, `metodo`, `studio`, `persona:<id>`.
+ * `settore:<slug>`, `metodo`, `studio`, `persona:<id>`, `foto:<id>`. Una foto
+ * non ha una pagina sua: si apre quella in cui è usata, scelta con `dove`.
  */
 import type { APIRoute } from 'astro';
 import { schemaDati } from '../../../lib/server/lavori/dati';
@@ -14,7 +15,10 @@ import { leggiModuloLavoro } from '../../../lib/server/lavori/modulo';
 import { hrefVoce, regoleDi, schemaPersona, voce } from '../../../lib/server/contenuti/dati';
 import { trovaPersona } from '../../../lib/server/contenuti/deposito';
 import { leggiModuloPersona, leggiModuloVoce } from '../../../lib/server/contenuti/modulo';
-import { metti } from '../../../lib/server/vivo';
+import { trovaFoto } from '../../../lib/server/media/deposito';
+import { leggiModuloFoto } from '../../../lib/server/media/modulo';
+import { usiDelleFoto } from '../../../lib/server/media/usi';
+import { conFoto, metti } from '../../../lib/server/vivo';
 
 export const prerender = false;
 
@@ -44,6 +48,13 @@ export const POST: APIRoute = async ({ request, locals }) => {
       if (!d.success) return json({ errore: d.error.issues[0]?.message ?? 'Dati non validi.' });
       const g = metti(sessione.id, chi, d.data);
       return json({ href: `/admin/anteprima/squadra/${id}/?vivo=${g}` });
+    }
+    if (tipo === 'foto') {
+      if (!(await trovaFoto(id))) return json({ errore: 'Questa foto non c’è più.' }, 404);
+      const usi = (await usiDelleFoto([id])).get(id) ?? [];
+      const uso = usi.find((u) => u.chiave === modulo.get('dove')) ?? usi[0];
+      if (!uso) return json({ errore: 'Non è ancora in nessuna pagina: quando la usi, qui la vedi al suo posto.' });
+      return json({ href: conFoto(uso.anteprima, id, metti(sessione.id, chi, leggiModuloFoto(modulo))) });
     }
     const v = voce(chi);
     if (v) {

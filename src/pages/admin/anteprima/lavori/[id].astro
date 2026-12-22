@@ -9,7 +9,7 @@ import { lavori } from '../../../../lib/contenuti';
 import { bozzaComeLavoro } from '../../../../lib/server/lavori/lettura';
 import { trovaLavoro } from '../../../../lib/server/lavori/deposito';
 import type { DatiLavoro } from '../../../../lib/server/lavori/dati';
-import { prendi } from '../../../../lib/server/vivo';
+import { fotoViva, prendi } from '../../../../lib/server/vivo';
 
 export const prerender = false;
 
@@ -18,7 +18,9 @@ const id = Astro.params.id ?? '';
 const gettone = Astro.url.searchParams.get('vivo');
 const vivi = gettone ? (prendi(Astro.locals.sessione!.id, `lavoro:${id}`, gettone) as DatiLavoro | undefined) : undefined;
 if (gettone && !vivi) return new Response('Anteprima scaduta: modifica un campo per aggiornarla.', { status: 410, headers: { 'content-type': 'text/plain; charset=utf-8' } });
-const bozza = await bozzaComeLavoro(id, vivi);
+// dalla scheda di una foto: la bozza salvata, con il taglio che si sta provando
+const viva = fotoViva(Astro.url, Astro.locals.sessione!.id);
+const bozza = await bozzaComeLavoro(id, vivi, viva);
 const riga = await trovaLavoro(id);
 if (!bozza || !riga) return new Response('Lavoro non trovato', { status: 404 });
 if (!bozza.lavoro) {
@@ -42,5 +44,5 @@ const stato =
   lavoro={bozza.lavoro}
   numero={k >= 0 ? k + 1 : pubblicati.length + 1}
   dopo={dopo && dopo.slug !== bozza.slug ? dopo : null}
-  anteprima={{ indietro: `/admin/lavori/${id}/`, stato, vivo: Boolean(vivi) }}
+  anteprima={{ indietro: `/admin/lavori/${id}/`, stato, vivo: Boolean(vivi ?? viva) }}
 />

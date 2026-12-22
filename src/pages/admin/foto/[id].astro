@@ -1,142 +1,173 @@
 ---
 /**
- * La scheda di una foto: testo alternativo, didascalia, punto di fuoco.
- * Il punto di fuoco si sceglie con un clic sulla foto (o con i due cursori,
- * che funzionano anche senza JavaScript) e le tre prove di taglio mostrano
- * come la foto riempie cornici diverse, come nel sito.
+ * La scheda di una foto, con lo stesso banco dei testi (22-12-2026): il punto
+ * di fuoco sulla foto grande, il testo alternativo, dove è usata. Accanto c'è
+ * la pagina vera in cui la foto si vede, con il taglio che si sta provando.
+ * Una foto non ha bozza: quello che si salva vale subito, ovunque sia usata.
  */
 export const prerender = false;
 
 import Pannello from '../../../layouts/Pannello.astro';
 import Icona from '../../../components/Icona.astro';
+import Banco from '../../../components/pannello/Banco.astro';
+import Capitolo from '../../../components/pannello/Capitolo.astro';
+import Capitoli from '../../../components/pannello/Capitoli.astro';
+import { SITO_IN_RITARDO, inSospeso } from '../../../lib/server/cache';
 import { peso, quando } from '../../../lib/server/formato';
-import { aggiornaFoto, eliminaFoto, srcset, trovaFoto } from '../../../lib/server/media/deposito';
+import { aggiornaFoto, eliminaFoto, srcset, trovaFoto, type DatiFoto } from '../../../lib/server/media/deposito';
+import { ALT_MASSIMO, leggiModuloFoto } from '../../../lib/server/media/modulo';
 import { fotoCambiate } from '../../../lib/server/media/sito';
+import { usiDelleFoto } from '../../../lib/server/media/usi';
 import { ipDi, testo } from '../../../lib/server/richiesta';
-import { usiDelMedia } from '../../../lib/server/lavori/deposito';
 
 const foto = await trovaFoto(Astro.params.id ?? '');
 if (!foto) return Astro.rewrite('/admin/non-trovato/');
+const qui = `/admin/foto/${foto.id}/`;
+// finché è usata non si elimina (anche il database lo impedisce)
+const usi = (await usiDelleFoto([foto.id])).get(foto.id) ?? [];
+const sulSito = usi.some((u) => u.sulSito);
 
 let errore: string | null = null;
-let salvata = false;
-
-// dove è usata: finché lo è, non si elimina (anche il database lo impedisce)
-const usi = await usiDelMedia(foto.id);
-const nomiRuolo: Record<string, string> = { copertina: 'copertina', galleria: 'galleria', testo: 'nel testo', foto: 'foto' };
+let inviati: DatiFoto | null = null;
 
 if (Astro.request.method === 'POST') {
   const modulo = await Astro.request.formData();
   const ipHash = ipDi(Astro);
   if (testo(modulo, 'azione') === 'elimina') {
-    if (usi.length > 0) {
-      errore = 'La foto è usata sul sito: toglila da dove è usata prima di eliminarla.';
-    } else if (testo(modulo, 'conferma') !== 'si') {
-      errore = 'Per eliminare la foto spunta la conferma.';
-    } else {
+    if (usi.length > 0) errore = 'La foto è usata: toglila dalle pagine in cui si vede, poi eliminala.';
+    else if (testo(modulo, 'conferma') !== 'si') errore = 'Per eliminare la foto spunta la conferma.';
+    else {
       await eliminaFoto(foto.id, ipHash);
-      return Astro.redirect('/admin/foto/', 303);
+      return Astro.redirect('/admin/foto/?eliminata=1', 303);
     }
   } else {
-    const fuoco = (nome: string) => Math.min(100, Math.max(0, Math.round(Number(testo(modulo, nome)) || 50)));
-    const alt = testo(modulo, 'alt', 300);
-    const didascalia = testo(modulo, 'didascalia', 500);
-    await aggiornaFoto(foto.id, { testoAlternativo: alt || null, didascalia: didascalia || null, fuocoX: fuoco('fuocoX'), fuocoY: fuoco('fuocoY') }, ipHash);
-    if (usi.length) await fotoCambiate();
-    return Astro.redirect(`/admin/foto/${foto.id}/?salvata=1`, 303);
+    inviati = leggiModuloFoto(modulo);
+    if (!inviati.testoAlternativo && sulSito) errore = 'Questa foto è sul sito: il testo alternativo non può restare vuoto.';
+    else {
+      await aggiornaFoto(foto.id, inviati, ipHash);
+      if (usi.length) await fotoCambiate();
+      return Astro.redirect(`${qui}?salvata=1`, 303);
+    }
   }
 }
 
-salvata = Astro.url.searchParams.has('salvata');
-const nuova = Astro.url.searchParams.has('nuova');
-const gia = Astro.url.searchParams.has('gia');
-const posizione = `${String(foto.fuocoX)}% ${String(foto.fuocoY)}%`;
+const d = inviati ?? foto;
+const nome = foto.testoAlternativo ?? foto.nomeOriginale;
 const webp = srcset(foto);
-const partenza = Number(Astro.url.searchParams.get('da')) || 0;
 const media = webp.split(', ').at(-1)?.split(' ')[0] ?? `/file/${foto.chiave}`;
+const taglio = `object-position: ${String(d.fuocoX)}% ${String(d.fuocoY)}%`;
+const PROVE = [
+  { nome: 'Computer', r: 16 / 9 },
+  { nome: 'Elenchi', r: 4 / 3 },
+  { nome: 'Ritratto', r: 4 / 5 },
+  { nome: 'Telefono', r: 9 / 16 },
+];
+const salvato = errore ? 'Non salvata' : !Astro.url.searchParams.has('salvata') ? `Caricata ${quando(foto.creatoIl)}` : sulSito ? 'Salvata: il sito la mostra già così' : 'Salvata';
+const ritardo = (await inSospeso()).n > 0;
+const capitoli = [
+  { id: 'fuoco', titolo: 'Punto di fuoco' },
+  { id: 'alt', titolo: 'Testo alternativo' },
+  { id: 'usi', titolo: 'Dove è usata' },
+  { id: 'file', titolo: 'Il file' },
+];
 ---
-<Pannello titolo={foto.testoAlternativo ?? foto.nomeOriginale} sezione="foto">
-  <div class="testa-pagina">
-    <div>
-      <p class="indietro"><a href="/admin/foto/"><Icona nome="freccia-sinistra" class="ic" /> Foto</a></p>
-      <h1>{foto.testoAlternativo ?? foto.nomeOriginale}</h1>
-    </div>
-  </div>
+<Pannello titolo={nome} sezione="foto">
+  <Banco
+    titolo={nome}
+    indietro={{ href: '/admin/foto/', testo: 'Foto' }}
+    modulo="modulo-foto"
+    schede={[{ id: 'contenuto', nome: 'Contenuto' }]}
+    salvato={salvato}
+    indirizzo={usi.length > 1 ? 'La pagina scelta in "Dove è usata"' : (usi[0]?.titolo ?? '')}
+    bozza={false}
+  >
+    <Fragment slot="segni">
+      {sulSito ? <span class="stato pubblicato">Sul sito</span> : usi.length ? <span class="stato bozza">In una bozza</span> : <span class="stato bozza">Non usata</span>}
+    </Fragment>
+    <Fragment slot="avvisi">
+      {ritardo && <p class="avviso info" role="status">{SITO_IN_RITARDO}</p>}
+      {errore && <p class="avviso errore" role="alert">{errore}</p>}
+    </Fragment>
 
-  {nuova && <p class="avviso ok" role="status">Foto caricata{partenza > foto.byte && ` e alleggerita da ${peso(partenza)} a ${peso(foto.byte)}`}. Scrivi il testo alternativo e scegli il punto di fuoco.</p>}
-  {gia && <p class="avviso info" role="status">Questa foto c’era già: è la stessa, non è stata caricata due volte.</p>}
-  {salvata && <p class="avviso ok" role="status">Modifiche salvate.</p>}
-  {errore && <p class="avviso errore" role="alert">{errore}</p>}
-
-  <div class="foto-scheda">
-    <div>
-      <div class="fuoco" data-fuoco>
-        <img src={media} srcset={webp} sizes="(max-width: 760px) 100vw, 640px" alt={foto.testoAlternativo ?? ''} width={foto.larghezza} height={foto.altezza} />
-        <span class="punto" data-punto style={`left: ${String(foto.fuocoX)}%; top: ${String(foto.fuocoY)}%`}></span>
+    <form method="post" id="modulo-foto" class="pagina-testi" data-modulo-testi data-vivo={`foto:${foto.id}`} data-foto-vista={foto.chiave.replace(/\.\w+$/, '')}>
+      <Capitoli capitoli={capitoli} />
+      <div class="scheda" data-scheda="contenuto">
+        <Capitolo id="fuoco" titolo="Punto di fuoco" nota="Clicca sulla parte che si deve vedere sempre, o trascina il segno. Il sito taglia la foto in modo diverso su ogni schermo, e lì non taglia mai.">
+          <div class="fuoco" data-fuoco>
+            <img src={media} srcset={webp} sizes="(max-width: 1099px) 100vw, 700px" alt={foto.testoAlternativo ?? ''} width={foto.larghezza} height={foto.altezza} draggable="false" />
+            <span class="punto" data-punto style={`left: ${String(d.fuocoX)}%; top: ${String(d.fuocoY)}%`}></span>
+          </div>
+          <div class="cursori">
+            <div class="campo">
+              <label for="fuocoX">Da sinistra: <output data-valore="fuocoX">{d.fuocoX}</output>%</label>
+              <input id="fuocoX" name="fuocoX" type="range" min="0" max="100" value={d.fuocoX} />
+            </div>
+            <div class="campo">
+              <label for="fuocoY">Dall’alto: <output data-valore="fuocoY">{d.fuocoY}</output>%</label>
+              <input id="fuocoY" name="fuocoY" type="range" min="0" max="100" value={d.fuocoY} />
+            </div>
+            <button type="button" class="link" data-fuoco-centro hidden>Rimetti al centro</button>
+          </div>
+          <div class="prove-taglio" aria-hidden="true">
+            {PROVE.map((p) => (
+              <figure style={`--r: ${p.r.toFixed(4)}`}>
+                <img src={media} alt="" data-prova style={taglio} draggable="false" />
+                <figcaption>{p.nome}</figcaption>
+              </figure>
+            ))}
+          </div>
+        </Capitolo>
+        <Capitolo id="alt" titolo="Testo alternativo" nota="Che cosa si vede, in una frase, come la diresti al telefono. Lo ascolta chi non vede la foto e lo leggono i motori di ricerca.">
+          <div class="campo grande">
+            <label class="nascosto" for="alt">Testo alternativo</label>
+            <textarea id="alt" name="alt" maxlength={ALT_MASSIMO} rows="2" data-una-riga required placeholder="Una villa in collina ripresa dall’alto al tramonto">{d.testoAlternativo ?? ''}</textarea>
+          </div>
+        </Capitolo>
+        <Capitolo id="usi" titolo="Dove è usata" nota={usi.length === 0 ? 'Ancora da nessuna parte. Si sceglie dalla scheda di un lavoro, di un testo o di una persona.' : usi.length === 1 ? undefined : 'Taglio e testo valgono in tutte. Scegli quale guardare nell’anteprima.'}>
+          {usi.length > 0 && (
+            <ul class="usi">
+              {usi.map((u, k) => (
+                <li>
+                  <label>
+                    {usi.length > 1 && <input type="radio" name="dove" value={u.chiave} checked={k === 0} data-solo-anteprima />}
+                    <span><strong>{u.titolo}</strong><small>{u.tipo}, {u.posto.charAt(0).toLowerCase() + u.posto.slice(1)}{!u.sulSito && '. Non ancora sul sito'}</small></span>
+                  </label>
+                  <a class="link" href={u.href} aria-label={`Apri la scheda: ${u.titolo}`}>Apri</a>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Capitolo>
+        <Capitolo id="file" titolo="Il file">
+          <dl class="dati-file">
+            <dt>Nome</dt><dd>{foto.nomeOriginale}</dd>
+            <dt>Misure</dt><dd>{foto.larghezza} × {foto.altezza} px</dd>
+            <dt>Peso</dt><dd>{peso(foto.byte)}, con le copie per gli schermi più piccoli</dd>
+            <dt>Caricata</dt><dd>{quando(foto.creatoIl)}</dd>
+            <dt>Intera</dt><dd><a href={`/file/${foto.chiave}`} target="_blank" rel="noopener">Apri la foto</a></dd>
+          </dl>
+        </Capitolo>
       </div>
-      <p class="nota sotto-foto">Fai clic sulla parte della foto che non va mai tagliata. Qui sotto, come esce nei formati del sito.</p>
-      <div class="prove-taglio" aria-hidden="true">
-        {[['Schermo largo', '16 / 9'], ['Telefono', '9 / 16'], ['Quadrato', '1 / 1']].map(([nome, rapporto]) => (
-          <figure style="margin: 0">
-            <img src={media} alt="" data-prova style={`aspect-ratio: ${rapporto}; height: auto; object-position: ${posizione}`} />
-            <figcaption>{nome}</figcaption>
-          </figure>
-        ))}
-      </div>
-    </div>
+    </form>
 
-    <div class="riquadro">
-      <form class="modulo" method="post">
-        <input type="hidden" name="azione" value="salva" />
-        <div class="campo">
-          <label for="alt">Testo alternativo</label>
-          <textarea id="alt" name="alt" maxlength="300" required>{foto.testoAlternativo ?? ''}</textarea>
-          <small>Cosa si vede, in una frase, per chi non vede la foto e per i motori di ricerca. Esempio: "Villa in collina ripresa dall’alto al tramonto".</small>
-        </div>
-        <div class="campo">
-          <label for="didascalia">Didascalia <span class="nota">(facoltativa)</span></label>
-          <input id="didascalia" name="didascalia" type="text" maxlength="500" value={foto.didascalia ?? ''} />
-        </div>
-        <div class="campo">
-          <label for="fuocoX">Punto di fuoco, da sinistra: <output data-valore="fuocoX">{foto.fuocoX}</output>%</label>
-          <input id="fuocoX" name="fuocoX" type="range" min="0" max="100" value={foto.fuocoX} />
-          <label for="fuocoY">Punto di fuoco, dall’alto: <output data-valore="fuocoY">{foto.fuocoY}</output>%</label>
-          <input id="fuocoY" name="fuocoY" type="range" min="0" max="100" value={foto.fuocoY} />
-        </div>
-        <div class="riga-bottoni"><button class="bottone" type="submit">Salva</button></div>
-      </form>
-
-      <dl class="dati-file">
-        <dt>File</dt><dd>{foto.nomeOriginale}</dd>
-        <dt>Misure</dt><dd>{foto.larghezza} × {foto.altezza} px</dd>
-        <dt>Peso</dt><dd>{peso(foto.byte)}</dd>
-        <dt>Caricata</dt><dd>{quando(foto.creatoIl)}</dd>
-        <dt>File grande</dt><dd><a href={`/file/${foto.chiave}`} target="_blank" rel="noopener">Apri</a></dd>
-      </dl>
-
-      <section class="usi" aria-labelledby="usi-titolo">
-        <h2 id="usi-titolo">Dove è usata</h2>
-        {usi.length === 0 ? (
-          <p class="nota">Da nessuna parte.</p>
-        ) : (
-          <ul>{usi.map((u) => <li><a href={u.href}>{u.titolo}</a> <span class="nota">({nomiRuolo[u.ruolo] ?? u.ruolo})</span></li>)}</ul>
-        )}
-      </section>
-
-      {usi.length > 0 ? <p class="nota">Per eliminarla, prima va tolta da qui.</p> : (
-      <details class="pericoloso">
-        <summary>Elimina la foto</summary>
-        <form class="modulo" method="post">
-          <input type="hidden" name="azione" value="elimina" />
-          <label class="spunta"><input type="checkbox" name="conferma" value="si" required /> Confermo: la foto e le sue varianti si cancellano dall’archivio e non si recuperano, se non da un backup.</label>
-          <div class="riga-bottoni"><button class="bottone pericolo" type="submit"><Icona nome="cestino" /> Elimina</button></div>
-        </form>
-      </details>
+    <section class="capitolo zona-pericolo dopo-capitoli" aria-labelledby="pericolo-titolo">
+      <h2 id="pericolo-titolo">Eliminare la foto</h2>
+      {usi.length > 0 ? <p class="nota">Si può quando non è più usata: prima toglila {usi.length === 1 ? `da "${usi[0]!.titolo}"` : 'dalle pagine qui sopra'}.</p> : (
+        <details class="pericoloso">
+          <summary>Elimina la foto per sempre</summary>
+          <form method="post" class="modulo">
+            <input type="hidden" name="azione" value="elimina" />
+            <label class="spunta"><input type="checkbox" name="conferma" value="si" required /> Confermo: la foto si cancella dall’archivio e non si recupera, se non da un backup.</label>
+            <div class="riga-bottoni"><button class="bottone pericolo" type="submit"><Icona nome="cestino" class="ic" /> Elimina</button></div>
+          </form>
+        </details>
       )}
-    </div>
-  </div>
+    </section>
+  </Banco>
 </Pannello>
 
 <script>
   import '../../../scripts/pannello/fuoco';
+  import '../../../scripts/pannello/testi';
+  import '../../../scripts/pannello/banco';
 </script>

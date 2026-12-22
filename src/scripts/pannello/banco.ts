@@ -232,7 +232,12 @@ function avvia(banco: HTMLElement, modulo: HTMLFormElement) {
   // ── modifiche, salvataggio, pubblicazione ──
   // `cambiato` lo mandano editor, foto e righe, che non fanno nascere un input
   for (const tipo of ['input', 'change', 'cambiato']) {
-    modulo.addEventListener(tipo, () => {
+    modulo.addEventListener(tipo, (e) => {
+      // la pagina scelta per l'anteprima di una foto non è una modifica
+      if ((e.target as HTMLElement).matches('[data-solo-anteprima]')) {
+        vivo?.cambiato();
+        return;
+      }
       salvataggio.textContent = 'Modifiche non salvate';
       salvataggio.classList.add('sporco');
       vivo?.cambiato();
