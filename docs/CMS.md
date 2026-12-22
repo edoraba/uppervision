@@ -422,12 +422,12 @@ Fatta e provata in locale (25 prove in `.jury/testi.mjs` e 15 in
 
 ## Blocchi animati ed esempi (21-12-2026)
 
-- Tre blocchi nuovi nel testo di un lavoro: **luogo** (una foto, fino a
-  cinque punti messi col clic sulla foto, da una a quattro fasi), **volo**
-  (da due a sette tappe con ora, titolo e testo), **sequenza** (da due a otto
-  foto, ognuna col suo nome). Schema e HTML in `src/lib/corpo/documento.ts`
+- Tre blocchi nel testo di un lavoro: **luogo** (una foto, fino a cinque
+  punti messi col clic sulla foto, da una a quattro fasi), **consegna** (da
+  una a otto voci: che cosa, formato, a che cosa serve, foto facoltativa),
+  **sequenza** (da due a otto foto, ognuna col suo nome). Schema e HTML in `src/lib/corpo/documento.ts`
   (`BLOCCHI_ANIMATI`), nodi dell'editor in `src/scripts/pannello/editor/nodi.ts`,
-  bottoni Luogo, Volo e Sequenza nella barra. L'anteprima dal vivo li mostra
+  bottoni Luogo, Consegna e Sequenza nella barra. L'anteprima dal vivo li mostra
   fermi (`data-quieto`).
 - **Lavori di esempio**: `src/dati/esempi.ts` scrive testi completi per sei
   lavori di prova (rilievo fluviale, yacht a motore, residenza storica,
@@ -444,4 +444,10 @@ Fatta e provata in locale (25 prove in `.jury/testi.mjs` e 15 in
   frase e hanno un testo diverso dall'ultima versione (confronto senza gli
   id delle foto). Aggiornando, quello che ci era stato cambiato si perde: lo
   dice il riquadro.
+- **Consegna al posto del volo** (22-12-2026): le tappe con le ore non
+  servivano a un lavoro medio. Il blocco `volo` non esiste più, né nello
+  schema né nell'editor; lo usavano solo tre esempi, sullo staging
+  convertiti lo stesso giorno. Con una consegna nel testo la scheda tecnica
+  non ripete "Formati consegnati" (`vociScheda` in
+  `src/lib/server/lavori/dati.ts`).
 

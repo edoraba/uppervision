@@ -165,16 +165,16 @@
    "piena". Le regole dei testi e degli elenchi di .l-ricco qui non valgono. */
 /* larghezza scritta e solo il margine sinistro negativo: ScrollTrigger, nel
    fissare un blocco, azzera i margini e ne rilegge la larghezza */
-.l-ricco :is(.c-luogo, .c-volo, .c-sequenza) {
+.l-ricco :is(.c-luogo, .c-consegna, .c-sequenza) {
   --fuori: calc((100vw - 2 * var(--m)) / 12 * 2 + var(--m));
   width: calc(100% + 2 * var(--fuori));
   margin: clamp(90px, 15vh, 170px) 0 clamp(90px, 15vh, 170px) calc(-1 * var(--fuori));
 }
-.l-ricco :is(.c-luogo, .c-volo, .c-sequenza) :is(ol, ul) { padding-left: 0; }
-.l-ricco :is(.c-luogo, .c-volo, .c-sequenza) li { list-style: none; margin-top: 0; max-width: none; font-size: inherit; color: inherit; line-height: inherit; }
-.l-ricco :is(.c-luogo, .c-volo, .c-sequenza) :is(h2, h3) { margin-top: 0; }
-.l-ricco :is(.c-luogo, .c-volo, .c-sequenza) p { max-width: none; }
-.l-ricco :is(.c-luogo-titolo, .c-volo-titolo, .c-seq-titolo) { font-weight: 300; font-size: var(--t-l); line-height: 1.05; letter-spacing: -0.035em; }
+.l-ricco :is(.c-luogo, .c-consegna, .c-sequenza) :is(ol, ul) { padding-left: 0; }
+.l-ricco :is(.c-luogo, .c-consegna, .c-sequenza) li { list-style: none; margin-top: 0; max-width: none; font-size: inherit; color: inherit; line-height: inherit; }
+.l-ricco :is(.c-luogo, .c-consegna, .c-sequenza) :is(h2, h3) { margin-top: 0; }
+.l-ricco :is(.c-luogo, .c-consegna, .c-sequenza) p { max-width: none; }
+.l-ricco :is(.c-luogo-titolo, .c-con-titolo, .c-seq-titolo) { font-weight: 300; font-size: var(--t-l); line-height: 1.05; letter-spacing: -0.035em; }
 
 /* il luogo: senza movimento, la foto intera con griglia e punti, le fasi sotto */
 .c-luogo-palco { display: grid; gap: clamp(18px, 3vh, 28px); padding: 0 var(--m); }
@@ -231,36 +231,36 @@ html[data-quieto] .c-luogo-segno::before { display: none; }
 .c-luogo.vivo .c-luogo-fase { grid-area: 1 / 1; align-self: end; }
 .c-luogo.vivo .c-luogo-fase h3 { font-size: var(--t-l); line-height: 1.05; letter-spacing: -0.035em; }
 
-/* il volo (rifatto il 21-12-2026): l'elenco delle tappe, ognuna con la sua
-   ora. Con il movimento, da 821px, l'ora grande resta ferma a sinistra e
-   gira cifra per cifra (src/scripts/blocchi/volo.ts), il filo sotto segna la
-   giornata, la tappa corrente ha il quadratino ciano e il filo d'inchiostro */
-.c-volo { padding: 0 var(--m); }
-.c-volo-campo { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: var(--g); margin-top: clamp(40px, 7vh, 80px); }
-.c-volo-orologio { display: none; }
-.l-ricco .c-volo-tappe { grid-column: 1 / -1; display: grid; }
-.l-ricco .c-volo-tappa { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: var(--g); align-items: baseline; padding-block: clamp(20px, 3vh, 30px) clamp(34px, 6vh, 60px); border-top: 1px solid var(--filo); transition: border-color 0.5s var(--dolce); }
-.l-ricco .c-volo-quando { grid-column: 1 / 4; font-weight: 300; font-size: var(--t-l); line-height: 1; letter-spacing: -0.04em; color: var(--inchiostro); font-variant-numeric: tabular-nums; }
-.c-volo-testo { grid-column: 4 / 11; }
-.l-ricco .c-volo-testo h3 { font-weight: 300; font-size: var(--t-l); line-height: 1.05; letter-spacing: -0.035em; }
-.l-ricco .c-volo-testo p { margin-top: 12px; font-size: var(--t-testo); line-height: 1.5; letter-spacing: 0; max-width: 30em; }
-.l-ricco .c-volo-ora { display: flex; margin: 0; font-weight: 300; font-size: clamp(84px, 11.5vw, 220px); line-height: 0.92; letter-spacing: -0.05em; color: var(--inchiostro); font-variant-numeric: tabular-nums; max-width: none; }
-.c-volo-cifra { display: inline-grid; overflow: clip; }
-.c-volo-cifra > span { grid-area: 1 / 1; display: block; white-space: pre; will-change: transform; }
-.c-volo-giorno { position: relative; height: 1px; max-width: 30em; background: var(--filo); }
-.c-volo-giorno i { position: absolute; inset: 0; background: var(--inchiostro); transform-origin: 0 50%; }
-.l-ricco .c-volo-conto { font-size: var(--t-ui); line-height: 1.4; letter-spacing: 0; color: var(--grigio); font-variant-numeric: tabular-nums; }
-.c-volo-conto span { color: var(--inchiostro); }
+/* la consegna: una riga per ogni cosa consegnata. Senza movimento la foto sta
+   accanto alla sua voce; con (src/scripts/blocchi/consegna.ts), da 821px,
+   passa in una cornice ferma a destra. Senza foto la riga è larga tutta */
+.c-consegna { padding: 0 var(--m); }
+.c-con-campo { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: var(--g); margin-top: clamp(40px, 7vh, 80px); align-items: start; }
+.l-ricco .c-con-voci { grid-column: 1 / -1; display: grid; }
+.l-ricco .c-con-voce { position: relative; display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: var(--g); align-items: baseline; padding-block: clamp(20px, 3.2vh, 34px) clamp(30px, 5.5vh, 60px); }
+.c-con-voce::before { content: ''; position: absolute; inset: 0 0 auto; height: 1px; background: var(--filo); scale: var(--tirato, 1) 1; transform-origin: 0 50%; transition: background-color 0.5s var(--dolce); }
+.l-ricco .c-con-voce h3 { grid-column: 1 / 7; font-weight: 300; font-size: var(--t-xl); line-height: 1.02; letter-spacing: -0.045em; text-wrap: balance; transition: color 0.5s var(--dolce); }
+.l-ricco .c-con-formato { grid-column: 7 / 10; margin: 0; font-size: var(--t-testo); line-height: 1.5; letter-spacing: 0; color: var(--inchiostro); }
+.l-ricco .c-con-testo { grid-column: 10 / -1; margin: 0; font-size: var(--t-testo); line-height: 1.5; letter-spacing: 0; color: var(--grigio); text-wrap: pretty; }
+.c-con-foto { grid-column: 1 / 5; align-self: start; aspect-ratio: 3 / 2; overflow: hidden; background: var(--vuoto); }
+.c-con-foto img, .c-con-quadro img { width: 100%; height: 100%; object-fit: cover; }
+.c-consegna.con-foto .c-con-voce { row-gap: 14px; grid-template-rows: auto auto 1fr; }
+.c-consegna.con-foto .c-con-foto { grid-row: 1 / 4; }
+.l-ricco .c-consegna.con-foto :is(h3, .c-con-formato, .c-con-testo) { grid-column: 5 / 11; }
+.l-ricco .c-consegna.con-foto .c-con-testo { max-width: 32em; }
 @media (min-width: 821px) {
-  .c-volo.vivo .c-volo-orologio { display: grid; grid-column: 1 / 7; align-self: start; position: sticky; top: 30svh; row-gap: 20px; padding-right: var(--g); }
-  .l-ricco .c-volo.vivo .c-volo-tappe { grid-column: 7 / -1; }
-  .l-ricco .c-volo.vivo .c-volo-tappa { display: block; min-height: 38svh; }
-  .l-ricco .c-volo.vivo .c-volo-tappa.ora { border-top-color: var(--inchiostro); }
-  .l-ricco .c-volo.vivo .c-volo-quando { display: flex; align-items: center; gap: 10px; font-weight: 400; font-size: var(--t-ui); line-height: 1.4; letter-spacing: 0; color: var(--grigio); transition: color 0.5s var(--dolce); }
-  .c-volo.vivo .c-volo-quando::before { content: ''; width: 7px; height: 7px; background: var(--ciano); scale: 0; transition: scale 0.5s var(--dolce); }
-  .l-ricco .c-volo.vivo .c-volo-tappa.ora .c-volo-quando { color: var(--inchiostro); }
-  .c-volo.vivo .c-volo-tappa.ora .c-volo-quando::before { scale: 1; }
-  .l-ricco .c-volo.vivo .c-volo-testo h3 { margin-top: 14px; }
+  .l-ricco .c-consegna.vivo .c-con-voci { grid-column: 1 / 7; }
+  .l-ricco .c-consegna.vivo .c-con-voce { display: block; min-height: 30svh; }
+  .l-ricco .c-consegna.vivo .c-con-voce.ora::before { background: var(--inchiostro); }
+  .l-ricco .c-consegna.vivo .c-con-voce:not(.ora) :is(h3, .c-con-formato) { color: var(--grigio); }
+  .l-ricco .c-consegna.vivo .c-con-formato { margin-top: 18px; transition: color 0.5s var(--dolce); }
+  .l-ricco .c-consegna.vivo .c-con-testo { margin-top: 4px; max-width: 30em; }
+  /* le foto delle voci restano per chi legge con la sintesi vocale, e intanto caricano */
+  .c-consegna.vivo .c-con-foto { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); }
+  .c-con-cornice { grid-column: 7 / -1; position: sticky; top: calc(50svh - 25vw / 1.5); }
+  .c-con-quadro { position: relative; aspect-ratio: 3 / 2; overflow: hidden; background: var(--vuoto); }
+  .c-con-quadro img { position: absolute; inset: 0; }
+  .c-con-cornice .mirino { color: var(--inchiostro); inset: 0; }
 }
 
 /* la sequenza: senza movimento, foto in colonna con il nome */
@@ -308,7 +308,7 @@ html[data-quieto] .c-luogo-segno::before { display: none; }
   .l-scheda dl { grid-template-columns: 1fr; }
   .l-ricco .c-larga, .l-ricco .c-piena { margin-left: calc(-1 * var(--m)); margin-right: calc(-1 * var(--m)); }
   .l-ricco .c-foto.c-3 .c-foto-dentro { grid-template-columns: 1fr 1fr; }
-  .l-ricco :is(.c-luogo, .c-volo, .c-sequenza) { --fuori: var(--m); }
+  .l-ricco :is(.c-luogo, .c-consegna, .c-sequenza) { --fuori: var(--m); }
   .l-provini-capo h2 { grid-column: 1 / 9; }
   .l-provini-conto { grid-column: 9 / -1; align-self: end; }
   .l-provini-pista { grid-template-columns: 1fr 1fr; }
@@ -329,8 +329,10 @@ html[data-quieto] .c-luogo-segno::before { display: none; }
   .c-luogo.vivo .c-luogo-titolo { top: 7svh; width: auto; right: var(--m); font-size: var(--t-m); }
   .l-ricco .c-luogo.vivo .c-luogo-fasi { width: auto; right: var(--m); bottom: 6svh; }
   .c-luogo.vivo .c-luogo-fase h3 { font-size: var(--t-m); }
-  .l-ricco .c-volo-quando, .c-volo-testo { grid-column: 1 / -1; }
-  .l-ricco .c-volo-testo h3 { margin-top: 12px; }
+  .l-ricco .c-con-voce, .l-ricco .c-consegna.con-foto .c-con-voce { display: block; }
+  .c-con-foto { margin-bottom: 20px; }
+  .l-ricco .c-con-formato { margin-top: 14px; }
+  .l-ricco .c-con-testo { margin-top: 4px; }
   .l-ricco .c-seq-foto { grid-column: 1 / -1; }
   .c-sequenza.vivo { --sw: 76vw; }
   .c-sequenza.vivo .c-seq-titolo { top: 7svh; width: auto; right: var(--m); font-size: var(--t-m); }

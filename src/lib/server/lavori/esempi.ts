@@ -88,6 +88,7 @@ function rimappa(doc: Documento, id: (k: string) => string): Documento {
     if (b.type === 'foto') b.attrs.media = b.attrs.media.map(id);
     else if (b.type === 'luogo') b.attrs.media = id(b.attrs.media);
     else if (b.type === 'sequenza') b.attrs.voci = b.attrs.voci.map((v) => ({ ...v, media: id(v.media) }));
+    else if (b.type === 'consegna') b.attrs.voci = b.attrs.voci.map((v) => ({ ...v, media: v.media && id(v.media) }));
   }
   return copia;
 }

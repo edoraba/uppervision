@@ -25,7 +25,7 @@ import { vivi, type Persona } from './vivi';
 import { ESEMPI } from '../../dati/esempi';
 import { FOTO, altDi, misure, sorgenti, type ChiaveFoto } from '../../dati/foto';
 import { inHtml, type MisuraFoto } from '../corpo/documento';
-import { CAMPI_SCHEDA } from '../server/lavori/dati';
+import { vociScheda } from '../server/lavori/dati';
 
 export type { Sfera, Domanda, Famiglia, Lavoro, Metodo, PaginaServizio, PaginaSettore, Persona, Servizio, Settore, Strumento };
 export { FAMIGLIE, STUDIO };
@@ -61,7 +61,7 @@ function lavoriDiProva(): Lavoro[] {
       anno: e.anno,
       galleria: e.galleria,
       corpo: inHtml(e.corpo, fotoWix) || null,
-      scheda: CAMPI_SCHEDA.flatMap((c) => (e.scheda[c.chiave] ? [{ titolo: c.titolo, valore: e.scheda[c.chiave]! }] : [])),
+      scheda: vociScheda(e.scheda, e.corpo),
     };
   });
   return diProva;

@@ -11,11 +11,12 @@ const PIENO = 'polygon(0% 0%, 100% 0%, 100% 100%, 0% 100%)';
 const VERSI = [[-1, -1], [1, -1], [-1, 1], [1, 1]] as const;
 
 /** Mette `src` nella cornice. Le tacche del mirino, se ci sono, si stringono. */
-export function inCornice(cornice: HTMLElement, src: string, { tacche = [] as HTMLElement[], largo = 12 } = {}) {
+export function inCornice(cornice: HTMLElement, src: string, { tacche = [] as HTMLElement[], largo = 12, fuoco = '' } = {}) {
   const im = new Image();
   im.src = src;
   im.alt = '';
   im.decoding = 'async';
+  if (fuoco) im.style.objectPosition = fuoco;
   const vecchie = $$('img', cornice);
   cornice.append(im);
   if (ridotto()) {

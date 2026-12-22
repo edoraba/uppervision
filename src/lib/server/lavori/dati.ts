@@ -40,6 +40,18 @@ export const schemaScheda = z.object(
 );
 export type Scheda = Partial<Record<ChiaveScheda, string | null>>;
 
+/**
+ * Le voci della scheda tecnica che escono sul sito. Se il testo ha il blocco
+ * "consegna", i formati sono già lì, voce per voce: qui non si ripetono.
+ */
+export function vociScheda(scheda: Scheda, corpo: Documento | null): { titolo: string; valore: string }[] {
+  const consegna = corpo?.content.some((b) => b.type === 'consegna');
+  return CAMPI_SCHEDA.flatMap((c) => {
+    const v = scheda[c.chiave]?.trim();
+    return v && !(consegna && c.chiave === 'formati') ? [{ titolo: c.titolo, valore: v }] : [];
+  });
+}
+
 export const schemaDati = z.object({
   titolo: z.string().trim().min(1, 'Il titolo serve anche in bozza.').max(120),
   servizio: z.enum(slugServizi),

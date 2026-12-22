@@ -99,8 +99,9 @@ const dati = z
 // Blocchi animati (21-12-2026), idee portate da CodegridPro e riscritte:
 // - luogo: la foto a tutto schermo, il passe-partout si chiude attorno a
 //   un'inquadratura, compaiono la griglia e i punti, le fasi scorrono a lato;
-// - volo: le tappe in elenco, con l'ora grande ferma a lato che gira cifra
-//   per cifra a ogni tappa (rifatto il 21-12-2026: la traccia a zig zag no);
+// - consegna: che cosa ha ricevuto il cliente, una riga per cosa, con la foto
+//   che cambia nella cornice ferma accanto (dal 22-12-2026 al posto del volo
+//   con le ore: un progetto medio non ha una giornata da raccontare);
 // - sequenza: le foto salgono dentro un mirino fermo, nome e numero cambiano.
 // Testi brevi e misure chiuse: sono blocchi da impaginato, non da romanzo.
 const riga = (max: number) => z.string().max(max);
@@ -120,13 +121,17 @@ const luogo = z
       .strict(),
   })
   .strict();
-const volo = z
+const consegna = z
   .object({
-    type: z.literal('volo'),
+    type: z.literal('consegna'),
     attrs: z
       .object({
         titolo: titoloBlocco,
-        tappe: z.array(z.object({ quando: riga(24), titolo: riga(80), testo: riga(320) }).strict()).min(2).max(7),
+        voci: z
+          // la foto è facoltativa: '' quando non c'è
+          .array(z.object({ nome: riga(80), formato: riga(80), testo: riga(240), media: z.string().max(40) }).strict())
+          .min(1)
+          .max(8),
       })
       .strict(),
   })
@@ -143,9 +148,9 @@ const sequenza = z
   })
   .strict();
 
-export const BLOCCHI_ANIMATI = ['luogo', 'volo', 'sequenza'] as const;
+export const BLOCCHI_ANIMATI = ['luogo', 'consegna', 'sequenza'] as const;
 
-const blocco = z.union([paragrafo, titoletto, elenco, elencoNumerato, citazione, separatore, foto, dati, luogo, volo, sequenza]);
+const blocco = z.union([paragrafo, titoletto, elenco, elencoNumerato, citazione, separatore, foto, dati, luogo, consegna, sequenza]);
 
 export const schemaDocumento = z.object({ type: z.literal('doc'), content: z.array(blocco).max(400) }).strict();
 
@@ -159,14 +164,20 @@ export function vuoto(d: Documento | null | undefined): boolean {
   return d.content.every((b) => b.type === 'paragraph' && !(b.content ?? []).some((n) => n.type === 'text' && n.text.trim()));
 }
 
+/** Gli id dei media di un blocco. */
+export function mediaDi(b: Blocco): string[] {
+  if (b.type === 'foto') return b.attrs.media;
+  if (b.type === 'luogo') return [b.attrs.media];
+  if (b.type === 'sequenza' || b.type === 'consegna') return b.attrs.voci.map((v) => v.media).filter(Boolean);
+  return [];
+}
+
 /** Gli id dei media usati nel documento, per contare gli usi. */
 export function mediaUsati(d: Documento | null | undefined): string[] {
   if (!d) return [];
   return [
     ...new Set(
-      d.content.flatMap((b) =>
-        b.type === 'foto' ? b.attrs.media : b.type === 'luogo' ? [b.attrs.media] : b.type === 'sequenza' ? b.attrs.voci.map((v) => v.media) : []
-      )
+      d.content.flatMap(mediaDi)
     ),
   ];
 }
@@ -181,7 +192,7 @@ export function testoNudo(d: Documento | null | undefined): string {
     else if (b.type === 'bulletList' || b.type === 'orderedList') for (const v of b.content) for (const p of v.content) parti.push(riga(p.content));
     else if (b.type === 'blockquote') for (const p of b.content) parti.push(riga(p.content));
     else if (b.type === 'luogo') parti.push(b.attrs.titolo ?? '', ...b.attrs.fasi.flatMap((f) => [f.titolo, f.testo]));
-    else if (b.type === 'volo') parti.push(b.attrs.titolo ?? '', ...b.attrs.tappe.flatMap((t) => [t.titolo, t.testo]));
+    else if (b.type === 'consegna') parti.push(b.attrs.titolo ?? '', ...b.attrs.voci.flatMap((v) => [v.nome, v.formato, v.testo]));
   }
   return parti.join(' ').replace(/\s+/g, ' ').trim();
 }
@@ -323,22 +334,24 @@ export function inHtml(d: Documento | null | undefined, immagine: (id: string, m
         );
         break;
       }
-      case 'volo': {
-        // Le tappe sono un elenco vero, con la loro ora. Con il movimento
-        // (src/scripts/blocchi/volo.ts) l'ora grande resta ferma a lato e
-        // gira cifra per cifra a ogni tappa; senza, resta l'elenco.
-        const titolo = titoloDi(b.attrs.titolo, 'Il volo');
-        const voci = b.attrs.tappe.filter((t) => t.titolo.trim() || t.testo.trim());
-        const tappe = voci
-          .map(
-            (t) =>
-              `<li class="c-volo-tappa"><p class="c-volo-quando">${esc(t.quando)}</p><div class="c-volo-testo"><h3>${esc(t.titolo)}</h3>${
-                t.testo.trim() ? `<p>${esc(t.testo)}</p>` : ''
-              }</div></li>`
-          )
-          .join('');
+      case 'consegna': {
+        // Un elenco vero, ogni voce con la sua foto se c'è. Con il movimento
+        // (src/scripts/blocchi/consegna.ts) da 821px le foto passano in una
+        // cornice ferma a destra; senza, restano accanto alla loro voce.
+        const voci = b.attrs.voci
+          .filter((v) => v.nome.trim())
+          .map((v) => ({ v, f: v.media ? immagine(v.media, 'colonna', 1) : null }));
+        if (!voci.length) break;
+        const titolo = titoloDi(b.attrs.titolo, 'La consegna');
         out.push(
-          `<section class="c-volo" data-volo aria-label="${titolo}"><h2 class="c-volo-titolo">${titolo}</h2><div class="c-volo-campo"><div class="c-volo-orologio" aria-hidden="true"><p class="c-volo-ora"></p><div class="c-volo-giorno"><i></i></div><p class="c-volo-conto"><span>01</span> / ${due(voci.length)}</p></div><ol class="c-volo-tappe">${tappe}</ol></div></section>`
+          `<section class="c-consegna${voci.some((x) => x.f) ? ' con-foto' : ''}" data-consegna aria-label="${titolo}"><h2 class="c-con-titolo">${titolo}</h2><div class="c-con-campo"><ul class="c-con-voci">${voci
+            .map(
+              ({ v, f }) =>
+                `<li class="c-con-voce">${f ? `<div class="c-con-foto">${tagImmagine(f, '(min-width: 821px) 50vw, 100vw')}</div>` : ''}<h3>${esc(v.nome)}</h3>${
+                  v.formato.trim() ? `<p class="c-con-formato">${esc(v.formato)}</p>` : ''
+                }${v.testo.trim() ? `<p class="c-con-testo">${esc(v.testo)}</p>` : ''}</li>`
+            )
+            .join('')}</ul></div></section>`
         );
         break;
       }

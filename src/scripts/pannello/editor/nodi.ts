@@ -1,7 +1,7 @@
 /**
  * I blocchi nostri dell'editor, oltre a quelli di Tiptap: citazione con la
  * fonte, foto dalla libreria (una, due o tre, in tre misure), numeri in
- * evidenza e i tre blocchi animati (luogo, volo, sequenza). Nomi e attributi devono restare quelli dello schema in
+ * evidenza e i tre blocchi animati (luogo, consegna, sequenza). Nomi e attributi devono restare quelli dello schema in
  * src/lib/corpo/documento.ts, che li valida al salvataggio e li trasforma in
  * HTML per il sito.
  *
@@ -19,7 +19,7 @@ declare module '@tiptap/core' {
     foto: { inserisciFoto: (media: string[]) => ReturnType };
     dati: { inserisciDati: () => ReturnType };
     luogo: { inserisciLuogo: (media: string) => ReturnType };
-    volo: { inserisciVolo: () => ReturnType };
+    consegna: { inserisciConsegna: () => ReturnType };
     sequenza: { inserisciSequenza: (media: string[]) => ReturnType };
   }
 }
@@ -341,7 +341,7 @@ export const Dati = Node.create({
   },
 });
 
-// ── Blocchi animati: luogo, volo, sequenza ───────────────────────────────
+// ── Blocchi animati: luogo, consegna, sequenza ───────────────────────────────
 // Sul sito si muovono (src/scripts/blocchi/); qui sono moduli. Le misure
 // dei campi sono quelle dello schema.
 
@@ -357,6 +357,8 @@ interface Campo {
   lungo?: boolean;
   /** percentuale da 0 a 100, per la posizione dei punti */
   numero?: boolean;
+  /** una foto dalla libreria, facoltativa: il valore è il suo id, '' se non c'è */
+  foto?: boolean;
 }
 
 /** Invio in un campo di un blocco conferma il campo, non invia la scheda intera. */
@@ -372,7 +374,53 @@ function soloCampo(f: HTMLInputElement | HTMLTextAreaElement) {
 const percento = (v: string) => Math.round(Math.min(100, Math.max(0, Number(v) || 0)) * 10) / 10;
 
 /**
- * Righe di campi che si aggiungono e si tolgono: fasi, tappe, punti. Come per
+ * Il campo foto di una riga: la miniatura apre il selettore, "Togli la foto" la
+ * leva. L'id sta in un campo nascosto, letto come gli altri.
+ */
+function campoFoto(c: Campo, k: number, valore: string, salva: () => void) {
+  const box = el('div', 'ed-riga-foto');
+  const campo = el('input');
+  campo.type = 'hidden';
+  campo.dataset.campo = c.chiave;
+  const apri = bottone('', 'mini');
+  const leva = bottone('Togli la foto', 'via');
+  const mostra = () => {
+    const f = campo.value ? fotoDi(campo.value) : undefined;
+    const img = el('img');
+    img.src = f?.mini ?? '';
+    img.alt = '';
+    apri.replaceChildren(...(campo.value ? [img] : [c.segnaposto]));
+    apri.setAttribute('aria-label', `${campo.value ? 'Cambia la foto' : 'Aggiungi una foto'}, ${c.etichetta} ${String(k + 1)}`);
+    leva.hidden = !campo.value;
+  };
+  const metti = (id: string) => {
+    if (campo.value === id) return;
+    campo.value = id;
+    mostra();
+  };
+  apri.addEventListener('click', async () => {
+    const scelte = await scegliFoto({ titolo: 'La foto di questa voce', massimo: 1, scelte: campo.value ? [campo.value] : [] });
+    if (scelte?.[0]) {
+      metti(scelte[0]);
+      salva();
+    }
+    apri.focus();
+  });
+  leva.addEventListener('click', () => {
+    metti('');
+    salva();
+    apri.focus();
+  });
+  campo.value = valore;
+  mostra();
+  // l'editor riscrive il valore (annulla, ripeti): la miniatura lo segue
+  campo.addEventListener('riscritto', mostra);
+  box.append(campo, apri, leva);
+  return box;
+}
+
+/**
+ * Righe di campi che si aggiungono e si tolgono: fasi, consegne, punti. Come per
  * i numeri, a parità di righe si aggiornano i valori e i campi restano gli
  * stessi, così non si perde quello che si sta scrivendo.
  */
@@ -400,7 +448,10 @@ function righe(o: { campi: Campo[]; nome: string; min: number; max: number; vuot
         for (const c of o.campi) {
           const f = lista.children[k]!.querySelector<HTMLInputElement | HTMLTextAreaElement>(`[data-campo="${c.chiave}"]`);
           const nuovo = String(v[c.chiave] ?? '');
-          if (f && f !== document.activeElement && f.value !== nuovo) f.value = nuovo;
+          if (f && f !== document.activeElement && f.value !== nuovo) {
+            f.value = nuovo;
+            if (c.foto) f.dispatchEvent(new Event('riscritto'));
+          }
         }
       });
       return;
@@ -410,6 +461,10 @@ function righe(o: { campi: Campo[]; nome: string; min: number; max: number; vuot
         const r = el('div', 'ed-riga');
         r.append(el('span', 'n', String(k + 1).padStart(2, '0')));
         for (const c of o.campi) {
+          if (c.foto) {
+            r.append(campoFoto(c, k, String(v[c.chiave] ?? ''), () => o.salva(leggi())));
+            continue;
+          }
           const f = c.lungo ? el('textarea') : el('input');
           if (f instanceof HTMLInputElement) {
             f.type = c.numero ? 'number' : 'text';
@@ -470,7 +525,7 @@ function bottone(testo: string, classe?: string) {
 const campiFermi = (e: Event) => (e.target as HTMLElement).closest('input, textarea, button, select, .ed-luogo-foto') !== null;
 
 const FASE = (): Riga => ({ titolo: '', testo: '' });
-const TAPPA = (): Riga => ({ quando: '', titolo: '', testo: '' });
+const VOCE = (): Riga => ({ nome: '', formato: '', testo: '', media: '' });
 
 export const Luogo = Node.create({
   name: 'luogo',
@@ -604,59 +659,60 @@ export const Luogo = Node.create({
   },
 });
 
-export const Volo = Node.create({
-  name: 'volo',
+export const Consegna = Node.create({
+  name: 'consegna',
   group: 'block',
   atom: true,
   selectable: true,
   draggable: true,
   addAttributes() {
-    return { titolo: { default: null }, tappe: { default: [TAPPA(), TAPPA()] } };
+    return { titolo: { default: null }, voci: { default: [VOCE()] } };
   },
   parseHTML() {
-    return [{ tag: 'section[data-volo]' }];
+    return [{ tag: 'section[data-consegna]' }];
   },
   renderHTML() {
-    return ['section', { 'data-volo': '' }];
+    return ['section', { 'data-consegna': '' }];
   },
   addCommands() {
     return {
-      inserisciVolo:
+      inserisciConsegna:
         () =>
         (props) =>
-          inserisci(props, { type: this.name, attrs: { titolo: null, tappe: [TAPPA(), TAPPA(), TAPPA()] } }),
+          inserisci(props, { type: this.name, attrs: { titolo: null, voci: [VOCE(), VOCE(), VOCE()] } }),
     };
   },
   addNodeView() {
     return ({ node, getPos, editor }) => {
       let attuale = node;
       const salva = (attrs: Record<string, unknown>) => aggiorna(editor, getPos(), attrs);
-      const dom = el('div', 'ed-blocco ed-volo');
+      const dom = el('div', 'ed-blocco ed-consegna');
       const via = bottone('Togli', 'via');
       via.addEventListener('click', () => togli(editor, getPos()));
-      const titolo = campoTitolo((v) => salva({ titolo: v }), 'Titolo (facoltativo), per esempio: Una giornata in mare');
-      const tappe = righe({
+      const titolo = campoTitolo((v) => salva({ titolo: v }), 'Titolo (facoltativo), per esempio: Che cosa abbiamo consegnato');
+      const voci = righe({
         campi: [
-          { chiave: 'quando', etichetta: 'Quando, tappa', segnaposto: '06:40', max: 24 },
-          { chiave: 'titolo', etichetta: 'Titolo della tappa', segnaposto: "All'alba", max: 80 },
-          { chiave: 'testo', etichetta: 'Testo della tappa', segnaposto: 'Una o due righe.', max: 320, lungo: true },
+          { chiave: 'nome', etichetta: 'Che cosa, voce', segnaposto: 'Ortofoto', max: 80 },
+          { chiave: 'formato', etichetta: 'Formato o quantità, voce', segnaposto: 'GeoTIFF, 2 cm per pixel', max: 80 },
+          { chiave: 'testo', etichetta: 'A che cosa serve, voce', segnaposto: 'Facoltativo, una riga: a che cosa serve a chi la riceve.', max: 240, lungo: true },
+          { chiave: 'media', etichetta: 'voce', segnaposto: 'Aggiungi una foto', foto: true },
         ],
-        nome: 'una tappa',
-        min: 2,
-        max: 7,
-        vuota: TAPPA,
-        salva: (l) => salva({ tappe: l }),
+        nome: 'una voce',
+        min: 1,
+        max: 8,
+        vuota: VOCE,
+        salva: (l) => salva({ voci: l }),
       });
       const riga = el('div', 'riga');
       riga.append(titolo);
       dom.append(
-        testaBlocco('Il volo: le tappe della giornata, da due a sette, con l’ora grande che gira scorrendo', via),
+        testaBlocco('La consegna: che cosa ha ricevuto il cliente, da una a otto voci. La foto è facoltativa', via),
         riga,
-        tappe.lista,
-        tappe.aggiungi
+        voci.lista,
+        voci.aggiungi
       );
       const disegna = (n: PMNode) => {
-        tappe.disegna(n.attrs.tappe);
+        voci.disegna(n.attrs.voci);
         if (document.activeElement !== titolo) titolo.value = n.attrs.titolo ?? '';
       };
       disegna(node);

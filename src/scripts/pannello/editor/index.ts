@@ -15,7 +15,7 @@ import { ListItem } from '@tiptap/extension-list';
 import { CharacterCount, Placeholder } from '@tiptap/extensions';
 import { hrefValido } from '../../../lib/corpo/link';
 import { scegliFoto } from '../selettore';
-import { Citazione, Dati, Foto, Luogo, Sequenza, Volo } from './nodi';
+import { Citazione, Consegna, Dati, Foto, Luogo, Sequenza } from './nodi';
 
 /** Ctrl+K apre il campo del link, come nei programmi di scrittura. */
 const ScorciatoieNostre = (apriLink: () => void) =>
@@ -109,7 +109,7 @@ export function creaEditor(radice: HTMLElement, cambiato: () => void): Editor | 
       Foto,
       Dati,
       Luogo,
-      Volo,
+      Consegna,
       Sequenza,
       Placeholder.configure({
         placeholder: 'Racconta il lavoro: il luogo, la quota scelta, la luce e che cosa avete consegnato. Il primo paragrafo esce grande.',
@@ -162,7 +162,7 @@ export function creaEditor(radice: HTMLElement, cambiato: () => void): Editor | 
         else editor.commands.focus();
       },
     },
-    volo: { fai: () => editor.chain().focus().inserisciVolo().run() },
+    consegna: { fai: () => editor.chain().focus().inserisciConsegna().run() },
     sequenza: {
       fai: async () => {
         const scelte = await scegliFoto({ titolo: 'Le foto della sequenza, da due a otto', massimo: 8, scelte: [] });

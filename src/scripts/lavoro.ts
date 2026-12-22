@@ -3,20 +3,20 @@
  * mentre l'otturatore si riapre, la foto si scopre dal basso e rallenta
  * mentre la pagina sale.
  *
- * Poi i blocchi animati del testo (luogo, volo, sequenza, foto a strisce),
+ * Poi i blocchi animati del testo (luogo, consegna, sequenza, foto a strisce),
  * la galleria a provini e il prossimo lavoro a strati, in src/scripts/blocchi/. Nascono nell'ordine della
  * pagina, in un giro solo: ogni pin sposta i trigger creati dopo di lui, e
  * il cliente può mettere i blocchi in qualunque ordine.
  */
 import { gsap, SplitText, $, $$, daNavigazione, onPage, quandoEntra, ridotto } from './motore';
 import { luogo } from './blocchi/luogo';
-import { volo } from './blocchi/volo';
+import { consegna } from './blocchi/consegna';
 import { sequenza } from './blocchi/sequenza';
 import { provini } from './blocchi/provini';
 import { strisce } from './blocchi/strisce';
 import { dopo } from './blocchi/dopo';
 
-const BLOCCHI = '[data-luogo], [data-volo], [data-sequenza], .l-ricco .c-larga .c-foto-dentro, .l-ricco .c-piena .c-foto-dentro, [data-provini-lavoro], [data-dopo]';
+const BLOCCHI = '[data-luogo], [data-consegna], [data-sequenza], .l-ricco .c-larga .c-foto-dentro, .l-ricco .c-piena .c-foto-dentro, [data-provini-lavoro], [data-dopo]';
 
 onPage(() => {
   const fermo = ridotto();
@@ -41,12 +41,12 @@ onPage(() => {
   }
 
   // i blocchi, dall'alto in basso; senza movimento restano statici, tranne
-  // volo e provini che hanno un loro percorso fermo
+  // i provini che hanno un loro percorso fermo
   for (const el of $$(BLOCCHI)) {
-    if (el.matches('[data-volo]')) pulizie.push(volo(el));
-    else if (el.matches('[data-provini-lavoro]')) pulizie.push(provini(el));
+    if (el.matches('[data-provini-lavoro]')) pulizie.push(provini(el));
     else if (fermo) continue;
     else if (el.matches('[data-luogo]')) pulizie.push(luogo(el));
+    else if (el.matches('[data-consegna]')) pulizie.push(consegna(el));
     else if (el.matches('[data-sequenza]')) pulizie.push(sequenza(el));
     else if (el.matches('[data-dopo]')) pulizie.push(dopo(el));
     else pulizie.push(strisce(el));

@@ -148,16 +148,16 @@ LUOGO      palco fermo: la foto scende dal tutto schermo dentro una finestra
            carta le si chiude attorno col mirino agli angoli; griglia, punti
            ciano con il nome, fasi una alla volta a sinistra. Sul telefono i
            punti hanno un numero e i nomi vanno in legenda.
-VOLO       (rifatto il 21-12-2026) a sinistra l'ora grande (300, fino a
-           220px) ferma mentre si scorre, con sotto un filo che segna la
-           giornata e "03 / 05"; a destra le tappe, una per filo, con l'ora
-           piccola, il titolo e il testo. Quando una tappa arriva a metà
-           schermo l'ora gira cifra per cifra (solo le cifre che cambiano,
-           45ms l'una dall'altra, all'indietro se si torna su), la tappa
-           prende il filo d'inchiostro e il quadratino ciano. Sul telefono
-           niente ora grande: ogni tappa porta la sua. Non è un contatore
-           che sale: le cifre cambiano solo da una tappa all'altra, senza
-           passare dai numeri in mezzo.
+CONSEGNA   (22-12-2026, al posto del volo con le ore) che cosa ha ricevuto
+           il cliente: a sinistra una riga con filo per ogni cosa, nome
+           grande (300, --t-xl), formato in inchiostro, a che cosa serve in
+           grigio; a destra (colonne 7-12) una cornice 3:2 ferma col mirino
+           attorno. La voce a metà schermo, o quella puntata, prende
+           l'inchiostro e mette la sua foto in cornice (si apre dal centro,
+           come nell'elenco dei settori); le altre sono grigie. Una voce
+           senza foto lascia in cornice quella di prima; se nessuna ha la
+           foto, le righe prendono tutta la larghezza. Niente didascalie.
+           Sul telefono la foto sta sopra la sua voce.
 SEQUENZA   palco fermo: le foto salgono in colonna dentro un mirino fisso
            al centro, numero grande in basso a sinistra, nomi in basso a
            destra; scatta una foto alla volta.
@@ -195,9 +195,14 @@ cornici sono strette e alte, come una porta che si apre. Servizi e settori
 tengono il loro "prossimo" a riga (`.l-prossimo`).
 
 Senza movimento ogni blocco ha il suo impaginato statico (foto intera con
-punti e fasi sotto, l'elenco delle tappe con le ore, foto in colonna col nome, provini in
+punti e fasi sotto, le voci della consegna con la foto accanto, foto in colonna col nome, provini in
 griglia, la foto del prossimo lavoro con il titolo). Sorgenti: fondo di
 [docs/CONCEPT.md](docs/CONCEPT.md).
+
+I blocchi li compone il cliente dalla dashboard, su lavori di ogni tipo: un
+blocco nuovo deve reggere con quello che un lavoro medio ha già (foto, che
+cosa si è visto, che cosa si è consegnato). Gli orari di una giornata non lo
+sono: per questo il volo è stato tolto.
 
 ### L'indice dei lavori (21-12-2026)
 

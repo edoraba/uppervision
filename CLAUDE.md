@@ -117,13 +117,15 @@ da un **mini CMS** (testi, foto, video, lavori): il CMS si progetta dopo, ma la 
   SAMEORIGIN nei due script di deploy.
 
 - **Racconto dei lavori** (21-12-2026): tre blocchi animati nel testo di un
-  lavoro (luogo, volo, sequenza), galleria a provini con visore, foto a
+  lavoro (luogo, consegna, sequenza), galleria a provini con visore, foto a
   strisce; script in `src/scripts/blocchi/`, regole in DESIGN.md ("Il
   racconto di un lavoro"), sorgenti CodegridPro in fondo a
   [docs/CONCEPT.md](docs/CONCEPT.md). Sei lavori di esempio, ricchi e
   **inventati**, in `src/dati/esempi.ts`: sullo staging si caricano dalla
   dashboard con **Carica gli esempi** (in Lavori), vedi
-  [docs/CMS.md](docs/CMS.md).
+  [docs/CMS.md](docs/CMS.md). Dal 22-12-2026 **consegna** (che cosa ha
+  ricevuto il cliente) è al posto del volo con le ore: i blocchi devono
+  andare bene per un lavoro medio, composto dalla dashboard.
 
 ## Prossimi passi (ripresa dopo il 10-12-2026)
 

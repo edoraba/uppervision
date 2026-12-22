@@ -14,7 +14,7 @@ import { db, schema } from '../db/client';
 import { inHtml, mediaUsati, type MisuraFoto } from '../../corpo/documento';
 import { sorgenti, fuocoDi, type Immagine } from '../../../dati/foto';
 import type { Lavoro } from '../../../dati/catalogo';
-import { CAMPI_SCHEDA, type DatiLavoro } from './dati';
+import { vociScheda, type DatiLavoro } from './dati';
 
 type RigaMedia = typeof schema.media.$inferSelect;
 
@@ -71,10 +71,7 @@ export function comeLavoro(slug: string, d: DatiLavoro, foto: Map<string, Immagi
     corpo: corpo || null,
     anno: d.anno,
     cliente: d.clienteCitabile ? d.cliente : null,
-    scheda: CAMPI_SCHEDA.flatMap((c) => {
-      const v = d.scheda[c.chiave]?.trim();
-      return v ? [{ titolo: c.titolo, valore: v }] : [];
-    }),
+    scheda: vociScheda(d.scheda, d.corpo),
     seoTitolo: d.seoTitolo,
     seoDescrizione: d.seoDescrizione,
     ...(cornice ? { cornice } : {}),

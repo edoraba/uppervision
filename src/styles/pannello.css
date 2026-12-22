@@ -311,7 +311,7 @@ dialog.scegli::backdrop { background: rgb(20 20 19 / 0.45); }
 .ed-dati-voci { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 8px; }
 .ed-dati-voci .voce { display: grid; gap: 4px; padding: 8px; border: 1px solid var(--filo); border-radius: 4px; background: #fff; }
 .ed-dati-voci .voce input:first-child { font-size: 22px; font-weight: 300; }
-/* blocchi animati: luogo, volo, sequenza */
+/* blocchi animati: luogo, consegna, sequenza */
 .ed-blocco .sezione { margin: 14px 0 6px; font-size: 12px; color: var(--grigio); }
 .ed-blocco .aiuto { margin: 6px 0 0; font-size: 12px; color: var(--grigio); }
 .ed-blocco textarea { width: 100%; padding: 6px 8px; font: inherit; font-size: 14px; resize: vertical; }
@@ -321,7 +321,11 @@ dialog.scegli::backdrop { background: rgb(20 20 19 / 0.45); }
 .ed-riga input[type='text'] { flex: 1; min-width: 140px; }
 .ed-riga input.numero { width: 5.5em; }
 .ed-riga textarea { flex: 1 1 100%; margin-left: calc(2.2em + 6px); }
-.ed-volo .ed-riga input[data-campo='quando'] { flex: 0 0 7em; min-width: 0; }
+.ed-riga-foto { flex: 1; display: flex; align-items: center; gap: 10px; margin-left: calc(2.2em + 6px); }
+.ed-riga-foto [hidden] { display: none; }
+.ed-riga-foto .mini { padding: 6px 10px; }
+.ed-riga-foto .mini:has(img) { padding: 0; line-height: 0; }
+.ed-riga-foto img { width: 96px; aspect-ratio: 3 / 2; object-fit: cover; border-radius: 3px; background: var(--filo); }
 /* la cornice stretta sulla foto, senza bande: il clic si legge sulla foto vera */
 .ed-luogo-foto { position: relative; width: fit-content; max-width: 100%; margin-top: 10px; cursor: crosshair; line-height: 0; }
 .ed-luogo-foto img { display: block; width: auto; max-width: 100%; height: auto; max-height: 420px; background: var(--filo); border-radius: 4px; }

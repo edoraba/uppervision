@@ -1,6 +1,6 @@
 /**
  * Sei lavori d'esempio già pieni (21-12-2026): testo, foto nel testo, numeri,
- * luogo con il passe-partout, tappe del volo, sequenza, galleria a provini e
+ * luogo con il passe-partout, sequenza, consegna, galleria a provini e
  * scheda tecnica. Servono a far vedere al cliente che cosa può diventare la
  * pagina di un lavoro, e come si usano i blocchi della dashboard.
  *
@@ -14,7 +14,7 @@
  * carica la dashboard (src/lib/server/lavori/esempi.ts), che importa le foto
  * e sostituisce le chiavi con gli id.
  */
-import type { Blocco, Documento } from '../lib/corpo/documento';
+import { mediaDi, type Blocco, type Documento } from '../lib/corpo/documento';
 import type { ChiaveFoto } from './foto';
 
 export interface Esempio {
@@ -47,9 +47,10 @@ const luogo = (
     punti: punti.map(([etichetta, x, y]) => ({ x, y, etichetta })),
   },
 });
-const volo = (titolo: string, tappe: [string, string, string][]): Blocco => ({
-  type: 'volo',
-  attrs: { titolo, tappe: tappe.map(([quando, t, testo]) => ({ quando, titolo: t, testo })) },
+/** Che cosa ha ricevuto il cliente: nome, formato, a che cosa serve e la foto, se c'è. */
+const consegna = (...voci: [string, string, string, ChiaveFoto?][]): Blocco => ({
+  type: 'consegna',
+  attrs: { titolo: 'La consegna', voci: voci.map(([nome, formato, testo, media]) => ({ nome, formato, testo, media: media ?? '' })) },
 });
 const sequenza = (titolo: string, voci: [ChiaveFoto, string][]): Blocco => ({
   type: 'sequenza',
@@ -96,7 +97,13 @@ export const ESEMPI: Record<string, Esempio> = {
         ['restituzione', 'La restituzione'],
       ]),
       numeri(['3,2 km', 'di alveo rilevato'], ['18', 'punti a terra'], ['1,8 cm', 'per pixel a terra'], ['2', 'giorni in campo']),
-      p('Abbiamo consegnato l’ortofoto georiferita, il modello del terreno e quaranta sezioni trasversali in DWG, pronte per il progetto idraulico. Lo stesso volo, ripetuto tra un anno, dirà quanto si è mosso il fondo.')
+      consegna(
+        ['Ortofoto', 'GeoTIFF georiferito, 1,8 cm per pixel', 'La base su cui lo studio ha disegnato le nuove difese.', 'fiumeOrto'],
+        ['Modello del terreno', 'Curve di livello ogni 25 cm, DWG', 'Il fondo valle senza la vegetazione, pronto per il calcolo idraulico.', 'restituzione'],
+        ['Quaranta sezioni', 'DWG, una ogni 80 metri', 'Più fitte alla confluenza e al ponte, dove la piena ha lavorato di più.'],
+        ['Carta delle aree esposte', 'PDF in scala 1:2000', 'Per la riunione con il comune, leggibile anche da chi non è un tecnico.', 'cartografia']
+      ),
+      p('Lo stesso volo, ripetuto tra un anno, dirà quanto si è mosso il fondo.')
     ),
   },
 
@@ -110,18 +117,16 @@ export const ESEMPI: Record<string, Esempio> = {
     },
     corpo: doc(
       p('Un cantiere ci ha chiesto le immagini per il lancio di uno yacht a motore: zenitali per il catalogo, riprese in corsa per il video, una notte in rada per chiudere.'),
-      p('Sul mare la quota non basta. Contano il vento, il riflesso del sole e la barca d’appoggio da cui si decolla e si atterra, sempre in movimento. Abbiamo diviso la giornata per luce, non per inquadratura.'),
-      volo('Una giornata in mare', [
-        ['06:40', 'Decollo dalla barca d’appoggio', 'Mare piatto e sole basso: le zenitali del ponte vengono senza riflessi.'],
-        ['09:30', 'Prove di velocità', 'Lo yacht passa a 28 nodi e il drone lo segue di lato, a quota bassa. Tre passaggi per lato.'],
-        ['13:00', 'In rada', 'Ospiti a bordo, il tender in acqua, le riprese lente per il video del cantiere.'],
-        ['18:50', 'Controluce', 'La scia diventa la protagonista. Due voli brevi, prima che il sole tocchi la costa.'],
-        ['21:30', 'Notte', 'Le luci di bordo accese sul mare nero: una sola ripresa dall’alto, ferma, lunga trenta secondi.'],
-      ]),
+      p('Sul mare la quota non basta. Contano il vento, il riflesso del sole e la barca d’appoggio da cui si decolla e si atterra, sempre in movimento. Prima abbiamo scelto la luce, poi l’inquadratura.'),
       foto(['yachtFianco'], 'piena'),
-      numeri(['4K', 'a 60 fotogrammi'], ['28', 'nodi in corsa'], ['5', 'voli in un giorno'], ['140', 'foto consegnate']),
-      p('Abbiamo consegnato un montaggio di novanta secondi, una versione verticale per i social e 140 fotografie corrette, scelte insieme all’ufficio marketing del cantiere.'),
-      foto(['gommoni', 'barcaNotte'], 'larga')
+      numeri(['4K', 'a 60 fotogrammi'], ['28', 'nodi in corsa'], ['120 m', 'di quota massima'], ['2', 'droni a bordo']),
+      consegna(
+        ['Il film del lancio', '90 secondi, 4K', 'Per il sito del cantiere e per lo schermo dello stand in fiera.', 'yachtFianco'],
+        ['La versione per i social', '30 secondi, verticale 9:16', 'Montata a parte, non ritagliata dal film.', 'gommoni'],
+        ['Le foto per il catalogo', '140 fotografie, TIFF e JPG', 'Scelte e corrette insieme all’ufficio marketing.', 'yachtZenit'],
+        ['La ripresa in rada', 'Un piano fermo di 30 secondi, 4K', 'Le luci di bordo sul mare nero, per chiudere il film.', 'barcaNotte']
+      ),
+      p('Tutto è stato girato in un’uscita sola, con lo stesso equipaggio a bordo e sulla barca d’appoggio.')
     ),
   },
 
@@ -195,7 +200,13 @@ export const ESEMPI: Record<string, Esempio> = {
       ]),
       numeri(['142', 'stazioni di scansione'], ['3 mm', 'di precisione'], ['1,4 mld', 'di punti'], ['6', 'giorni in campo']),
       foto(['rudere'], 'larga'),
-      p('Abbiamo consegnato piante, prospetti e sezioni in DWG, la nuvola di punti in E57 e un modello per il BIM. Lo studio di progettazione ha cominciato a disegnare la settimana dopo.')
+      consegna(
+        ['Nuvola di punti', 'E57, 1,4 miliardi di punti', 'Interni ed esterni in un file solo: ogni misura si può riprendere senza tornare sul posto.', 'nuvola'],
+        ['Piante, prospetti e sezioni', 'DWG in scala 1:50', 'Lo stato di fatto di ogni manica, con i fuori piombo.', 'corteRurale'],
+        ['Modello per il BIM', 'IFC', 'Muri, solai e coperture già divisi per epoca di costruzione.', 'cascina'],
+        ['Foto delle coperture', '320 immagini, JPG', 'Falde, gronde e comignoli da vicino, per il computo del tetto.', 'lamiere']
+      ),
+      p('Lo studio di progettazione ha cominciato a disegnare la settimana dopo.')
     ),
   },
 
@@ -225,15 +236,14 @@ export const ESEMPI: Record<string, Esempio> = {
           ['Gronda nord', 44, 33],
         ]
       ),
-      volo('Il piano di volo', [
-        ['08:00', 'Area delimitata', 'L’area confina con una strada trafficata: zona chiusa e volo comunicato prima di partire.'],
-        ['08:30', 'Zenitale di tutta l’area', 'Un passaggio a 70 metri per la mappa generale, su cui segnare ogni difetto.'],
-        ['09:45', 'Un capannone alla volta', 'Quota bassa e foto oblique sui quattro lati di ogni copertura.'],
-        ['11:30', 'I dettagli', 'Gronde, lucernari e giunti a pochi metri, con lo zoom.'],
-      ]),
       foto(['stabilimento'], 'piena'),
       numeri(['38.000 m²', 'di coperture'], ['214', 'punti segnalati'], ['1', 'mattino di volo'], ['0', 'persone sul tetto']),
-      p('Abbiamo consegnato la mappa con i difetti numerati e una scheda per ognuno: foto, posizione, gravità. Il gestore l’ha girata all’impresa, che ha fatto il preventivo senza sopralluogo.')
+      consegna(
+        ['Mappa dei difetti', 'PDF e GeoTIFF, 0,9 cm per pixel', 'Tutta l’area in una tavola, con i 214 punti numerati.', 'zonaIndustriale'],
+        ['Una scheda per difetto', 'PDF, 214 schede', 'Foto, posizione e gravità: si apre dal numero sulla mappa.', 'lamiere'],
+        ['Foto georiferite', 'JPG, con le coordinate', 'Ogni copertura dai quattro lati, da confrontare con il prossimo controllo.', 'stabilimento']
+      ),
+      p('Il gestore ha girato tutto all’impresa, che ha fatto il preventivo senza sopralluogo.')
     ),
   },
 
@@ -247,23 +257,19 @@ export const ESEMPI: Record<string, Esempio> = {
     corpo: doc(
       p('Un segno tracciato nell’erba, tre cerchi uniti, grande abbastanza da vedersi solo dal cielo. Il giorno dell’inaugurazione la gente l’ha ripercorso a piedi, in fila.'),
       p('Per un segno così il drone non è un modo di vedere tra tanti: è l’unico. Abbiamo ripreso il campo prima, durante e dopo, alla stessa quota, perché il video mostrasse il disegno che si riempie.'),
-      volo('Il giorno dell’inaugurazione', [
-        ['07:15', 'Il campo vuoto', 'Erba bagnata e luce bassa: il segno si legge dalle ombre dei solchi.'],
-        ['10:00', 'Le prove', 'Un volo con gli organizzatori per decidere da dove partirà la fila.'],
-        ['16:00', 'La fila', 'Duecento persone sul segno. Il drone fermo in quota, un minuto di ripresa senza tagli.'],
-        ['19:30', 'Dopo', 'Il campo di nuovo vuoto, con le tracce dei passi nell’erba.'],
-      ]),
       foto(['fila'], 'piena'),
       numeri(['200', 'persone sul segno'], ['120 m', 'di quota massima'], ['3 min', 'di video montato']),
-      p('Abbiamo consegnato un video di tre minuti per la presentazione e le foto per la stampa, uscite il giorno dopo.')
+      consegna(
+        ['Il video', '3 minuti, 4K', 'Per la presentazione: il disegno che si riempie di persone.'],
+        ['Le foto per la stampa', '24 fotografie, TIFF', 'Consegnate la sera stessa, uscite sui giornali il giorno dopo.'],
+        ['La zenitale del segno', 'Stampa 100 × 150 cm', 'Per il comitato che lo ha tracciato.']
+      )
     ),
   },
 };
 
 /** Le chiavi delle foto che un esempio usa: copertina esclusa, galleria e testo inclusi. */
 export function fotoDellEsempio(e: Esempio): ChiaveFoto[] {
-  const nelTesto = e.corpo.content.flatMap((b) =>
-    b.type === 'foto' ? b.attrs.media : b.type === 'luogo' ? [b.attrs.media] : b.type === 'sequenza' ? b.attrs.voci.map((v) => v.media) : []
-  ) as ChiaveFoto[];
+  const nelTesto = e.corpo.content.flatMap(mediaDi) as ChiaveFoto[];
   return [...new Set([...e.galleria, ...nelTesto])];
 }
