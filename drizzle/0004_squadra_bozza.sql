@@ -1,0 +1,1 @@
+ALTER TABLE "persone" ADD COLUMN "pubblicato" jsonb;

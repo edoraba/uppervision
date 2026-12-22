@@ -1,6 +1,6 @@
 /**
- * Il caricamento delle foto dura qualche secondo (il server prepara dieci
- * varianti per foto): il bottone lo dice e non si preme due volte. Senza
+ * Il caricamento delle foto dura qualche secondo (il server la riduce
+ * e ne fa le copie): il bottone lo dice e non si preme due volte. Senza
  * JavaScript il modulo funziona uguale.
  */
 for (const modulo of document.querySelectorAll<HTMLFormElement>('form[data-carica]')) {

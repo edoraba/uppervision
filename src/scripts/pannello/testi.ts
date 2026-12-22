@@ -51,6 +51,7 @@ if (modulo) {
     const vuota = scelta.querySelector<HTMLElement>('[data-vuota]');
     const scegli = scelta.querySelector<HTMLButtonElement>('[data-scegli]')!;
     const togli = scelta.querySelector<HTMLButtonElement>('[data-togli-foto]');
+    const scheda = scelta.querySelector<HTMLAnchorElement>('[data-scheda-foto]');
     const disegna = () => {
       const f = valore.value ? fotoDi(valore.value) : undefined;
       vista.replaceChildren();
@@ -64,6 +65,10 @@ if (modulo) {
       }
       if (vuota) vuota.hidden = Boolean(f);
       if (togli) togli.hidden = !f;
+      if (scheda) {
+        scheda.hidden = !f;
+        if (f) scheda.href = `/admin/foto/${f.id}/`;
+      }
       const etichetta = scegli.querySelector('span');
       if (etichetta) etichetta.textContent = mostra ? 'Cambia la foto' : 'Scegli la foto';
     };

@@ -94,11 +94,11 @@ export const media = pgTable(
   'media',
   {
     id: text('id').primaryKey(),
-    /** Chiave dell'originale ridotto nell'archivio (R2 o disco), mai un percorso assoluto. */
+    /** Chiave del file più grande nell'archivio (R2 o disco), mai un percorso assoluto. */
     chiave: text('chiave').notNull(),
     nomeOriginale: text('nome_originale').notNull(),
     mime: text('mime').notNull(),
-    /** Byte dell'originale salvato più quelli delle varianti: è lo spazio che occupa. */
+    /** Byte di tutti i file della foto: è lo spazio che occupa. */
     byte: integer('byte').notNull(),
     larghezza: integer('larghezza').notNull(),
     altezza: integer('altezza').notNull(),
@@ -183,7 +183,14 @@ export const persone = pgTable(
   'persone',
   {
     id: text('id').primaryKey(),
+    /** La copia che la dashboard modifica. */
     dati: jsonb('dati').$type<Record<string, unknown>>().notNull(),
+    /**
+     * Quella che esce in Studio (dal 22-12-2026). Vuota in una persona visibile
+     * vuol dire che non ha modifiche in sospeso: escono i `dati`. Così valgono
+     * anche le righe e i backup di prima.
+     */
+    pubblicato: jsonb('pubblicato').$type<Record<string, unknown>>(),
     visibile: boolean('visibile').notNull().default(true),
     ordine: integer('ordine').notNull().default(0),
     creatoIl: timestamp('creato_il', { withTimezone: true }).notNull().defaultNow(),

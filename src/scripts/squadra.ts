@@ -15,7 +15,8 @@ onPage(() => {
   const voci = $$('[data-sq-voce]', sezione);
   const nomi = voci.map((v) => $('h3', v)!.textContent!.trim());
   const ruoli = voci.map((v) => $('.sq-ruolo', v)!.textContent!.trim()).map((r) => r.charAt(0).toLowerCase() + r.slice(1));
-  let attiva = 0;
+  // di solito la prima; nell'anteprima della dashboard quella che si sta scrivendo
+  let attiva = Math.max(0, voci.findIndex((v) => v.classList.contains('su')));
   let sopra = 1;
 
   // sul telefono le righe sono tutte aperte

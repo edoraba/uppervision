@@ -142,6 +142,10 @@ da un **mini CMS** (testi, foto, video, lavori): il CMS si progetta dopo, ma la 
   su un testo dell'anteprima per andare al suo campo (`data-campo`, solo
   nell'anteprima dal vivo), bozza e anteprima anche per metodo e Studio.
   Regole in [docs/CMS.md](docs/CMS.md), "Le schede dei Testi".
+- **Squadra e foto leggere** (22-12-2026): la squadra ha lo stesso banco dei
+  Testi, con bozza e pubblicata. Di ogni foto resta circa 1 MB, solo WebP fino
+  a 2400 px; quelle di prima si rifanno da Foto, "Alleggerisci". Regole in
+  [docs/CMS.md](docs/CMS.md), "La squadra" e "Media".
 - **Dashboard da consegna** (22-12-2026): niente etichette "di prova",
   importazioni o parole da tecnico in quello che il cliente legge. I dodici
   lavori hanno un racconto completo in `src/dati/racconti.ts`, **scritto da

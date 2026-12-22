@@ -6,7 +6,8 @@
  * src/scripts/pannello/testi.ts; serve <Selettore /> nella pagina.
  */
 import Icona from '../Icona.astro';
-import { altDi, sorgenti, type Foto } from '../../dati/foto';
+import { altDi, sorgenti, stileFuoco, type Foto } from '../../dati/foto';
+import { immagineDa } from '../../lib/server/lavori/lettura';
 import { miniatura, trovaFoto } from '../../lib/server/media/deposito';
 
 interface Props {
@@ -18,20 +19,23 @@ interface Props {
   vuota?: string;
   /** la foto che il sito mostra se non se ne sceglie una */
   predefinita?: Foto | undefined;
+  /** le proporzioni con cui esce, per vedere il taglio: "4 / 5" */
+  taglio?: string;
 }
-const { nome, valore, titolo, vuota = '', predefinita } = Astro.props;
+const { nome, valore, titolo, vuota = '', predefinita, taglio } = Astro.props;
 const m = valore ? await trovaFoto(valore) : undefined;
 const pre = predefinita ? { src: sorgenti(predefinita, 800).src, alt: altDi(predefinita) } : null;
 const mostra = m ? { src: miniatura(m), alt: m.testoAlternativo ?? '' } : pre;
 ---
-<div class="foto-scelta" data-foto-scelta data-titolo={titolo} data-predefinita={pre?.src} data-predefinita-alt={pre?.alt}>
+<div class:list={['foto-scelta', { tagliata: taglio }]} style={taglio && `--taglio: ${taglio}`} data-foto-scelta data-titolo={titolo} data-predefinita={pre?.src} data-predefinita-alt={pre?.alt}>
   <div class="scelte scelte-copertina" data-vista>
-    {mostra && <img src={mostra.src} alt={mostra.alt} />}
+    {mostra && <img src={mostra.src} alt={mostra.alt} style={m ? stileFuoco(immagineDa(m)) : undefined} />}
   </div>
   {vuota && <p class="nota" data-vuota hidden={Boolean(m)}>{vuota}</p>}
   <input type="hidden" name={nome} value={m ? m.id : ''} data-valore />
   <div class="riga-bottoni">
     <button type="button" class="bottone secondo" data-scegli><Icona nome="foto" class="ic" /> <span>{mostra ? 'Cambia la foto' : 'Scegli la foto'}</span></button>
     <button type="button" class="link" data-togli-foto hidden={!m}>{pre ? 'Rimetti quella di prima' : 'Togli'}</button>
+    <a class="link" href={m ? `/admin/foto/${m.id}/` : undefined} target="_blank" rel="noopener" data-scheda-foto hidden={!m}>Taglio e testo alternativo</a>
   </div>
 </div>

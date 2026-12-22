@@ -9,7 +9,7 @@ import Pannello from '../../../layouts/Pannello.astro';
 import Icona from '../../../components/Icona.astro';
 import CampoFile from '../../../components/pannello/CampoFile.astro';
 import { peso } from '../../../lib/server/formato';
-import { caricaFoto, elencoFoto, ErroreMedia, miniatura, SOGLIA_AVVISO_BYTE, spazioUsato } from '../../../lib/server/media/deposito';
+import { caricaFoto, daAlleggerire, elencoFoto, ErroreMedia, miniatura, SOGLIA_AVVISO_BYTE, spazioUsato } from '../../../lib/server/media/deposito';
 import { ipDi } from '../../../lib/server/richiesta';
 import { mediaNonUsati } from '../../../lib/server/lavori/deposito';
 
@@ -39,7 +39,7 @@ if (Astro.request.method === 'POST') {
     }
     if (errori.length === 0) {
       // una foto sola: si va dritti alla scheda, dove serve il testo alternativo
-      if (file.length === 1) return Astro.redirect(`/admin/foto/${ultima}/?${riusate ? 'gia=1' : 'nuova=1'}`, 303);
+      if (file.length === 1) return Astro.redirect(`/admin/foto/${ultima}/?${riusate ? 'gia=1' : `nuova=1&da=${String(file[0]!.size)}`}`, 303);
       return Astro.redirect(`/admin/foto/?caricate=${String(nuove)}&gia=${String(riusate)}`, 303);
     }
   }
@@ -59,6 +59,9 @@ const foto = tutte.filter(
 const spazio = await spazioUsato();
 const caricate = Number(Astro.url.searchParams.get('caricate') ?? 0);
 const gia = Number(Astro.url.searchParams.get('gia') ?? 0);
+const pesanti = tutte.filter(daAlleggerire);
+const alleggerite = Number(Astro.url.searchParams.get('alleggerite') ?? NaN);
+const saltate = Number(Astro.url.searchParams.get('saltate') ?? 0);
 const senzaAlt = tutte.filter((f) => !f.testoAlternativo).length;
 ---
 <Pannello titolo="Foto" sezione="foto">
@@ -79,6 +82,17 @@ const senzaAlt = tutte.filter((f) => !f.testoAlternativo).length;
       Apri ogni foto per scrivere il testo alternativo.
     </p>
   )}
+  {alleggerite >= 0 && <p class="avviso ok" role="status">{alleggerite === 1 ? 'Una foto alleggerita' : `${String(alleggerite)} foto alleggerite`}: ora la libreria pesa {peso(spazio)}.{saltate > 0 && ` ${String(saltate)} sono rimaste com’erano: riprova.`}</p>}
+  {pesanti.length > 0 && (
+    <section class="riquadro alleggerisci" aria-labelledby="alleggerisci" data-alleggerisci={pesanti.map((f) => f.id).join(',')}>
+      <div>
+        <h2 id="alleggerisci">{pesanti.length === 1 ? 'Una foto si può' : `${String(pesanti.length)} foto si possono`} alleggerire</h2>
+        <p class="nota">Occupano {peso(pesanti.reduce((t, f) => t + f.byte, 0))}, ne basta circa la metà. Sul sito si vedono uguali; la copia più grande scende a 2400 px e non si torna indietro.</p>
+      </div>
+      <button type="button" class="bottone secondo">Alleggerisci</button>
+      <p class="nota" role="status" data-stato></p>
+    </section>
+  )}
   {spazio > SOGLIA_AVVISO_BYTE && <p class="avviso errore">Lo spazio per le foto è quasi finito: elimina le foto che non servono più.</p>}
 
   <section class="riquadro" aria-labelledby="carica">
@@ -87,7 +101,7 @@ const senzaAlt = tutte.filter((f) => !f.testoAlternativo).length;
       <div class="campo">
         <label for="foto">Fino a {PER_VOLTA} per volta</label>
         <CampoFile id="foto" nome="foto" accetta="image/jpeg,image/png,image/webp,image/avif" invito="Scegli le foto" piu obbligatorio />
-        <small>JPEG, PNG, WebP o AVIF, al massimo 20 MB l’una. Si riducono da sole alla misura giusta e perdono la posizione GPS.</small>
+        <small>JPEG, PNG, WebP o AVIF, al massimo 20 MB l’una. Si alleggeriscono da sole: di ognuna resta circa 1 MB, senza la posizione GPS.</small>
       </div>
       <div class="riga-bottoni">
         <button class="bottone" type="submit"><Icona nome="carica" /> <span data-etichetta>Carica</span></button>
@@ -118,7 +132,7 @@ const senzaAlt = tutte.filter((f) => !f.testoAlternativo).length;
               <img src={miniatura(f)} alt="" width="480" height="360" loading="lazy" decoding="async" style={`object-position: ${String(f.fuocoX)}% ${String(f.fuocoY)}%`} />
               <span class="didascalia">
                 <span>{f.testoAlternativo ?? f.nomeOriginale}</span>
-                {f.testoAlternativo ? <span class="nota">{f.larghezza} × {f.altezza}</span> : <span class="manca">Manca il testo alternativo</span>}
+                {f.testoAlternativo ? <span class="nota">{f.larghezza} × {f.altezza}, {peso(f.byte)}</span> : <span class="manca">Manca il testo alternativo</span>}
               </span>
             </a>
           </li>
@@ -130,4 +144,5 @@ const senzaAlt = tutte.filter((f) => !f.testoAlternativo).length;
 
 <script>
   import '../../../scripts/pannello/carica';
+  import '../../../scripts/pannello/alleggerisci';
 </script>

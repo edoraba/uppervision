@@ -13,9 +13,9 @@ import { metaLavoro, metaServizio, metaSettore, type Meta } from '../../meta';
 import { percorso } from '../../percorsi';
 import { titoloCompleto } from '../../seo';
 import { db, schema } from '../db/client';
-import { VOCI, regoleDi, voce, type DatiMetodo, type DatiServizio, type DatiSettore, type DatiStudio, type Voce } from '../contenuti/dati';
+import { VOCI, regoleDi, voce, type DatiMetodo, schemaPersona, type DatiPersona, type DatiServizio, type DatiSettore, type DatiStudio, type Voce } from '../contenuti/dati';
 import { fotoDi } from '../contenuti/dati';
-import { leggiModuloVoce } from '../contenuti/modulo';
+import { leggiModuloPersona, leggiModuloVoce } from '../contenuti/modulo';
 import { conBlocchi, schemaDati, type DatiLavoro } from '../lavori/dati';
 import { ErroreLavori, type RigaLavoro } from '../lavori/deposito';
 import { leggiModuloLavoro } from '../lavori/modulo';
@@ -285,6 +285,28 @@ export async function esaminaVoci(bozze: Map<string, Record<string, unknown>>): 
   );
 }
 
+// ── Squadra ──────────────────────────────────────────────────────────────
+
+/** Nel mirino di Studio il ritratto è largo un quarto dello schermo: il doppio per gli schermi densi. */
+const LARGHEZZA_RITRATTO = 800;
+
+function paginaPersona(d: DatiPersona, c: Contesto): PaginaDaControllare {
+  const pubblicare: PaginaDaControllare['pubblicare'] = [];
+  const foto = foglia(d.foto ? c.media.get(d.foto) : undefined, { ruolo: 'testo', posto: 'del ritratto', dove: { campo: 'foto' } });
+  if (!d.foto) pubblicare.push({ id: 'ritratto', livello: 'avviso', messaggio: 'Manca il ritratto', dettaglio: 'Al suo posto escono le iniziali.', dove: { campo: 'foto' } });
+  else if (foto[0] && foto[0].larghezza < LARGHEZZA_RITRATTO) pubblicare.push({ id: 'ritratto', livello: 'avviso', messaggio: `Il ritratto è largo ${String(foto[0].larghezza)} px`, dettaglio: `Ne servono almeno ${String(LARGHEZZA_RITRATTO)}, o su un monitor si vede sgranato.`, dove: { campo: 'foto' } });
+  if (!d.riga) pubblicare.push({ id: 'riga', livello: 'avviso', messaggio: 'Manca la riga di presentazione', dettaglio: 'Sotto il nome non si apre niente: basta dire di che cosa si occupa.', dove: { campo: 'riga' } });
+  const pezzi: PezzoPagina[] = [{ testo: d.ruolo, genere: 'li', dove: { campo: 'ruolo' }, breve: true }];
+  if (d.riga) pezzi.push({ testo: d.riga, genere: 'p', dove: { campo: 'riga' } });
+  return { pubblicare, pezzi, foto, link: [], ricerca: null, attacco: null, haImmagineSocial: null };
+}
+
+/** I controlli di tutta la squadra insieme, per l'elenco. */
+export async function esaminaPersone(righe: { id: string; dati: DatiPersona }[]): Promise<Map<string, EsitoControlli>> {
+  const c = await contesto(righe.flatMap((r) => (r.dati.foto ? [r.dati.foto] : [])));
+  return new Map(righe.map((r) => [r.id, controlla(paginaPersona(r.dati, c))]));
+}
+
 /** Il campo del modulo a cui si riferisce un errore dello schema. */
 function campoDi(v: Voce | null, via: PropertyKey[]): Dove {
   const [a, b, c] = via.map(String);
@@ -322,6 +344,10 @@ export async function esaminaModulo(chiave: string, modulo: FormData): Promise<E
     if (!d.success) return daSchema(d.error, null);
     const dati = conBlocchi(d.data as DatiLavoro);
     pagina = paginaLavoro(dati, letto.slug, await contesto(mediaDelLavoro(dati)));
+  } else if (chiave.startsWith('persona:')) {
+    const d = schemaPersona.safeParse(leggiModuloPersona(modulo));
+    if (!d.success) return daSchema(d.error, null);
+    pagina = paginaPersona(d.data, await contesto(d.data.foto ? [d.data.foto] : []));
   } else {
     const v = voce(chiave);
     if (!v) return null;

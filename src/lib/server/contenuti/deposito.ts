@@ -4,8 +4,8 @@
  * media, revisione e registro; poi lettura da rifare e cache da svuotare.
  *
  * Tutte le voci hanno bozza, anteprima e pubblicazione come i lavori (metodo e
- * "Strumenti e clienti" dal 22-12-2026). La squadra si vede appena si salva,
- * se la persona è visibile.
+ * "Strumenti e clienti" dal 22-12-2026), e così le persone della squadra: in
+ * più, una persona si può nascondere dal sito.
  */
 import { randomBytes } from 'node:crypto';
 import { and, asc, desc, eq, inArray, notInArray, sql } from 'drizzle-orm';
@@ -137,23 +137,29 @@ export async function salvaVoce(v: Voce, dati: unknown, pubblica: boolean, ipHas
   return pubblica ? sitoCambiato() : null;
 }
 
-export async function revisioniVoce(v: Voce) {
+async function revisioniDi(entita: 'contenuto' | 'persona', entitaId: string) {
   return db()
     .select({ id: schema.revisioni.id, motivo: schema.revisioni.motivo, creataIl: schema.revisioni.creataIl })
     .from(schema.revisioni)
-    .where(and(eq(schema.revisioni.entita, 'contenuto'), eq(schema.revisioni.entitaId, v.chiave)))
+    .where(and(eq(schema.revisioni.entita, entita), eq(schema.revisioni.entitaId, entitaId)))
     .orderBy(desc(schema.revisioni.creataIl));
+}
+export const revisioniVoce = (v: Voce) => revisioniDi('contenuto', v.chiave);
+export const revisioniPersona = (id: string) => revisioniDi('persona', id);
+
+async function trovaRevisione(entita: 'contenuto' | 'persona', entitaId: string, id: string) {
+  const [rev] = await db()
+    .select()
+    .from(schema.revisioni)
+    .where(and(eq(schema.revisioni.id, id), eq(schema.revisioni.entita, entita), eq(schema.revisioni.entitaId, entitaId)))
+    .limit(1);
+  if (!rev) throw new ErroreContenuti('Questa versione non c’è più.');
+  return rev.dati;
 }
 
 /** Riprende una versione salvata: torna nella bozza, il sito non cambia. */
 export async function riprendiVersione(v: Voce, revisioneId: string, ipHash: string | null): Promise<void> {
-  const [rev] = await db()
-    .select()
-    .from(schema.revisioni)
-    .where(and(eq(schema.revisioni.id, revisioneId), eq(schema.revisioni.entita, 'contenuto'), eq(schema.revisioni.entitaId, v.chiave)))
-    .limit(1);
-  if (!rev) throw new ErroreContenuti('Questa versione non c’è più.');
-  const r = regoleDi(v).schema.safeParse(rev.dati);
+  const r = regoleDi(v).schema.safeParse(await trovaRevisione('contenuto', v.chiave, revisioneId));
   if (!r.success) throw new ErroreContenuti('Questa versione non si può più aprire: è stata salvata con una forma diversa.');
   await scrivi(v, r.data, false, 'ripristinato', ipHash);
 }
@@ -176,7 +182,11 @@ export const datiPersona = (r: RigaPersona): DatiPersona => {
   return d.success ? d.data : personaVuota(typeof r.dati.nome === 'string' ? r.dati.nome : 'Senza nome');
 };
 
-/** Una persona nuova nasce nascosta: si mostra quando la scheda è completa. */
+/** Che cosa esce in Studio: niente se la persona è nascosta. */
+export const sulSito = (r: RigaPersona) => (r.visibile ? (r.pubblicato ?? r.dati) : null);
+export const personaModificata = (r: RigaPersona) => r.visibile && r.pubblicato !== null && JSON.stringify(r.pubblicato) !== JSON.stringify(r.dati);
+
+/** Una persona nuova nasce in bozza: esce quando la si pubblica. */
 export async function creaPersona(nome: string, ipHash: string | null): Promise<string> {
   const id = nuovoId();
   const n = nome.trim().slice(0, 80) || 'Nuova persona';
@@ -188,21 +198,46 @@ export async function creaPersona(nome: string, ipHash: string | null): Promise<
   return id;
 }
 
-export async function salvaPersona(id: string, dati: unknown, visibile: boolean, ipHash: string | null): Promise<EsitoSvuotamento | null> {
+const fotoPersona = (d: Record<string, unknown> | null) => (typeof d?.foto === 'string' ? [d.foto] : []);
+
+async function scriviPersona(id: string, dati: unknown, pubblica: boolean, motivo: 'salvato' | 'pubblicato' | 'ripristinato', ipHash: string | null) {
   const r = await trovaPersona(id);
   if (!r) throw new ErroreContenuti('Questa persona non c’è più.');
   const d = schemaPersona.safeParse(dati);
   if (!d.success) throw new ErroreContenuti(d.error.issues[0]?.message ?? 'Dati non validi.');
-  if (visibile && d.data.foto && (await fotoSenzaAlt([d.data.foto]))) {
-    throw new ErroreContenuti('La foto scelta non ha il testo alternativo: scrivilo nella scheda della foto, poi rendi visibile la persona.');
+  if (pubblica && (await fotoSenzaAlt(fotoPersona(d.data)))) {
+    throw new ErroreContenuti('Il ritratto non ha il testo alternativo: scrivilo nella scheda della foto, poi pubblica.');
   }
+  const pubblicato = pubblica ? d.data : sulSito(r);
   await db().transaction(async (tx) => {
-    await tx.update(schema.persone).set({ dati: d.data, visibile, aggiornatoIl: new Date() }).where(eq(schema.persone.id, id));
-    await aggiornaUsi(tx, 'persona', id, d.data.foto ? [d.data.foto] : []);
-    await registra({ azione: 'persona.salvata', entita: 'persona', entitaId: id, dettagli: { nome: d.data.nome, visibile }, ipHash }, tx);
+    await tx.update(schema.persone).set({ dati: d.data, pubblicato, visibile: pubblica || r.visibile, aggiornatoIl: new Date() }).where(eq(schema.persone.id, id));
+    await aggiornaUsi(tx, 'persona', id, [...fotoPersona(d.data), ...fotoPersona(pubblicato)]);
+    await revisione(tx, 'persona', id, d.data, motivo);
+    const azione = { salvato: 'persona.salvata', pubblicato: 'persona.pubblicata', ripristinato: 'persona.revisione' }[motivo];
+    await registra({ azione, entita: 'persona', entitaId: id, dettagli: { nome: d.data.nome }, ipHash }, tx);
   });
-  // una persona nascosta prima e dopo non cambia il sito
-  if (!visibile && !r.visibile) return null;
+}
+
+/** Salva la bozza; con `pubblica` la persona esce in Studio così com'è. */
+export async function salvaPersona(id: string, dati: unknown, pubblica: boolean, ipHash: string | null): Promise<EsitoSvuotamento | null> {
+  await scriviPersona(id, dati, pubblica, pubblica ? 'pubblicato' : 'salvato', ipHash);
+  return pubblica ? sitoCambiato() : null;
+}
+
+/** Riprende una versione salvata: torna nella bozza, il sito non cambia. */
+export async function riprendiPersona(id: string, revisioneId: string, ipHash: string | null): Promise<void> {
+  await scriviPersona(id, await trovaRevisione('persona', id, revisioneId), false, 'ripristinato', ipHash);
+}
+
+/** Toglie la persona dal sito: la scheda resta, in bozza. */
+export async function nascondiPersona(id: string, ipHash: string | null): Promise<EsitoSvuotamento | null> {
+  const r = await trovaPersona(id);
+  if (!r?.visibile) return null;
+  await db().transaction(async (tx) => {
+    await tx.update(schema.persone).set({ visibile: false, pubblicato: null }).where(eq(schema.persone.id, id));
+    await aggiornaUsi(tx, 'persona', id, fotoPersona(r.dati));
+    await registra({ azione: 'persona.nascosta', entita: 'persona', entitaId: id, dettagli: { nome: datiPersona(r).nome }, ipHash }, tx);
+  });
   return sitoCambiato();
 }
 
@@ -211,6 +246,7 @@ export async function eliminaPersona(id: string, ipHash: string | null): Promise
   if (!r) return null;
   await db().transaction(async (tx) => {
     await tx.delete(schema.usiMedia).where(and(eq(schema.usiMedia.entita, 'persona'), eq(schema.usiMedia.entitaId, id)));
+    await tx.delete(schema.revisioni).where(and(eq(schema.revisioni.entita, 'persona'), eq(schema.revisioni.entitaId, id)));
     await tx.delete(schema.persone).where(eq(schema.persone.id, id));
     await registra({ azione: 'persona.eliminata', entita: 'persona', entitaId: id, dettagli: { nome: datiPersona(r).nome }, ipHash }, tx);
   });

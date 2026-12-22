@@ -1,16 +1,22 @@
 ---
 /**
  * La squadra (fase 3, docs/CMS.md): le persone che escono in Studio, in
- * ordine. Solo contenuto: nessuna ha un accesso al pannello. Una persona nuova
- * nasce nascosta e si mostra dalla sua scheda.
+ * ordine, con il ritratto tagliato come lì. Solo contenuto: nessuna ha un
+ * accesso al pannello. Una persona nuova nasce in bozza ed esce quando la si
+ * pubblica dalla sua scheda.
  */
 export const prerender = false;
 
 import Pannello from '../../../layouts/Pannello.astro';
 import Icona from '../../../components/Icona.astro';
-import { creaPersona, datiPersona, elencoPersone, ordinaPersone } from '../../../lib/server/contenuti/deposito';
+import Esito from '../../../components/pannello/Esito.astro';
+import { stileFuoco, sorgenti } from '../../../dati/foto';
+import { iniziali } from '../../../lib/iniziali';
+import { SITO_IN_RITARDO, inSospeso } from '../../../lib/server/cache';
+import { esaminaPersone } from '../../../lib/server/controlli/raccolta';
+import { immaginiPer } from '../../../lib/server/contenuti/lettura';
+import { creaPersona, datiPersona, elencoPersone, ordinaPersone, personaModificata } from '../../../lib/server/contenuti/deposito';
 import { quando } from '../../../lib/server/formato';
-import { miniatura, trovaFoto } from '../../../lib/server/media/deposito';
 import { ipDi, testo } from '../../../lib/server/richiesta';
 
 let errore: string | null = null;
@@ -40,65 +46,74 @@ if (Astro.request.method === 'POST') {
   }
 }
 
-const persone = await Promise.all(
-  (await elencoPersone()).map(async (r) => {
-    const d = datiPersona(r);
-    const m = d.foto ? await trovaFoto(d.foto) : null;
-    return { r, d, mini: m ? miniatura(m) : null };
-  })
-);
+const persone = (await elencoPersone()).map((r) => ({ r, d: datiPersona(r) }));
+const foto = await immaginiPer(persone.flatMap((p) => (p.d.foto ? [p.d.foto] : [])));
+const esiti = await esaminaPersone(persone.map((p) => ({ id: p.r.id, dati: p.d })));
+const attesa = await inSospeso();
 const visibili = persone.filter((p) => p.r.visibile).length;
+const bozze = persone.length - visibili;
+const conto = [visibili > 0 && `${String(visibili)} ${visibili === 1 ? 'pubblicata' : 'pubblicate'}`, bozze > 0 && `${String(bozze)} in bozza`].filter(Boolean).join(', ');
 ---
 <Pannello titolo="Squadra" sezione="squadra">
   <div class="testa-pagina">
     <div>
       <h1>Squadra</h1>
-      <p>{persone.length === 0 ? 'Le persone che escono nella pagina Studio.' : `${visibili} ${visibili === 1 ? 'visibile' : 'visibili'} su ${persone.length}, nell’ordine della pagina Studio.`}</p>
+      <p>Le persone della pagina Studio, nel loro ordine.{conto && ` ${conto}.`}</p>
     </div>
     <form method="post" class="nuovo-lavoro">
       <input type="hidden" name="azione" value="nuovo" />
       <label class="nascosto" for="nome-nuovo">Nome e cognome</label>
-      <input id="nome-nuovo" name="nome" placeholder="Nome e cognome" maxlength="80" required />
+      <input id="nome-nuovo" name="nome" placeholder="Nome e cognome" maxlength="80" autocomplete="off" required />
       <button class="bottone" type="submit"><Icona nome="piu" class="ic" /> Aggiungi</button>
     </form>
   </div>
 
   {errore && <p class="avviso errore" role="alert">{errore}</p>}
   {Astro.url.searchParams.has('ordinati') && <p class="avviso ok" role="status">Nuovo ordine salvato.</p>}
-  {Astro.url.searchParams.has('eliminata') && <p class="avviso ok" role="status">Persona tolta dalla squadra.</p>}
+  {Astro.url.searchParams.has('eliminata') && <p class="avviso ok" role="status">Scheda eliminata.</p>}
+  {attesa.n > 0 && <p class="avviso info" role="status">{SITO_IN_RITARDO}</p>}
 
   {persone.length === 0 ? (
     <section class="riquadro vuoto-lavori">
       <h2>Ancora nessuno</h2>
-      <p class="nota">Aggiungi le persone con il nome qui sopra: per ognuna ruolo, una riga su di sé, la foto e, se ci sono, attestato di pilota e iscrizione all’Ordine. Escono in Studio quando le rendi visibili.</p>
+      <p class="nota">Scrivi qui sopra il nome della prima persona. Poi aggiungi ruolo, ritratto e una frase su che cosa fa, con la pagina vera accanto. In Studio la sezione Squadra compare quando pubblichi la prima.</p>
     </section>
   ) : (
-    <form method="post" class="elenco-lavori elenco-squadra" data-ordina>
+    <form method="post" class="carte-squadra" data-ordina="griglia">
       <input type="hidden" name="azione" value="ordina" />
       <input type="hidden" name="ordine" value={persone.map((p) => p.r.id).join(',')} data-ordine />
-      <ol>
-        {persone.map(({ r, d, mini }, k) => (
-          <li draggable="true" data-id={r.id}>
-            <span class="maniglia" aria-hidden="true" title="Trascina per cambiare l’ordine"><Icona nome="maniglia" class="ic" /></span>
-            <span class="n">{String(k + 1).padStart(2, '0')}</span>
-            <span class="mini">{mini ? <img src={mini} alt="" loading="lazy" /> : <i><Icona nome="foto" class="ic" /></i>}</span>
-            <a class="titolo" href={`/admin/squadra/${r.id}/`}>
-              <strong>{d.nome}</strong>
-              <small>{d.ruolo}</small>
-            </a>
-            <span class="segni">{r.visibile ? <span class="stato pubblicato">Visibile</span> : <span class="stato bozza">Nascosta</span>}</span>
-            <small class="data">{quando(r.aggiornatoIl)}</small>
-            <span class="sposta">
-              <button class="link" type="submit" name="sposta" value={`su:${r.id}`} disabled={k === 0} aria-label={`Sposta su: ${d.nome}`}><Icona nome="su" class="ic" /></button>
-              <button class="link" type="submit" name="sposta" value={`giu:${r.id}`} disabled={k === persone.length - 1} aria-label={`Sposta giù: ${d.nome}`}><Icona nome="giu" class="ic" /></button>
-            </span>
-          </li>
-        ))}
-      </ol>
-      <div class="riga-bottoni salva-ordine" hidden data-salva-ordine>
+      <div class="salva-ordine" hidden data-salva-ordine>
+        <span>L’ordine è cambiato.</span>
         <button class="bottone" type="submit">Salva il nuovo ordine</button>
-        <span class="nota">Il sito cambia subito.</span>
       </div>
+      <ol>
+        {persone.map(({ r, d }, k) => {
+          const im = d.foto ? foto.get(d.foto) : undefined;
+          return (
+            <li draggable="true" data-id={r.id} class:list={{ bozza: !r.visibile }}>
+              <span class="ritratto" style={`--tono:${k % 4}`}>
+                {im ? <img src={sorgenti(im, 800).src} style={stileFuoco(im)} alt="" width="480" height="600" loading="lazy" draggable="false" /> : <b aria-hidden="true">{iniziali(d.nome)}</b>}
+              </span>
+              <div class="carta-testa">
+                <h2><a href={`/admin/squadra/${r.id}/`} draggable="false">{d.nome}</a></h2>
+                <Esito esito={esiti.get(r.id)!} />
+              </div>
+              <p class="nota">{d.ruolo}</p>
+              <div class="carta-stato">
+                {!r.visibile ? <span class="stato bozza">Bozza</span> : personaModificata(r) ? <span class="stato modifiche">Modifiche da pubblicare</span> : <span class="stato pubblicato">Pubblicata</span>}
+                <small>{quando(r.aggiornatoIl)}</small>
+              </div>
+              {persone.length > 1 && (
+                <span class="sposta">
+                  <button type="submit" name="sposta" value={`su:${r.id}`} disabled={k === 0} aria-label={`Sposta prima: ${d.nome}`} title="Sposta prima"><Icona nome="freccia-sinistra" class="ic" /></button>
+                  <button type="submit" name="sposta" value={`giu:${r.id}`} disabled={k === persone.length - 1} aria-label={`Sposta dopo: ${d.nome}`} title="Sposta dopo"><Icona nome="freccia-destra" class="ic" /></button>
+                </span>
+              )}
+            </li>
+          );
+        })}
+      </ol>
+      {persone.length > 1 && <p class="nota">Trascina una carta, o usa le frecce, per cambiare l’ordine in cui escono.</p>}
     </form>
   )}
 </Pannello>

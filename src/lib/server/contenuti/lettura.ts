@@ -92,7 +92,7 @@ async function leggi(): Promise<void> {
     .from(schema.persone)
     .where(eq(schema.persone.visibile, true))
     .orderBy(asc(schema.persone.ordine), asc(schema.persone.creatoIl));
-  const foto = await immaginiPer([...righe.flatMap((r) => (r.d ? fotoNei(r.d) : [])), ...persone.flatMap((p) => fotoNei(p.dati))]);
+  const foto = await immaginiPer([...righe.flatMap((r) => (r.d ? fotoNei(r.d) : [])), ...persone.flatMap((p) => fotoNei(p.pubblicato ?? p.dati))]);
 
   const v: Vivi = { servizi: new Map(), settori: new Map(), metodo: null, strumenti: null, clienti: null, squadra: [] };
   for (const r of righe) {
@@ -121,7 +121,7 @@ async function leggi(): Promise<void> {
     }
   }
   for (const p of persone) {
-    const d = schemaPersona.safeParse(p.dati);
+    const d = schemaPersona.safeParse(p.pubblicato ?? p.dati);
     if (d.success) v.squadra.push(comePersona(p.id, d.data, foto));
   }
   impostaVivi(v);

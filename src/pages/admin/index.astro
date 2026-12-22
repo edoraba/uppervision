@@ -12,7 +12,7 @@ import Icona from '../../components/Icona.astro';
 import { backupConfigurato } from '../../lib/server/backup/esportazione';
 import { SITO_IN_RITARDO, inSospeso } from '../../lib/server/cache';
 import { VOCI, hrefVoce } from '../../lib/server/contenuti/dati';
-import { datiPersona, elencoPersone, statoVoci } from '../../lib/server/contenuti/deposito';
+import { datiPersona, personaModificata, elencoPersone, statoVoci } from '../../lib/server/contenuti/deposito';
 import { esaminaLavori } from '../../lib/server/controlli/raccolta';
 import { db, schema } from '../../lib/server/db/client';
 import { peso, quandoBreve } from '../../lib/server/formato';
@@ -43,6 +43,7 @@ for (const l of lavori) {
   else if (modificheDaPubblicare(l)) passi.push({ titolo: l.bozza.titolo, nota: 'Ha modifiche da pubblicare', href });
 }
 for (const v of VOCI) if (voci.get(v.chiave)?.modifiche) passi.push({ titolo: v.titolo, nota: 'Il testo ha modifiche da pubblicare', href: hrefVoce(v) });
+for (const p of persone) if (personaModificata(p)) passi.push({ titolo: datiPersona(p).nome, nota: 'La scheda ha modifiche da pubblicare', href: `/admin/squadra/${p.id}/` });
 const senzaAlt = foto.filter((f) => !f.testoAlternativo).length;
 if (senzaAlt) passi.push({ titolo: 'Foto', nota: `${quante(senzaAlt, 'foto', 'foto')} senza testo alternativo`, href: '/admin/foto/?filtro=senza-alt' });
 if (!visibili) passi.push({ titolo: 'Squadra', nota: 'La pagina Studio non mostra ancora nessuno', href: '/admin/squadra/' });
@@ -93,7 +94,7 @@ const avvisoBackup = !cifratura
   <ul class="numeri">
     <li><a href="/admin/lavori/"><span>Lavori sul sito</span><strong>{pubblicati}</strong><small>{lavori.length === pubblicati ? 'tutti pubblicati' : `su ${String(lavori.length)}`}</small></a></li>
     <li><a href="/admin/foto/"><span>Foto</span><strong>{foto.length}</strong><small>{peso(spazio)}</small></a></li>
-    <li><a href="/admin/squadra/"><span>Persone in Studio</span><strong>{visibili}</strong><small>{persone.length > visibili ? quante(persone.length - visibili, 'nascosta', 'nascoste') : visibili ? 'visibili sul sito' : 'ancora nessuna'}</small></a></li>
+    <li><a href="/admin/squadra/"><span>Persone in Studio</span><strong>{visibili}</strong><small>{persone.length > visibili ? `${String(persone.length - visibili)} in bozza` : visibili ? 'visibili sul sito' : 'ancora nessuna'}</small></a></li>
     <li><a href="/admin/backup/"><span>Ultimo backup</span><strong class="data">{riuscito ? quandoBreve(riuscito.creatoIl) : 'Mai'}</strong><small>{!riuscito ? 'nessuna copia' : vecchio ? 'da rifare' : 'riuscito'}</small></a></li>
   </ul>
 

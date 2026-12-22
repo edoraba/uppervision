@@ -201,7 +201,7 @@
 
 /* ------------------------------------------------ squadra in Studio (prova A, "Indice") */
 .p-blocco.p-squadra > .etichetta { grid-row: 1; }
-.p-blocco.p-squadra > .sq-quadro { grid-column: 1 / 4; grid-row: 2; position: sticky; top: calc(var(--testa) + 40px); margin-top: 18px; aspect-ratio: 4 / 5; color: var(--inchiostro); }
+.p-blocco.p-squadra > .sq-quadro { grid-column: 1 / 4; grid-row: 2; position: sticky; top: calc(var(--testa) + 40px); margin-block: 18px 48px; aspect-ratio: 4 / 5; color: var(--inchiostro); }
 .p-blocco.p-squadra > .sq-elenco { grid-column: 5 / 13; grid-row: 1 / span 2; border-top: 1px solid var(--filo); }
 .sq-foto { position: absolute; inset: 0; overflow: hidden; background: var(--filo); }
 .sq-ritratto, .sq-mini { display: grid; place-items: center; overflow: hidden; background: hsl(48 8% calc(82% - var(--tono) * 4%)); color: color-mix(in srgb, var(--inchiostro) 70%, transparent); }

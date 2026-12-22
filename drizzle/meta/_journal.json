@@ -29,6 +29,13 @@
       "when": 1796930419337,
       "tag": "0003_contenuti_squadra",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1797940592706,
+      "tag": "0004_squadra_bozza",
+      "breakpoints": true
     }
   ]
 }

@@ -1,0 +1,48 @@
+---
+/**
+ * L'anteprima di una persona: la sezione Squadra di Studio, con lei aperta tra
+ * quelle che sono già sul sito, al suo posto nell'ordine.
+ */
+import Base from '../../../../layouts/Base.astro';
+import Squadra from '../../../../components/pagine/Squadra.astro';
+import '../../../../styles/lavoro.css';
+import '../../../../styles/pagine.css';
+import { schemaPersona, type DatiPersona } from '../../../../lib/server/contenuti/dati';
+import { datiPersona, elencoPersone, personaModificata, sulSito } from '../../../../lib/server/contenuti/deposito';
+import { comePersona, immaginiPer } from '../../../../lib/server/contenuti/lettura';
+import { prendi } from '../../../../lib/server/vivo';
+
+export const prerender = false;
+
+const id = Astro.params.id ?? '';
+const righe = await elencoPersone();
+const questa = righe.find((r) => r.id === id);
+if (!questa) return Astro.rewrite('/admin/non-trovato/');
+
+const gettone = Astro.url.searchParams.get('vivo');
+const vivi = gettone ? prendi(Astro.locals.sessione!.id, `persona:${id}`, gettone) : undefined;
+if (gettone && !vivi) return new Response('Anteprima scaduta: modifica un campo per aggiornarla.', { status: 410, headers: { 'content-type': 'text/plain; charset=utf-8' } });
+
+const insieme = righe.flatMap((r): { id: string; dati: DatiPersona }[] => {
+  if (r.id === id) return [{ id, dati: (vivi as DatiPersona | undefined) ?? datiPersona(r) }];
+  const d = schemaPersona.safeParse(sulSito(r));
+  return d.success ? [{ id: r.id, dati: d.data }] : [];
+});
+const foto = await immaginiPer(insieme.flatMap((p) => (p.dati.foto ? [p.dati.foto] : [])));
+const persone = insieme.map((p) => comePersona(p.id, p.dati, foto));
+const stato = !questa.visibile ? 'della bozza: in Studio non c’è ancora.' : personaModificata(questa) ? 'della bozza: il sito mostra ancora la versione di prima.' : 'della versione pubblicata.';
+---
+<Base titolo="Squadra" descrizione="Anteprima della squadra." noindex quieto={Boolean(vivi)}>
+  {!vivi && (
+    <div class="l-anteprima" role="status">
+      <p><strong>Anteprima</strong> {stato}</p>
+      <a href={`/admin/squadra/${id}/`}>Torna alla dashboard</a>
+    </div>
+  )}
+  <Squadra persone={persone} aperta={persone.findIndex((p) => p.id === id)} vivo={Boolean(vivi)} />
+</Base>
+
+<script>
+  import '../../../../scripts/lavoro';
+  import '../../../../scripts/squadra';
+</script>

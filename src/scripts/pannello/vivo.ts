@@ -68,7 +68,9 @@ export function creaVivo(radice: HTMLElement, modulo: HTMLFormElement, suTesto: 
     for (const e of w.document.querySelectorAll('.qui-si-scrive')) e.classList.remove('qui-si-scrive');
     if (!guardato?.campo) return;
     const tutti = testi(w.document, guardato.campo);
-    const e = tutti[guardato.indice ?? 0] ?? tutti[0];
+    // uno stesso testo può esserci due volte, per lo schermo largo e per il telefono: vale quello che si vede
+    const voluto = tutti[guardato.indice ?? 0] ?? tutti[0];
+    const e = voluto?.getClientRects().length ? voluto : (tutti.find((x) => x.getClientRects().length) ?? voluto);
     if (!e) return;
     e.classList.add('qui-si-scrive');
     const piega = e.closest('details');

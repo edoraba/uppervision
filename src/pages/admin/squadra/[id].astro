@@ -1,39 +1,55 @@
 ---
 /**
- * La scheda di una persona della squadra. Si salva e, se è visibile, esce
- * subito in Studio. Attestato e iscrizione all'Ordine sono facoltativi: si
- * mostrano solo se compilati.
+ * La scheda di una persona della squadra, con lo stesso banco dei testi:
+ * capitoli nell'ordine della pagina, anteprima dal vivo della sezione di
+ * Studio, controlli e versioni. Si salva in bozza e si pubblica; in più si può
+ * nascondere dal sito senza perdere la scheda.
  */
 export const prerender = false;
 
 import Pannello from '../../../layouts/Pannello.astro';
 import Icona from '../../../components/Icona.astro';
-import Selettore from '../../../components/pannello/Selettore.astro';
+import Banco from '../../../components/pannello/Banco.astro';
+import Capitolo from '../../../components/pannello/Capitolo.astro';
+import Capitoli from '../../../components/pannello/Capitoli.astro';
 import SceltaFoto from '../../../components/pannello/SceltaFoto.astro';
+import Selettore from '../../../components/pannello/Selettore.astro';
+import Versioni from '../../../components/pannello/Versioni.astro';
 import { percorso } from '../../../lib/contenuti';
 import { SITO_IN_RITARDO, type EsitoSvuotamento } from '../../../lib/server/cache';
-import { ErroreContenuti, datiPersona, eliminaPersona, salvaPersona, trovaPersona } from '../../../lib/server/contenuti/deposito';
+import { ErroreContenuti, datiPersona, eliminaPersona, nascondiPersona, personaModificata, revisioniPersona, riprendiPersona, salvaPersona, trovaPersona } from '../../../lib/server/contenuti/deposito';
 import { leggiModuloPersona } from '../../../lib/server/contenuti/modulo';
 import type { DatiPersona } from '../../../lib/server/contenuti/dati';
+import { quando } from '../../../lib/server/formato';
 import { ipDi, testo } from '../../../lib/server/richiesta';
 
 const id = Astro.params.id ?? '';
+const qui = `/admin/squadra/${id}/`;
 let riga = await trovaPersona(id);
 if (!riga) return Astro.rewrite('/admin/non-trovato/');
 
 const cache = (e: EsitoSvuotamento | null) => (!e || e.spento || e.ok ? '' : '&cache=errore');
 let errore: string | null = null;
-let inviati: ReturnType<typeof leggiModuloPersona> | null = null;
+let inviati: DatiPersona | null = null;
 
 if (Astro.request.method === 'POST') {
   const modulo = await Astro.request.formData();
   const azione = testo(modulo, 'azione');
   const ipHash = ipDi(Astro);
   try {
-    if (azione === 'salva') {
+    if (azione === 'salva' || azione === 'pubblica') {
       inviati = leggiModuloPersona(modulo);
-      const e = await salvaPersona(id, inviati.dati, inviati.visibile, ipHash);
-      return Astro.redirect(`/admin/squadra/${id}/?salvata=1${cache(e)}`, 303);
+      const pubblica = azione === 'pubblica';
+      const e = await salvaPersona(id, inviati, pubblica, ipHash);
+      return Astro.redirect(`${qui}?${pubblica ? 'pubblicata' : 'salvata'}=1${cache(e)}`, 303);
+    }
+    if (azione === 'revisione') {
+      await riprendiPersona(id, testo(modulo, 'revisione', 40), ipHash);
+      return Astro.redirect(`${qui}?revisione=1`, 303);
+    }
+    if (azione === 'nascondi') {
+      const e = await nascondiPersona(id, ipHash);
+      return Astro.redirect(`${qui}?nascosta=1${cache(e)}`, 303);
     }
     if (azione === 'elimina') {
       if (testo(modulo, 'conferma') !== 'si') errore = 'Per togliere la persona spunta la conferma.';
@@ -49,54 +65,74 @@ if (Astro.request.method === 'POST') {
   riga = (await trovaPersona(id))!;
 }
 
-const d = (inviati?.dati as DatiPersona | undefined) ?? datiPersona(riga);
-const visibile = inviati ? inviati.visibile : riga.visibile;
+const salvati = datiPersona(riga);
+// dopo un errore si rimostra quello che era stato scritto, non la versione salvata
+const d = inviati ?? salvati;
+const revisioni = await revisioniPersona(id);
 const q = Astro.url.searchParams;
+const salvato = errore
+  ? 'Non salvato'
+  : q.has('pubblicata')
+    ? 'Pubblicata: il sito mostra questa versione'
+    : q.has('salvata')
+      ? 'Bozza salvata'
+      : `Salvata ${quando(riga.aggiornatoIl)}`;
+const RUOLI = ['Architetto', 'Architetta', 'Pilota SAPR', 'Architetto e pilota SAPR', 'Architetta e pilota SAPR'];
+const capitoli = [
+  { id: 'nome', titolo: 'Nome e ruolo' },
+  { id: 'ritratto', titolo: 'Ritratto' },
+  { id: 'riga', titolo: 'Di che cosa si occupa' },
+  { id: 'credenziali', titolo: 'Credenziali' },
+];
 ---
-<Pannello titolo={d.nome} sezione="squadra">
-  <div class="testa-pagina">
-    <div>
-      <p class="indietro"><a href="/admin/squadra/"><Icona nome="freccia-sinistra" class="ic" /> Squadra</a></p>
-      <h1>{d.nome}</h1>
-      <p class="segni">{riga.visibile ? <span class="stato pubblicato">Visibile in Studio</span> : <span class="stato bozza">Nascosta</span>}</p>
-    </div>
-    <div class="riga-bottoni">
-      {riga.visibile && <a class="bottone secondo" href={percorso.studio} target="_blank" rel="noopener">Vedi sul sito</a>}
-    </div>
-  </div>
+<Pannello titolo={salvati.nome} sezione="squadra">
+  <Banco
+    titolo={salvati.nome}
+    indietro={{ href: '/admin/squadra/', testo: 'Squadra' }}
+    modulo="modulo-persona"
+    schede={[{ id: 'contenuto', nome: 'Contenuto' }]}
+    salvato={salvato}
+    indirizzo="La sezione Squadra di Studio"
+    sulSito={riga.visibile ? `${percorso.studio}#squadra-titolo` : null}
+  >
+    <Fragment slot="segni">
+      {riga.visibile ? <span class="stato pubblicato">Pubblicata</span> : <span class="stato bozza">Bozza</span>}
+      {personaModificata(riga) && <span class="stato modifiche">Modifiche da pubblicare</span>}
+    </Fragment>
+    <Fragment slot="avvisi">
+      {q.has('nuova') && <p class="avviso ok" role="status">Persona aggiunta in bozza. Completa la scheda: esce in Studio quando la pubblichi.</p>}
+      {q.has('nascosta') && <p class="avviso ok" role="status">Nascosta: in Studio non c’è più, la scheda resta qui in bozza.</p>}
+      {q.has('revisione') && <p class="avviso ok" role="status">La versione scelta è tornata nella bozza. Controlla e pubblica se va bene.</p>}
+      {q.get('cache') === 'errore' && <p class="avviso info" role="status">Salvato. {SITO_IN_RITARDO}</p>}
+      {errore && <p class="avviso errore" role="alert">{errore}</p>}
+    </Fragment>
 
-  {q.has('nuova') && <p class="avviso ok" role="status">Persona aggiunta, per ora nascosta. Completa la scheda e spunta "Visibile in Studio".</p>}
-  {q.has('salvata') && <p class="avviso ok" role="status">Salvata. {riga.visibile ? 'Il sito mostra questa versione.' : 'Resta nascosta finché non spunti "Visibile in Studio".'}</p>}
-  {q.get('cache') === 'errore' && <p class="avviso info" role="status">Salvata. {SITO_IN_RITARDO}</p>}
-  {errore && <p class="avviso errore" role="alert">{errore}</p>}
-
-  <form class="lavoro-modulo" method="post" data-modulo-testi>
-    <input type="hidden" name="azione" value="salva" />
-    <div class="lavoro-principale">
-      <section class="riquadro">
-        <h2>Chi è</h2>
-        <div class="due-colonne">
-          <div class="campo">
+    <form method="post" id="modulo-persona" class="pagina-testi" data-modulo-testi data-vivo={`persona:${id}`}>
+      <Capitoli capitoli={capitoli} />
+      <div class="scheda" data-scheda="contenuto">
+        <Capitolo id="nome" titolo="Nome e ruolo" nota="Il nome esce grande, il ruolo accanto.">
+          <div class="campo nome-persona">
             <label for="nome">Nome e cognome</label>
-            <input id="nome" name="nome" value={d.nome} maxlength="80" required />
+            <input id="nome" name="nome" value={d.nome} maxlength="80" autocomplete="off" required />
           </div>
           <div class="campo">
             <label for="ruolo">Ruolo</label>
-            <input id="ruolo" name="ruolo" value={d.ruolo} maxlength="80" required />
+            <input id="ruolo" name="ruolo" value={d.ruolo} maxlength="80" autocomplete="off" required />
             <div class="proposte" data-proposte="ruolo" role="group" aria-label="Ruoli proposti">
-              {['Architetto', 'Architetta', 'Pilota SAPR', 'Architetto e pilota SAPR', 'Architetta e pilota SAPR'].map((r) => <button type="button">{r}</button>)}
+              {RUOLI.map((r) => <button type="button">{r}</button>)}
             </div>
           </div>
-        </div>
-        <div class="campo">
-          <label for="riga">Una riga su di sé <small>(facoltativa)</small></label>
-          <textarea id="riga" name="riga" maxlength="200" rows="2" placeholder="Cosa fa nella squadra, in una frase.">{d.riga ?? ''}</textarea>
-        </div>
-      </section>
-      <section class="riquadro">
-        <h2>Credenziali</h2>
-        <p class="nota">Facoltative: escono solo se compilate. Scrivile come sui documenti.</p>
-        <div class="due-colonne">
+        </Capitolo>
+        <Capitolo id="ritratto" titolo="Ritratto" nota="In verticale, tagliato come lo vedi qui. Al posto di un ritratto che manca escono le iniziali.">
+          <SceltaFoto nome="foto" valore={d.foto} titolo="Ritratto" taglio="4 / 5" />
+        </Capitolo>
+        <Capitolo id="riga" titolo="Di che cosa si occupa" nota="Una frase sola. Si apre sotto il nome.">
+          <div class="campo grande">
+            <label class="nascosto" for="riga">Di che cosa si occupa</label>
+            <textarea id="riga" name="riga" maxlength="200" rows="2" placeholder="Progetta i voli e segue i rilievi, dal sopralluogo ai disegni.">{d.riga ?? ''}</textarea>
+          </div>
+        </Capitolo>
+        <Capitolo id="credenziali" titolo="Credenziali" nota="Facoltative: escono solo se le compili. Scrivile come sui documenti.">
           <div class="campo">
             <label for="attestato">Attestato di pilota</label>
             <input id="attestato" name="attestato" value={d.attestato ?? ''} maxlength="120" placeholder="ENAC, operatore UAS IT-..." />
@@ -105,39 +141,35 @@ const q = Astro.url.searchParams;
             <label for="albo">Iscrizione all’Ordine</label>
             <input id="albo" name="albo" value={d.albo ?? ''} maxlength="120" placeholder="Ordine degli Architetti di Torino, n. ..." />
           </div>
-        </div>
-      </section>
-    </div>
-    <aside class="lavoro-lato">
-      <section class="riquadro pubblica">
-        <h2>Salvare</h2>
-        <label class="spunta"><input type="checkbox" name="visibile" value="si" checked={visibile} /> Visibile in Studio</label>
-        <div class="riga-bottoni colonna">
-          <button class="bottone" type="submit">Salva</button>
-        </div>
-      </section>
-      <section class="riquadro">
-        <h2>Ritratto</h2>
-        <SceltaFoto nome="foto" valore={d.foto} titolo="Ritratto" vuota="Senza ritratto esce solo il nome." />
-      </section>
-    </aside>
-  </form>
+        </Capitolo>
+      </div>
+    </form>
 
-  <section class="riquadro zona-pericolo" aria-labelledby="pericolo-titolo">
-    <h2 id="pericolo-titolo">Togliere dalla squadra</h2>
-    <details class="pericoloso">
-      <summary>Togli per sempre</summary>
-      <form method="post" class="modulo">
-        <input type="hidden" name="azione" value="elimina" />
-        <label class="spunta"><input type="checkbox" name="conferma" value="si" required /> Confermo: la scheda si cancella. Il ritratto resta nella libreria delle foto.</label>
-        <div class="riga-bottoni"><button class="bottone pericolo" type="submit"><Icona nome="cestino" class="ic" /> Togli</button></div>
-      </form>
-    </details>
-  </section>
+    <section class="capitolo zona-pericolo dopo-capitoli" aria-labelledby="pericolo-titolo">
+      <h2 id="pericolo-titolo">{riga.visibile ? 'Togliere dal sito' : 'Eliminare la scheda'}</h2>
+      {riga.visibile && (
+        <form method="post" class="nascondi">
+          <input type="hidden" name="azione" value="nascondi" />
+          <p class="nota">Nascosta non esce più in Studio. La scheda resta in bozza e si ripubblica quando vuoi.</p>
+          <button class="bottone secondo" type="submit"><Icona nome="occhio-chiuso" class="ic" /> Nascondi dal sito</button>
+        </form>
+      )}
+      <details class="pericoloso">
+        <summary>Elimina la scheda per sempre</summary>
+        <form method="post" class="modulo">
+          <input type="hidden" name="azione" value="elimina" />
+          <label class="spunta"><input type="checkbox" name="conferma" value="si" required /> Confermo: la scheda e le sue versioni si cancellano. Il ritratto resta tra le foto.</label>
+          <div class="riga-bottoni"><button class="bottone pericolo" type="submit"><Icona nome="cestino" class="ic" /> Elimina</button></div>
+        </form>
+      </details>
+    </section>
 
+    <Versioni slot="versioni" revisioni={revisioni} nota="Le ultime dodici. Una versione ripresa torna nella bozza: il sito cambia solo quando pubblichi." />
+  </Banco>
   <Selettore />
 </Pannello>
 
 <script>
   import '../../../scripts/pannello/testi';
+  import '../../../scripts/pannello/banco';
 </script>

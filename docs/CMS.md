@@ -146,14 +146,21 @@ legale, non un refuso), 404 e 500.
   sotto `backup/` dopo 30 giorni. I file escono dal sito da `/file/...`
   con cache di un anno (i nomi contengono l'impronta del file, quindi non
   cambiano mai), e Cloudflare davanti li tiene vicini al visitatore.
-- **Leggero per scelta** (deciso il 10-12-2026, l'account è nostro): al
-  caricamento l'originale si riduce a 3200 px sul lato lungo e si ricomprime,
-  massimo 20 MB in ingresso. I video non toccano mai R2 (vanno su Mux). Il
+- **Leggero per scelta** (deciso il 10-12-2026, l'account è nostro; rivisto il
+  22-12-2026): massimo 20 MB in ingresso, e di ogni foto resta circa 1 MB in
+  tutto. L'originale non si conserva: ne resta un WebP da 2400 px sul lato
+  lungo, senza metadati. Se è molto dettagliato (prati, boschi, mare) e supera
+  i 600 KB, la qualità scende di uno o due gradini. I video non toccano mai R2 (vanno su Mux). Il
   pannello mostra lo spazio usato e avvisa sopra gli 8 GB, sotto la soglia
   gratuita di R2 (10 GB, da riverificare). Le foto non più usate da nessun
   contenuto si possono eliminare da una lista.
-- **Varianti**: AVIF e WebP a 480, 800, 1200, 1600 e 2400 px, generate al
-  caricamento. Ecole si ferma a 1600: qui servono le foto a tutto schermo
+- **Varianti**: solo WebP, a 480, 800, 1200 e 1600 px più la foto da 2400,
+  generate al caricamento. Fino al 22-12-2026 si tenevano anche un JPEG da
+  3200 px e le copie AVIF, che il sito non usava: 2,3 MB per foto. Quelle
+  caricate prima si rifanno dalla pagina Foto con "Alleggerisci"
+  (`alleggerisciFoto` in `src/lib/server/media/deposito.ts`): compare finché
+  ne resta una, cancella i file in più e non si torna indietro. Gli indirizzi
+  tolti rispondono con la foto nuova (`servi.ts`), per le pagine in cache. Ecole si ferma a 1600: qui servono le foto a tutto schermo
   dell'apertura e del piede.
 - **Punto di fuoco** (ecole non ce l'ha): un clic sulla foto dice cosa non
   va tagliato. La cornice della home e le pagine lavoro tagliano diverso su
@@ -515,6 +522,25 @@ Fatta e provata in locale (25 prove in `.jury/testi.mjs` e 15 in
 - **Su Google**: titolo e descrizione si vedono come escono nei risultati.
 - **I testi di partenza** (`src/dati/pagine.ts`, `src/dati/catalogo.ts`)
   passano tutti i controlli. Restano da validare con il cliente.
+
+## La squadra (22-12-2026)
+
+Stesso banco dei Testi: capitoli (nome e ruolo, ritratto, di che cosa si
+occupa, credenziali), anteprima dal vivo, controlli e versioni.
+
+- **Elenco**: un ritratto per persona, nell'ordine e con il taglio di Studio.
+  Si trascina o si usano le frecce; l'ordine cambia quando lo si salva.
+- **Bozza e pubblicata**, come per i lavori: `persone.dati` è la bozza,
+  `persone.pubblicato` quello che esce (`drizzle/0004_squadra_bozza.sql`).
+  Vuoto in una persona visibile vuol dire nessuna modifica in sospeso. Una
+  persona nuova nasce in bozza; "Nascondi dal sito" la riporta in bozza.
+- **Anteprima**: la sezione Squadra con la persona aperta tra quelle già sul
+  sito, anche se è in bozza (`src/pages/admin/anteprima/squadra/[id].astro`).
+  Il clic su un testo porta al suo campo, come nei Testi.
+- **Controlli**: ritratto che manca, piccolo o senza testo alternativo (questo
+  ferma la pubblicazione), riga di presentazione, stile di scrittura.
+- **Foto che cambia**: punto di fuoco e testo alternativo si vedono subito sul
+  sito (`src/lib/server/media/sito.ts`); prima bisognava ripubblicare.
 
 ## Contenuti di partenza e dashboard da consegna (22-12-2026)
 

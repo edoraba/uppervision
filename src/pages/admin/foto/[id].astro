@@ -11,6 +11,7 @@ import Pannello from '../../../layouts/Pannello.astro';
 import Icona from '../../../components/Icona.astro';
 import { peso, quando } from '../../../lib/server/formato';
 import { aggiornaFoto, eliminaFoto, srcset, trovaFoto } from '../../../lib/server/media/deposito';
+import { fotoCambiate } from '../../../lib/server/media/sito';
 import { ipDi, testo } from '../../../lib/server/richiesta';
 import { usiDelMedia } from '../../../lib/server/lavori/deposito';
 
@@ -41,6 +42,7 @@ if (Astro.request.method === 'POST') {
     const alt = testo(modulo, 'alt', 300);
     const didascalia = testo(modulo, 'didascalia', 500);
     await aggiornaFoto(foto.id, { testoAlternativo: alt || null, didascalia: didascalia || null, fuocoX: fuoco('fuocoX'), fuocoY: fuoco('fuocoY') }, ipHash);
+    if (usi.length) await fotoCambiate();
     return Astro.redirect(`/admin/foto/${foto.id}/?salvata=1`, 303);
   }
 }
@@ -49,8 +51,8 @@ salvata = Astro.url.searchParams.has('salvata');
 const nuova = Astro.url.searchParams.has('nuova');
 const gia = Astro.url.searchParams.has('gia');
 const posizione = `${String(foto.fuocoX)}% ${String(foto.fuocoY)}%`;
-const avif = srcset(foto, 'avif');
-const webp = srcset(foto, 'webp');
+const webp = srcset(foto);
+const partenza = Number(Astro.url.searchParams.get('da')) || 0;
 const media = webp.split(', ').at(-1)?.split(' ')[0] ?? `/file/${foto.chiave}`;
 ---
 <Pannello titolo={foto.testoAlternativo ?? foto.nomeOriginale} sezione="foto">
@@ -61,7 +63,7 @@ const media = webp.split(', ').at(-1)?.split(' ')[0] ?? `/file/${foto.chiave}`;
     </div>
   </div>
 
-  {nuova && <p class="avviso ok" role="status">Foto caricata. Scrivi il testo alternativo e scegli il punto di fuoco.</p>}
+  {nuova && <p class="avviso ok" role="status">Foto caricata{partenza > foto.byte && ` e alleggerita da ${peso(partenza)} a ${peso(foto.byte)}`}. Scrivi il testo alternativo e scegli il punto di fuoco.</p>}
   {gia && <p class="avviso info" role="status">Questa foto c’era già: è la stessa, non è stata caricata due volte.</p>}
   {salvata && <p class="avviso ok" role="status">Modifiche salvate.</p>}
   {errore && <p class="avviso errore" role="alert">{errore}</p>}
@@ -69,10 +71,7 @@ const media = webp.split(', ').at(-1)?.split(' ')[0] ?? `/file/${foto.chiave}`;
   <div class="foto-scheda">
     <div>
       <div class="fuoco" data-fuoco>
-        <picture>
-          <source type="image/avif" srcset={avif} sizes="(max-width: 760px) 100vw, 640px" />
-          <img src={media} srcset={webp} sizes="(max-width: 760px) 100vw, 640px" alt={foto.testoAlternativo ?? ''} width={foto.larghezza} height={foto.altezza} />
-        </picture>
+        <img src={media} srcset={webp} sizes="(max-width: 760px) 100vw, 640px" alt={foto.testoAlternativo ?? ''} width={foto.larghezza} height={foto.altezza} />
         <span class="punto" data-punto style={`left: ${String(foto.fuocoX)}%; top: ${String(foto.fuocoY)}%`}></span>
       </div>
       <p class="nota sotto-foto">Fai clic sulla parte della foto che non va mai tagliata. Qui sotto, come esce nei formati del sito.</p>
@@ -112,7 +111,7 @@ const media = webp.split(', ').at(-1)?.split(' ')[0] ?? `/file/${foto.chiave}`;
         <dt>Misure</dt><dd>{foto.larghezza} × {foto.altezza} px</dd>
         <dt>Peso</dt><dd>{peso(foto.byte)}</dd>
         <dt>Caricata</dt><dd>{quando(foto.creatoIl)}</dd>
-        <dt>Originale</dt><dd><a href={`/file/${foto.chiave}`}>Apri</a></dd>
+        <dt>File grande</dt><dd><a href={`/file/${foto.chiave}`} target="_blank" rel="noopener">Apri</a></dd>
       </dl>
 
       <section class="usi" aria-labelledby="usi-titolo">

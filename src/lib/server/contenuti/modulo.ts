@@ -77,14 +77,11 @@ export function leggiModuloVoce(v: Voce, m: FormData): Record<string, unknown> {
 
 export function leggiModuloPersona(m: FormData) {
   return {
-    dati: {
-      nome: uno(m, 'nome'),
-      ruolo: uno(m, 'ruolo'),
-      riga: facoltativo(m, 'riga'),
-      foto: facoltativo(m, 'foto'),
-      attestato: facoltativo(m, 'attestato'),
-      albo: facoltativo(m, 'albo'),
-    },
-    visibile: m.get('visibile') === 'si',
+    nome: uno(m, 'nome'),
+    ruolo: uno(m, 'ruolo'),
+    riga: facoltativo(m, 'riga'),
+    foto: facoltativo(m, 'foto'),
+    attestato: facoltativo(m, 'attestato'),
+    albo: facoltativo(m, 'albo'),
   };
 }

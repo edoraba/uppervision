@@ -13,6 +13,10 @@ import { archivio, chiaveValida } from './archivio';
  * `[...chiave].ts` non serviva nessuna foto (visto provando il pannello il
  * 10-12-2026).
  *
+ * Una foto alleggerita (./deposito.ts) ha meno file di prima: a un indirizzo
+ * che non c'è più risponde la foto grande, così una pagina rimasta in cache non
+ * mostra buchi.
+ *
  * Solo `media/`: i backup stanno nello stesso archivio sotto `backup/` e da
  * qui non devono uscire mai.
  */
@@ -21,7 +25,8 @@ export function serviFormato(estensione: 'avif' | 'webp' | 'jpg'): APIRoute {
     const chiave = `${params.chiave ?? ''}.${estensione}`;
     if (!chiave.startsWith('media/') || !chiaveValida(chiave)) return new Response('Non trovato', { status: 404 });
 
-    const file = await archivio().leggi(chiave);
+    const base = /^media\/[0-9a-f]{20}(?=(-\d+)?\.\w+$)/.exec(chiave)?.[0];
+    const file = (await archivio().leggi(chiave)) ?? (base && chiave !== `${base}.webp` ? await archivio().leggi(`${base}.webp`) : null);
     if (!file) return new Response('Non trovato', { status: 404 });
 
     return new Response(new Uint8Array(file.contenuto), {

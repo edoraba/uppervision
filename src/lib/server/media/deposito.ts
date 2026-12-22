@@ -3,7 +3,7 @@ import { desc, eq, sum } from 'drizzle-orm';
 import { db, schema } from '../db/client';
 import { registra } from '../registro';
 import { archivio } from './archivio';
-import { BYTE_MASSIMI, preparaFoto, riconosciTipo } from './immagini';
+import { BYTE_MASSIMI, preparaFoto, riconosciTipo, type FotoPronta } from './immagini';
 
 /**
  * L'unica strada per far entrare, cambiare o togliere una foto. Le pagine del
@@ -39,52 +39,80 @@ export async function caricaFoto(
 
   // le chiavi contengono l'impronta del file: un contenuto diverso è un
   // indirizzo diverso, quindi /file/ può dichiarare la cache immutabile
-  const base = `media/${sha256.slice(0, 20)}`;
-  const chiave = `${base}.${foto.originale.estensione}`;
-  const varianti = foto.varianti.map((v) => ({
-    chiave: `${base}-${String(v.larghezza)}.${v.formato}`,
-    formato: v.formato,
-    larghezza: v.larghezza,
-    byte: v.contenuto.byteLength,
-    contenuto: v.contenuto,
-  }));
-
-  const deposito = archivio();
-  const scritte: string[] = [];
+  const pronta = conChiavi(`media/${sha256.slice(0, 20)}`, foto);
   try {
-    await deposito.salva(chiave, foto.originale.contenuto, foto.originale.mime);
-    scritte.push(chiave);
-    for (const v of varianti) {
-      await deposito.salva(v.chiave, v.contenuto, `image/${v.formato}`);
-      scritte.push(v.chiave);
-    }
-    const byte = foto.originale.contenuto.byteLength + varianti.reduce((t, v) => t + v.byte, 0);
+    await scrivi(pronta);
     const nome = file.name.slice(0, 200) || 'foto';
     const media = await db().transaction(async (tx) => {
       const [riga] = await tx
         .insert(schema.media)
-        .values({
-          id: randomBytes(12).toString('base64url'),
-          chiave,
-          nomeOriginale: nome,
-          mime: foto.originale.mime,
-          byte,
-          larghezza: foto.larghezza,
-          altezza: foto.altezza,
-          varianti: varianti.map(({ contenuto: _, ...v }) => v),
-          sha256,
-        })
+        .values({ id: randomBytes(12).toString('base64url'), nomeOriginale: nome, sha256, ...pronta.riga })
         .returning();
       if (!riga) throw new Error('Inserimento del media non riuscito.');
-      await registra({ azione: 'media.caricato', entita: 'media', entitaId: riga.id, dettagli: { nome, byte }, ipHash }, tx);
+      await registra({ azione: 'media.caricato', entita: 'media', entitaId: riga.id, dettagli: { nome, byte: riga.byte }, ipHash }, tx);
       return riga;
     });
     return { media, riusata: false };
   } catch (errore) {
     // niente file orfani nell'archivio se il database non ha scritto
-    for (const k of scritte) await deposito.cancella(k).catch(() => {});
+    for (const x of pronta.file) await archivio().cancella(x.chiave).catch(() => {});
     throw errore;
   }
+}
+
+/** I file di una foto con il loro posto nell'archivio, e la riga del database che li descrive. */
+function conChiavi(base: string, foto: FotoPronta) {
+  const chiave = `${base}.webp`;
+  const file = foto.varianti.map((v) => ({
+    chiave: v.larghezza === foto.larghezza ? chiave : `${base}-${String(v.larghezza)}.webp`,
+    larghezza: v.larghezza,
+    contenuto: v.contenuto,
+  }));
+  return {
+    file,
+    riga: {
+      chiave,
+      mime: 'image/webp',
+      byte: file.reduce((t, v) => t + v.contenuto.byteLength, 0),
+      larghezza: foto.larghezza,
+      altezza: foto.altezza,
+      varianti: file.map((v) => ({ chiave: v.chiave, formato: 'webp' as const, larghezza: v.larghezza, byte: v.contenuto.byteLength })),
+    },
+  };
+}
+
+/** Scrive tutti i file insieme e aspetta che abbiano finito, anche se uno fallisce: chi ripulisce non lascia indietro niente. */
+async function scrivi({ file }: ReturnType<typeof conChiavi>): Promise<void> {
+  const esiti = await Promise.allSettled(file.map((v) => archivio().salva(v.chiave, v.contenuto, 'image/webp')));
+  const no = esiti.find((e) => e.status === 'rejected');
+  if (no) throw no.reason;
+}
+
+/** Caricata con le regole di prima (docs/CMS.md, "Media"): il file grande non è tra quelli che il sito mostra. */
+export const daAlleggerire = (m: Media): boolean => !m.varianti.some((v) => v.chiave === m.chiave);
+
+/**
+ * Rifà i file di una foto con le regole di oggi e toglie quelli in più. Prima
+ * si scrive, poi si aggiorna il database, poi si cancella: se si ferma a metà
+ * la foto c'è sempre. Gli indirizzi tolti rispondono con la foto nuova
+ * (./servi.ts), per le pagine ancora in cache. Restituisce i byte guadagnati.
+ */
+export async function alleggerisciFoto(id: string, ipHash: string | null): Promise<number> {
+  const m = await trovaFoto(id);
+  if (!m || !daAlleggerire(m)) return 0;
+  const base = m.chiave.replace(/\.\w+$/, '');
+  // dopo il ripristino di un backup la riga può dire ancora i file di prima
+  const originale = (await archivio().leggi(m.chiave)) ?? (await archivio().leggi(`${base}.webp`));
+  if (!originale) throw new ErroreMedia(`${m.nomeOriginale}: il file non è nell’archivio.`);
+  const pronta = conChiavi(base, await preparaFoto(originale.contenuto));
+  await scrivi(pronta);
+  await db().transaction(async (tx) => {
+    await tx.update(schema.media).set(pronta.riga).where(eq(schema.media.id, id));
+    await registra({ azione: 'media.alleggerito', entita: 'media', entitaId: id, dettagli: { nome: m.nomeOriginale, prima: m.byte, byte: pronta.riga.byte }, ipHash }, tx);
+  });
+  const tenuti = new Set(pronta.file.map((v) => v.chiave));
+  for (const k of [m.chiave, ...m.varianti.map((v) => v.chiave)]) if (!tenuti.has(k)) await archivio().cancella(k).catch(() => {});
+  return m.byte - pronta.riga.byte;
 }
 
 export async function aggiornaFoto(
@@ -110,7 +138,7 @@ export async function eliminaFoto(id: string, ipHash: string | null): Promise<vo
     await registra({ azione: 'media.eliminato', entita: 'media', entitaId: id, dettagli: { nome: m.nomeOriginale }, ipHash }, tx);
   });
   const deposito = archivio();
-  for (const k of [m.chiave, ...m.varianti.map((v) => v.chiave)]) await deposito.cancella(k).catch(() => {});
+  for (const k of new Set([m.chiave, ...m.varianti.map((v) => v.chiave)])) await deposito.cancella(k).catch(() => {});
 }
 
 export async function elencoFoto(): Promise<Media[]> {
@@ -127,10 +155,10 @@ export async function spazioUsato(): Promise<number> {
   return Number(r?.totale ?? 0);
 }
 
-/** srcset di un formato, dalle varianti salvate. */
-export function srcset(m: Pick<Media, 'varianti'>, formato: 'avif' | 'webp'): string {
+/** srcset dalle varianti salvate. */
+export function srcset(m: Pick<Media, 'varianti'>): string {
   return m.varianti
-    .filter((v) => v.formato === formato)
+    .filter((v) => v.formato === 'webp')
     .sort((a, b) => a.larghezza - b.larghezza)
     .map((v) => `/file/${v.chiave} ${String(v.larghezza)}w`)
     .join(', ');

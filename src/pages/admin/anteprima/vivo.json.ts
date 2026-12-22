@@ -5,14 +5,15 @@
  * da aprire nel riquadro, o con l'errore da mostrare sopra.
  *
  * Il campo `_vivo` dice di chi è il modulo: `lavoro:<id>`, `servizio:<slug>`,
- * `settore:<slug>`, `metodo`, `studio`.
+ * `settore:<slug>`, `metodo`, `studio`, `persona:<id>`.
  */
 import type { APIRoute } from 'astro';
 import { schemaDati } from '../../../lib/server/lavori/dati';
 import { ErroreLavori, trovaLavoro } from '../../../lib/server/lavori/deposito';
 import { leggiModuloLavoro } from '../../../lib/server/lavori/modulo';
-import { hrefVoce, regoleDi, voce } from '../../../lib/server/contenuti/dati';
-import { leggiModuloVoce } from '../../../lib/server/contenuti/modulo';
+import { hrefVoce, regoleDi, schemaPersona, voce } from '../../../lib/server/contenuti/dati';
+import { trovaPersona } from '../../../lib/server/contenuti/deposito';
+import { leggiModuloPersona, leggiModuloVoce } from '../../../lib/server/contenuti/modulo';
 import { metti } from '../../../lib/server/vivo';
 
 export const prerender = false;
@@ -36,6 +37,13 @@ export const POST: APIRoute = async ({ request, locals }) => {
       if (!d.data.copertina) return json({ errore: 'Per l’anteprima serve almeno la copertina.' });
       const g = metti(sessione.id, chi, d.data);
       return json({ href: `/admin/anteprima/lavori/${id}/?vivo=${g}` });
+    }
+    if (tipo === 'persona') {
+      if (!(await trovaPersona(id))) return json({ errore: 'Questa persona non c’è più.' }, 404);
+      const d = schemaPersona.safeParse(leggiModuloPersona(modulo));
+      if (!d.success) return json({ errore: d.error.issues[0]?.message ?? 'Dati non validi.' });
+      const g = metti(sessione.id, chi, d.data);
+      return json({ href: `/admin/anteprima/squadra/${id}/?vivo=${g}` });
     }
     const v = voce(chi);
     if (v) {

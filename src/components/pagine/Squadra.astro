@@ -9,10 +9,19 @@
  */
 import { altDi, sorgenti, stileFuoco } from '../../dati/foto';
 import type { Persona } from '../../lib/contenuti';
+import { iniziali } from '../../lib/iniziali';
+import { segna as segni } from '../../lib/segna';
 
-interface Props { persone: Persona[] }
-const { persone } = Astro.props;
-const iniziali = (n: string) => n.split(/\s+/).filter(Boolean).map((p) => p[0]).join('').slice(0, 2);
+interface Props {
+  persone: Persona[];
+  /** la persona aperta all'inizio, se non è la prima */
+  aperta?: number;
+  /** anteprima dal vivo: i testi della persona aperta dicono da quale campo vengono */
+  vivo?: boolean;
+}
+const { persone, aperta = 0, vivo = false } = Astro.props;
+const segna = (k: number) => segni(vivo && k === aperta);
+const prima = persone[aperta];
 /** "Architetta" diventa "architetta", "SAPR" resta SAPR */
 const minuscola = (r: string) => r.charAt(0).toLowerCase() + r.slice(1);
 const credenziali = (p: Persona) => [p.attestato, p.albo].filter((c): c is string => Boolean(c));
@@ -22,7 +31,7 @@ const credenziali = (p: Persona) => [p.attestato, p.albo].filter((c): c is strin
   <div class="sq-quadro" aria-hidden="true">
     <div class="sq-foto" data-sq-foto>
       {persone.map((p, k) => (
-        <span class:list={['sq-ritratto', { su: k === 0 }]} style={`--tono:${k % 4}`}>
+        <span class:list={['sq-ritratto', { su: k === aperta }]} style={`--tono:${k % 4}`} {...segna(k)('foto')}>
           {p.foto
             ? <img src={sorgenti(p.foto, 1200).src} srcset={sorgenti(p.foto, 1200).srcset} sizes="(min-width: 821px) 25vw, 1px" alt="" style={stileFuoco(p.foto)} loading="lazy" decoding="async" />
             : <b>{iniziali(p.nome)}</b>}
@@ -30,22 +39,22 @@ const credenziali = (p: Persona) => [p.attestato, p.albo].filter((c): c is strin
       ))}
     </div>
     <span class="mirino"><i></i><i></i><i></i><i></i></span>
-    <p class="sq-dida" data-sq-dida>{persone[0] && `${persone[0].nome}, ${minuscola(persone[0].ruolo)}`}</p>
+    <p class="sq-dida" data-sq-dida>{prima && `${prima.nome}, ${minuscola(prima.ruolo)}`}</p>
   </div>
   <ol class="sq-elenco">
     {persone.map((p, k) => (
-      <li class:list={['sq-voce', { su: k === 0 }]} data-sq-voce>
-        <span class="sq-mini" style={`--tono:${k % 4}`}>
+      <li class:list={['sq-voce', { su: k === aperta }]} data-sq-voce>
+        <span class="sq-mini" style={`--tono:${k % 4}`} {...segna(k)('foto')}>
           {p.foto
             ? <img src={sorgenti(p.foto, 480).src} alt={altDi(p.foto)} style={stileFuoco(p.foto)} loading="lazy" decoding="async" />
             : <b aria-hidden="true">{iniziali(p.nome)}</b>}
         </span>
-        <h3><button type="button" aria-expanded={k === 0 ? 'true' : 'false'} aria-controls={`sq-${p.id}`}>{p.nome}</button></h3>
-        <span class="sq-ruolo">{p.ruolo}</span>
+        <h3><button type="button" aria-expanded={k === aperta ? 'true' : 'false'} aria-controls={`sq-${p.id}`} {...segna(k)('nome')}>{p.nome}</button></h3>
+        <span class="sq-ruolo" {...segna(k)('ruolo')}>{p.ruolo}</span>
         <div class="sq-dentro" id={`sq-${p.id}`}>
           <div>
-            {p.riga && <p>{p.riga}</p>}
-            {credenziali(p).length > 0 && <ul class="sq-credenziali">{credenziali(p).map((c) => <li>{c}</li>)}</ul>}
+            {p.riga && <p {...segna(k)('riga')}>{p.riga}</p>}
+            {credenziali(p).length > 0 && <ul class="sq-credenziali">{credenziali(p).map((c) => <li {...segna(k)(c === p.attestato ? 'attestato' : 'albo')}>{c}</li>)}</ul>}
           </div>
         </div>
       </li>

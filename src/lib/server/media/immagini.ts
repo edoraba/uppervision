@@ -8,9 +8,13 @@ import sharp from 'sharp';
  * SVG (può contenere script), niente PDF.
  *
  * Contenuti leggeri per scelta (docs/CMS.md, "Media"): l'archivio è di Redergo,
- * quindi l'originale non si conserva com'è. Si riduce a 3200 px sul lato lungo,
- * si ricomprime e perde i metadati (coordinate GPS del drone comprese). Da lì
- * nascono le varianti AVIF e WebP, generate una volta al caricamento.
+ * quindi l'originale non si conserva. Ne resta un WebP di 2400 px sul lato
+ * lungo, senza metadati (coordinate GPS del drone comprese), che è anche la
+ * misura più grande che il sito mostra; accanto, le copie più strette.
+ *
+ * Fino al 22-12-2026 si tenevano anche un JPEG da 3200 px e le stesse misure in
+ * AVIF, che il sito non usava: 2,3 MB per foto invece di 0,9 (misurato su
+ * quelle dello staging).
  */
 
 export interface TipoFoto {
@@ -34,64 +38,57 @@ export function riconosciTipo(dati: Buffer): TipoFoto | null {
 
 /** 20 MB in ingresso: un JPEG da drone a piena risoluzione ci sta. */
 export const BYTE_MASSIMI = 20 * 1024 * 1024;
-/** Lato lungo dell'originale che si conserva. */
-export const LATO_MASSIMO = 3200;
+/** Lato lungo della foto che si conserva: basta per una foto a tutto schermo su uno schermo denso. */
+export const LATO_MASSIMO = 2400;
+/** Le larghezze delle copie più strette. */
+export const LARGHEZZE = [480, 800, 1200, 1600] as const;
 /**
- * Le larghezze delle varianti. 2400 per le foto a tutto schermo (apertura,
- * piede) sugli schermi densi; ecole si fermava a 1600.
+ * Un prato o un bosco dall'alto pesano il triplo di un cielo, e sono anche le
+ * foto in cui la compressione si vede meno: se la foto grande supera il tetto
+ * si scende di un gradino, al massimo due.
  */
-export const LARGHEZZE = [480, 800, 1200, 1600, 2400] as const;
-/**
- * Sforzo 2 e non 4 (quello di ecole): misurato il 10-12-2026 su una foto da
- * 5000 px, le cinque varianti AVIF costano 0,8 s invece di 4,2 s per il 5% di
- * peso in più. Conta perché Cloudflare chiude le richieste dopo 100 secondi, e
- * cinque foto per volta a sforzo 4 nel container ci arrivavano vicino.
- */
-const SFORZO_AVIF = 2;
+const TETTO_BYTE = 600 * 1024;
+const QUALITA = [80, 72, 64] as const;
+/** Le copie più strette stanno un po' sotto: si guardano su schermi piccoli e densi. */
+const SCARTO_COPIE = 4;
 
 export interface FotoPronta {
-  originale: { contenuto: Buffer; mime: string; estensione: string };
   larghezza: number;
   altezza: number;
-  varianti: { formato: 'avif' | 'webp'; larghezza: number; contenuto: Buffer }[];
+  /** la più larga è la foto che si conserva, le altre si rifanno da lì */
+  varianti: { larghezza: number; contenuto: Buffer }[];
 }
 
 /**
  * Dall'upload alla foto da archiviare. `rotate()` applica l'orientamento EXIF
- * e poi i metadati si perdono (sharp non li copia se non lo si chiede).
+ * e poi i metadati si perdono (sharp non li copia se non lo si chiede). Le
+ * copie nascono dai dati di partenza, non dal WebP: si comprime una volta sola.
  */
 export async function preparaFoto(dati: Buffer): Promise<FotoPronta> {
   const info = await sharp(dati).metadata();
   if ((info.pages ?? 1) > 1) throw new Error('Le immagini animate non si caricano.');
 
-  const conTrasparenza = Boolean(info.hasAlpha);
-  const ridotta = sharp(dati)
-    .rotate()
-    .resize({ width: LATO_MASSIMO, height: LATO_MASSIMO, fit: 'inside', withoutEnlargement: true });
-  // una foto senza trasparenza diventa un JPEG di qualità alta; con trasparenza
-  // (un logo, uno scontornato) un WebP senza perdita
-  const originale = conTrasparenza
-    ? { contenuto: await ridotta.webp({ lossless: true }).toBuffer(), mime: 'image/webp', estensione: 'webp' }
-    : { contenuto: await ridotta.jpeg({ quality: 86, mozjpeg: true }).toBuffer(), mime: 'image/jpeg', estensione: 'jpg' };
-
-  const misure = await sharp(originale.contenuto).metadata();
-  const larghezza = misure.width ?? 0;
-  const altezza = misure.height ?? 0;
-  if (!larghezza || !altezza) throw new Error('Non riesco a leggere le misure della foto.');
+  const grandeA = (quality: number) =>
+    sharp(dati)
+      .rotate()
+      .resize({ width: LATO_MASSIMO, height: LATO_MASSIMO, fit: 'inside', withoutEnlargement: true })
+      .webp({ quality, effort: 5 })
+      .toBuffer({ resolveWithObject: true });
+  let qualita: number = QUALITA[0];
+  let pronta = await grandeA(qualita);
+  for (const q of QUALITA.slice(1)) {
+    if (pronta.data.byteLength <= TETTO_BYTE) break;
+    qualita = q;
+    pronta = await grandeA(q);
+  }
+  const { data: grande, info: misure } = pronta;
 
   const varianti: FotoPronta['varianti'] = [];
-  // si parte dalla più grande: se l'originale è stretto si salta, mai ingrandire
+  // mai ingrandire: di una foto stretta si fanno solo le copie più strette di lei
   for (const w of LARGHEZZE) {
-    if (w > larghezza) continue;
-    const base = sharp(originale.contenuto).resize({ width: w });
-    varianti.push({ formato: 'avif', larghezza: w, contenuto: await base.clone().avif({ quality: 55, effort: SFORZO_AVIF }).toBuffer() });
-    varianti.push({ formato: 'webp', larghezza: w, contenuto: await base.clone().webp({ quality: 78 }).toBuffer() });
+    if (w >= misure.width) continue;
+    varianti.push({ larghezza: w, contenuto: await sharp(dati).rotate().resize({ width: w }).webp({ quality: qualita - SCARTO_COPIE, effort: 5 }).toBuffer() });
   }
-  // una foto più stretta di 480 px ha almeno una variante, alla sua misura
-  if (varianti.length === 0) {
-    const base = sharp(originale.contenuto);
-    varianti.push({ formato: 'avif', larghezza, contenuto: await base.clone().avif({ quality: 55, effort: SFORZO_AVIF }).toBuffer() });
-    varianti.push({ formato: 'webp', larghezza, contenuto: await base.clone().webp({ quality: 78 }).toBuffer() });
-  }
-  return { originale, larghezza, altezza, varianti };
+  varianti.push({ larghezza: misure.width, contenuto: grande });
+  return { larghezza: misure.width, altezza: misure.height, varianti };
 }
